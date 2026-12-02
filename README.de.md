@@ -15,12 +15,12 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 
 | App-Seite | Widget-Seite |
 |:---:|:---:|
-| ![App-Seite](screenshots/app_page.png) | ![Widget-Seite](screenshots/widget_page.png) |
+| ![App-Seite](screenshots/lea_home.png) | ![Widget-Seite](screenshots/lea_widgets.png) |
 | **4×6-Raster** ohne Karten, schwebendes iOS-Glass-Dock mit vier Favoriten, Seitenindikator, Ordner-Vorschau | **Suche + Vorschläge** als echtes Liquid Glass, Widget-Bereich |
 
 | Bearbeitungsmodus | Ordner |
 |:---:|:---:|
-| ![Bearbeitungsmodus](screenshots/edit_mode.png) | ![Ordner](screenshots/folder.png) |
+| ![Bearbeitungsmodus](screenshots/lea_edit_mode.png) | ![Ordner](screenshots/lea_folder.png) |
 | **Wackeln**, Minus-Abzeichen zum Deinstallieren, „Fertig“ + Einstellungen | **Ordner-Overlay** mit Scrim, solider Karte und App-Raster |
 
 > Die Screenshots wurden auf einem Pixel 7a (GrapheneOS) mit dem eingebauten iOS-Icon-Satz

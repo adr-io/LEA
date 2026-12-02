@@ -15,12 +15,12 @@ screen pages — no app drawer — with widgets on their own page on the left, c
 
 | Home page | Widget page |
 |:---:|:---:|
-| ![Home page](screenshots/app_page.png) | ![Widget page](screenshots/widget_page.png) |
+| ![Home page](screenshots/lea_home.png) | ![Widget page](screenshots/lea_widgets.png) |
 | **4×6 grid** without cards, floating glass dock with four favorites, page indicator, folder preview | **Search + suggestions** as real Liquid Glass, widget area |
 
 | Edit mode | Folder |
 |:---:|:---:|
-| ![Edit mode](screenshots/edit_mode.png) | ![Folder](screenshots/folder.png) |
+| ![Edit mode](screenshots/lea_edit_mode.png) | ![Folder](screenshots/lea_folder.png) |
 | **Wiggle animation**, minus badges for uninstalling, "Done" + settings | **Folder overlay** with scrim, solid card and app grid |
 
 > Screenshots were taken on a Pixel 7a (GrapheneOS) using the launcher's built-in iOS icon set.
