@@ -33,7 +33,7 @@
     </style>
     
     <!-- Preference theme -->
-    <style name="PreferenceTheme" parent="PreferenceThemeOverlay.v14.Material">
+    <style name="PreferenceTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:background">@android:color/transparent</item>
     </style>
 </resources>

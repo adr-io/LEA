@@ -1,20 +1,16 @@
 package com.ioslauncher.launcher.ui.settings
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.MenuItem
-import android.widget.ArrayAdapter
-import android.widget.Switch
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.ListPreference
-import com.ioslauncher.launcher.LauncherApplication
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.util.ExtensionsKt.hideSystemBars
 
@@ -57,43 +53,40 @@ class SettingsActivity : AppCompatActivity() {
             
             // Grid size
             findPreference<ListPreference>("grid_size")?.setOnPreferenceChangeListener { _, newValue ->
-                // Apply grid size change
                 true
             }
             
             // Icon size
             findPreference<ListPreference>("icon_size")?.setOnPreferenceChangeListener { _, newValue ->
-                // Apply icon size change
                 true
             }
             
             // Animation speed
             findPreference<ListPreference>("animation_speed")?.setOnPreferenceChangeListener { _, newValue ->
-                // Apply animation speed change
                 true
             }
             
             // Show search bar
             findPreference<SwitchPreferenceCompat>("show_search_bar")?.setOnPreferenceChangeListener { _, newValue ->
-                // Toggle search bar visibility
                 true
             }
             
             // App suggestions
             findPreference<SwitchPreferenceCompat>("app_suggestions")?.setOnPreferenceChangeListener { _, newValue ->
-                // Toggle app suggestions
                 true
             }
             
             // Hidden apps
             findPreference<Preference>("hidden_apps")?.setOnPreferenceClickListener {
-                startActivity(Intent(this@SettingsFragment.requireContext(), HiddenAppsActivity::class.java))
+                val intent = Intent(requireContext(), HiddenAppsActivity::class.java)
+                startActivity(intent)
                 true
             }
             
             // Backup & Restore
             findPreference<Preference>("backup_restore")?.setOnPreferenceClickListener {
-                startActivity(Intent(this@SettingsFragment.requireContext(), BackupRestoreActivity::class.java))
+                val intent = Intent(requireContext(), BackupRestoreActivity::class.java)
+                startActivity(intent)
                 true
             }
             
@@ -111,5 +104,24 @@ class SettingsActivity : AppCompatActivity() {
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
         }
+    }
+}
+
+// Placeholder activities for settings
+class HiddenAppsActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        hideSystemBars(window)
+        setContentView(android.R.layout.list_content)
+        // TODO: Implement hidden apps management
+    }
+}
+
+class BackupRestoreActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        hideSystemBars(window)
+        setContentView(android.R.layout.list_content)
+        // TODO: Implement backup/restore
     }
 }

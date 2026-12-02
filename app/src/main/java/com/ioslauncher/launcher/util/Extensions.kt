@@ -9,16 +9,18 @@ import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.view.animation.AnimationUtils
 import android.view.animation.Interpolator
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import com.ioslauncher.launcher.LauncherApplication
 import kotlin.math.roundToInt
 
 object ExtensionsKt {
     fun dpToPx(dp: Float): Int {
         return (dp * getDensity()).roundToInt()
+    }
+    
+    fun dpToPxF(dp: Float): Float {
+        return dp * getDensity()
     }
     
     fun pxToDp(px: Float): Float {
@@ -38,12 +40,12 @@ object ExtensionsKt {
     }
     
     fun hideSystemBars(window: Window) {
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             or View.SYSTEM_UI_FLAG_FULLSCREEN
-            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             window.insetsController?.apply {

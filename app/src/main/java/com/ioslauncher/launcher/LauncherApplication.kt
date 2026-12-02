@@ -1,8 +1,6 @@
 package com.ioslauncher.launcher
 
 import android.app.Application
-import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.lifecycle.ProcessLifecycleOwner
 
@@ -27,7 +25,7 @@ class LauncherApplication : Application() {
         })
     }
 
-    fun getPackageManager(): PackageManager = packageManager
+    override fun getPackageManager(): PackageManager = packageManager
     
     fun getAppIcon(packageName: String): android.graphics.drawable.Drawable? {
         return try {

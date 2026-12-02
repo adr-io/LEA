@@ -1,30 +1,26 @@
 package com.ioslauncher.launcher.ui.main
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ResolveInfo
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.DisplayMetrics
+import android.text.TextUtils
 import android.util.Log
-import android.view.*
-import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.GestureDetector
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ioslauncher.launcher.LauncherApplication
@@ -36,17 +32,16 @@ import com.ioslauncher.launcher.data.HomeScreenLayout
 import com.ioslauncher.launcher.data.HomeScreenPage
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.ui.drawer.AppDrawerActivity
-import com.ioslauncher.launcher.ui.settings.SettingsActivity
 import com.ioslauncher.launcher.ui.view.LiquidGlassCard
 import com.ioslauncher.launcher.ui.view.LiquidGlassFolderView
 import com.ioslauncher.launcher.ui.view.LiquidGlassView
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
+import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
+import com.ioslauncher.launcher.util.ExtensionsKt.getScreenWidth
 import com.ioslauncher.launcher.util.ExtensionsKt.hideSystemBars
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.widget.WidgetHost
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import java.util.UUID
 
 class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnTouchListener {
 
@@ -62,8 +57,8 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     private var isFolderOpen = false
     
     private var apps: List<AppInfo> = emptyList()
-    private var dockApps: List<AppInfo> = emptyList()
-    private var folders: List<FolderInfo> = emptyList()
+    private var dockApps: MutableList<AppInfo> = mutableListOf()
+    private var folders: MutableList<FolderInfo> = mutableListOf()
     private var currentPage = 0
     private val pageCount = 3
     
@@ -124,9 +119,8 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     private fun loadLayout() {
         val savedLayout = layoutRepository.loadLayout()
         if (savedLayout != null) {
-            folders = savedLayout.folders
-            dockApps = savedLayout.dockApps
-            // Restore pages
+            folders = savedLayout.folders.toMutableList()
+            dockApps = savedLayout.dockApps.toMutableList()
         }
         updateDock()
     }
@@ -140,15 +134,14 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     }
 
     private fun setupGestures() {
-        val detector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
-            override fun onDoubleTap(e: MotionEvent?): Boolean {
-                // Double tap to lock or show app drawer
+        val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean {
                 startActivity(Intent(this@LauncherActivity, AppDrawerActivity::class.java))
                 overridePendingTransition(R.anim.slide_up, R.anim.fade_out)
                 return true
             }
             
-            override fun onLongPress(e: MotionEvent?) {
+            override fun onLongPress(e: MotionEvent) {
                 if (!isFolderOpen) {
                     enterEditMode()
                 }
@@ -169,7 +162,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
                 (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.6f)
             }
         }
-        // Show edit UI - delete icons, etc.
     }
 
     private fun exitEditMode() {
@@ -184,12 +176,17 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
 
     private fun updateDock() {
         dockLayout?.removeAllViews()
+        val screenWidth = getScreenWidth()
+        val margin: Int = dpToPx(4f)
+        val bottomMargin: Int = dpToPx(12f)
+        val totalHorizontalMargin = margin * 2 * 5 // 5 items max, left+right margin each
+        val itemWidth = (screenWidth - totalHorizontalMargin) / 5
+        
         dockApps.forEachIndexed { index, app ->
             val card = createAppCard(app)
-            FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).also { params ->
-                params.setMargins(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(12))
-                card.layoutParams = params
-            }
+            val params = FrameLayout.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT)
+            params.setMargins(margin, margin, margin, bottomMargin)
+            card.layoutParams = params
             card.setOnLongClickListener { v ->
                 if (!isFolderOpen) {
                     startDrag(v, app, dockLayout!!, index)
@@ -204,32 +201,43 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     private fun createAppCard(app: AppInfo): LiquidGlassCard {
         val card = LiquidGlassCard(this)
         val glassView = card.getGlassView()
-        glassView.setCornerRadius(dpToPx(20).toFloat())
+        glassView.setCornerRadius(dpToPxF(20f))
         
         val layout = FrameLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
         }
         
+        val iconSize: Int = dpToPx(48f)
+        val iconMargin: Int = dpToPx(16f)
+        val iconParams = FrameLayout.LayoutParams(iconSize, iconSize)
+        iconParams.gravity = Gravity.CENTER_HORIZONTAL
+        iconParams.topMargin = iconMargin
+        
         val iconView = ImageView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dpToPx(48), dpToPx(48)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dpToPx(16)
-            }
+            layoutParams = iconParams
             setImageDrawable(app.icon)
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         
+        val labelParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        labelParams.gravity = Gravity.CENTER_HORIZONTAL
+        labelParams.topMargin = dpToPx(70f)
+        
         val labelView = TextView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dpToPx(70)
-            }
+            layoutParams = labelParams
             text = app.label
             textSize = 11f
-            textColor = 0xFFFFFFFF.toInt()
+            setTextColor(0xFFFFFFFF.toInt())
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(dpToPx(8), 0, dpToPx(8), 0)
+            val padding: Int = dpToPx(8f)
+            setPadding(padding, 0, padding, 0)
             setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
         }
         
@@ -255,8 +263,10 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     }
 
     inner class AppsAdapter : RecyclerView.Adapter<AppsAdapter.AppViewHolder>() {
-        private var items: List<AppInfo> = emptyList()
-        private var editMode = false
+        var items: List<AppInfo> = emptyList()
+            private set
+        var editMode = false
+            private set
         
         inner class AppViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val card: LiquidGlassCard = view as LiquidGlassCard
@@ -274,7 +284,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
                 val app = items[position]
                 val glassView = holder.glassView
                 
-                // Update icon and label
                 (holder.card.getChildAt(0) as? ViewGroup)?.let { layout ->
                     (layout.getChildAt(0) as? ImageView)?.setImageDrawable(app.icon)
                     (layout.getChildAt(1) as? TextView)?.text = app.label
@@ -285,7 +294,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
                 
                 if (editMode) {
                     glassView.setBorderAlpha(0.6f)
-                    // Add delete/remove indicator
                 } else {
                     glassView.setBorderAlpha(0.3f)
                 }
@@ -340,7 +348,7 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
                 val dx = event.rawX - dragStartX
                 val dy = event.rawY - dragStartY
                 
-                if (!isDragging && (Math.hypot(dx, dy) > dragThreshold)) {
+                if (!isDragging && (Math.hypot(dx.toDouble(), dy.toDouble()).toFloat() > dragThreshold)) {
                     isDragging = true
                     draggedView?.alpha = 0.5f
                 }
@@ -359,22 +367,20 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     }
 
     private fun checkDropTarget(x: Float, y: Float) {
-        // Check if over dock
         dockLayout?.let { dock ->
             val dockRect = Rect()
             dock.getGlobalVisibleRect(dockRect)
             if (dockRect.contains(x.toInt(), y.toInt())) {
-                dockLayout?.children?.forEach { child ->
-                    (child as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.8f)
+                for (i in 0 until dock.childCount) {
+                    (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.8f)
                 }
             } else {
-                dockLayout?.children?.forEach { child ->
-                    (child as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
+                for (i in 0 until dock.childCount) {
+                    (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
                 }
             }
         }
         
-        // Check if over another app (for folder creation)
         recyclerView?.let { rv ->
             val childCount = rv.childCount
             for (i in 0 until childCount) {
@@ -395,9 +401,10 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
         draggedView?.alpha = 1f
         draggedView?.elevation = 0f
         
-        // Reset all borders
-        dockLayout?.children?.forEach { child ->
-            (child as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
+        dockLayout?.let { dock ->
+            for (i in 0 until dock.childCount) {
+                (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
+            }
         }
         recyclerView?.let { rv ->
             for (i in 0 until rv.childCount) {
@@ -405,10 +412,8 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
             }
         }
         
-        // Check drop targets
         var dropped = false
         
-        // Drop on dock
         dockLayout?.let { dock ->
             val dockRect = Rect()
             dock.getGlobalVisibleRect(dockRect)
@@ -418,7 +423,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
             }
         }
         
-        // Drop on another app (create folder)
         if (!dropped) {
             recyclerView?.let { rv ->
                 for (i in 0 until rv.childCount) {
@@ -435,7 +439,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
             }
         }
         
-        // Drop on folder
         if (!dropped && isFolderOpen) {
             folderOverlay?.let { overlay ->
                 val rect = Rect()
@@ -448,7 +451,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
         }
         
         if (!dropped) {
-            // Return to original position with animation
             animateViewBack(draggedView!!)
         }
         
@@ -490,13 +492,12 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
 
     private fun createFolder(app1: AppInfo, app2: AppInfo) {
         val folder = FolderInfo(
-            id = java.util.UUID.randomUUID().toString(),
+            id = UUID.randomUUID().toString(),
             name = "Folder",
             apps = mutableListOf(app1, app2)
         )
         folders.add(folder)
         
-        // Remove from grid
         val adapter = recyclerView?.adapter as? AppsAdapter
         adapter?.let {
             val list = it.items.toMutableList()
@@ -505,7 +506,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
             it.submitList(list)
         }
         
-        // Add folder to grid
         showFolder(folder)
     }
 
@@ -514,25 +514,23 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
         currentFolder = folder
         
         val folderView = LiquidGlassFolderView(this).apply {
-            setApps(folder.apps.map { it.icon!! })
+            setApps(folder.apps.mapNotNull { it.icon })
             setFolderName(folder.name)
             setExpanded(true)
         }
         
-        val params = FrameLayout.LayoutParams(
-            dpToPx(320), dpToPx(400)
-        ).apply {
-            gravity = Gravity.CENTER
-        }
+        val folderWidth: Int = dpToPx(320f)
+        val folderHeight: Int = dpToPx(400f)
+        val params = FrameLayout.LayoutParams(folderWidth, folderHeight)
+        params.gravity = Gravity.CENTER
         
         folderOverlay?.removeAllViews()
         folderOverlay?.addView(folderView, params)
         folderOverlay?.visibility = View.VISIBLE
         folderOverlay?.alpha = 0f
-        folderOverlay?.animate().alpha(1f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
+        folderOverlay?.animate()?.alpha(1f)?.setDuration(200)?.setInterpolator(DecelerateInterpolator())?.start()
         
-        folderView.setOnClickListener { app ->
-            launchApp(app)
+        folderView.setOnClickListener {
             closeFolder()
         }
     }
@@ -540,20 +538,19 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     private fun closeFolder() {
         isFolderOpen = false
         currentFolder = null
-        folderOverlay?.animate().alpha(0f).setDuration(150).withEndAction {
+        folderOverlay?.animate()?.alpha(0f)?.setDuration(150)?.withEndAction {
             folderOverlay?.visibility = View.GONE
             folderOverlay?.removeAllViews()
-        }.start()
+        }?.start()
     }
 
     private fun addToFolder(app: AppInfo) {
         currentFolder?.apps?.add(app)
         currentFolder?.let { folder ->
             val folderView = folderOverlay?.getChildAt(0) as? LiquidGlassFolderView
-            folderView?.setApps(folder.apps.map { it.icon!! })
+            folderView?.setApps(folder.apps.mapNotNull { it.icon })
         }
         
-        // Remove from grid/dock
         val adapter = recyclerView?.adapter as? AppsAdapter
         adapter?.let {
             val list = it.items.toMutableList()
@@ -565,7 +562,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
     }
 
     private fun updatePageIndicator() {
-        // Update page dots based on scroll position
     }
 
     private fun saveLayout() {

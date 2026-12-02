@@ -240,7 +240,7 @@ class LiquidGlassFolderView @JvmOverloads constructor(
         paint.style = Paint.Style.FILL
         
         iconPaint.isAntiAlias = true
-        iconPaint.filterBitmap = true
+        iconPaint.isFilterBitmap = true
         
         textPaint.isAntiAlias = true
         textPaint.textSize = 14f
