@@ -33,10 +33,12 @@ class AppRepository(private val context: Context) {
             
             appList.sortBy { it.label.lowercase() }
             
+            android.util.Log.d("AppRepository", "Total resolveInfos: ${resolveInfos.size}, filtered appList: ${appList.size}")
             _allApps.postValue(appList)
             
-            val nonSystemApps = appList.filter { !it.isSystemApp }
-            _apps.postValue(nonSystemApps)
+            // Include all apps (including system apps) like iOS
+            android.util.Log.d("AppRepository", "All apps: ${appList.size}")
+            _apps.postValue(appList)
         }
     }
 

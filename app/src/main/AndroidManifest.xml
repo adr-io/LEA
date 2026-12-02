@@ -48,7 +48,7 @@
         </activity>
 
         <activity
-            android:name=".ui.AppDrawerActivity"
+            android:name=".ui.drawer.AppDrawerActivity"
             android:exported="false"
             android:theme="@style/Theme.IOSLauncher.AppDrawer" />
 

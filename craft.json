@@ -1,0 +1,32 @@
+{
+  "version": 5,
+  "name": "IOSLauncher",
+  "request": "soll wie ios/blisslauncher3 ausschauen",
+  "target": {
+    "kind": "none"
+  },
+  "stack": "",
+  "status": "ready",
+  "note": "Ready: you called it done. Everything so far is kept; a new message carries on from here.",
+  "created_ms": 1796222250505,
+  "updated_ms": 1796222263309,
+  "checks": [],
+  "agent_session": null,
+  "allowed_actions": [],
+  "last_reply": "",
+  "asset_budget_usd": 5.0,
+  "generate_assets": false,
+  "app_in_root": true,
+  "start_files": [
+    ".git",
+    ".gitignore",
+    ".gradle",
+    "README.md",
+    "app",
+    "build.gradle.kts",
+    "gradle",
+    "gradle.properties",
+    "gradlew",
+    "settings.gradle.kts"
+  ]
+}

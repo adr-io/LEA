@@ -16,9 +16,10 @@ class LiquidGlassView @JvmOverloads constructor(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val blurPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var cornerRadius = 28f
-    private var glassAlpha = 0.15f
+    private var glassAlpha = 0.12f
     private var borderAlpha = 0.3f
     private var tintColor = Color.WHITE
     private var blurRadius = 20f
@@ -27,6 +28,7 @@ class LiquidGlassView @JvmOverloads constructor(
     private var isPressed = false
     private var pressAlpha = 0f
     private val pressPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var scale = 1f
 
     init {
         setupPaints()
@@ -42,8 +44,12 @@ class LiquidGlassView @JvmOverloads constructor(
         borderPaint.strokeWidth = 1.5f
         borderPaint.isAntiAlias = true
         
-        blurPaint.style = Paint.Style.FILL
-        blurPaint.isAntiAlias = true
+        shadowPaint.style = Paint.Style.FILL
+        shadowPaint.isAntiAlias = true
+        shadowPaint.color = Color.argb(60, 0, 0, 0)
+        
+        highlightPaint.style = Paint.Style.FILL
+        highlightPaint.isAntiAlias = true
         
         pressPaint.style = Paint.Style.FILL
         pressPaint.isAntiAlias = true
@@ -53,13 +59,19 @@ class LiquidGlassView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         
-        rectF.set(0f, 0f, width.toFloat(), height.toFloat())
+        rectF.set(2f, 2f, width.toFloat() - 2f, height.toFloat() - 2f)
+        
+        // Draw shadow
+        drawShadow(canvas)
         
         // Draw blurred background simulation
         drawGlassBackground(canvas)
         
-        // Draw glass surface
+        // Draw glass surface with gradient
         drawGlassSurface(canvas)
+        
+        // Draw inner highlight (top edge reflection)
+        drawInnerHighlight(canvas)
         
         // Draw border highlight
         drawBorderHighlight(canvas)
@@ -70,23 +82,35 @@ class LiquidGlassView @JvmOverloads constructor(
         }
     }
 
+    private fun drawShadow(canvas: Canvas) {
+        val shadowRect = RectF(
+            rectF.left + 4, rectF.top + 6,
+            rectF.right - 4, rectF.bottom - 4
+        )
+        shadowPaint.color = Color.argb(40, 0, 0, 0)
+        canvas.drawRoundRect(shadowRect, cornerRadius - 2, cornerRadius - 2, shadowPaint)
+    }
+
     private fun drawGlassBackground(canvas: Canvas) {
-        // Simulate frosted glass by drawing a semi-transparent layer
-        paint.color = Color.argb((255 * glassAlpha).toInt(), Color.red(tintColor), Color.green(tintColor), Color.blue(tintColor))
+        // Base frosted glass layer
+        paint.color = Color.argb((255 * glassAlpha).toInt(), 
+            Color.red(tintColor), Color.green(tintColor), Color.blue(tintColor))
         canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, paint)
     }
 
     private fun drawGlassSurface(canvas: Canvas) {
-        // Main glass fill with subtle gradient
+        // Multi-stop gradient for realistic glass
         val gradient = LinearGradient(
             0f, 0f,
             0f, height.toFloat(),
             intArrayOf(
-                Color.argb(40, 255, 255, 255),
-                Color.argb(20, 255, 255, 255),
-                Color.argb(10, 255, 255, 255)
+                Color.argb(55, 255, 255, 255),  // Top highlight
+                Color.argb(30, 255, 255, 255),  // Upper middle
+                Color.argb(15, 255, 255, 255),  // Middle
+                Color.argb(20, 255, 255, 255),  // Lower middle
+                Color.argb(35, 255, 255, 255)   // Bottom catch light
             ),
-            floatArrayOf(0f, 0.5f, 1f),
+            floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f),
             Shader.TileMode.CLAMP
         )
         paint.shader = gradient
@@ -94,16 +118,18 @@ class LiquidGlassView @JvmOverloads constructor(
         paint.shader = null
     }
 
-    private fun drawBorderHighlight(canvas: Canvas) {
-        // Top highlight (light reflection)
-        borderPaint.color = Color.argb((255 * borderAlpha * 0.8).toInt(), 255, 255, 255)
+    private fun drawInnerHighlight(canvas: Canvas) {
+        // Top inner highlight line
+        highlightPaint.color = Color.argb((255 * borderAlpha * 0.9).toInt(), 255, 255, 255)
         val highlightRect = RectF(
             rectF.left + 1, rectF.top + 1,
             rectF.right - 1, rectF.top + cornerRadius
         )
-        canvas.drawRoundRect(highlightRect, cornerRadius - 1, cornerRadius - 1, borderPaint)
-        
-        // Full border
+        canvas.drawRoundRect(highlightRect, cornerRadius - 1, cornerRadius - 1, highlightPaint)
+    }
+
+    private fun drawBorderHighlight(canvas: Canvas) {
+        // Full border with subtle color shift
         borderPaint.color = Color.argb((255 * borderAlpha).toInt(), 255, 255, 255)
         canvas.drawRoundRect(
             RectF(rectF.left + 0.75f, rectF.top + 0.75f, rectF.right - 0.75f, rectF.bottom - 0.75f),
@@ -111,7 +137,7 @@ class LiquidGlassView @JvmOverloads constructor(
         )
         
         // Bottom subtle shadow line
-        borderPaint.color = Color.argb(30, 0, 0, 0)
+        borderPaint.color = Color.argb(25, 0, 0, 0)
         canvas.drawLine(
             rectF.left + cornerRadius, rectF.bottom - 1,
             rectF.right - cornerRadius, rectF.bottom - 1,
@@ -120,33 +146,8 @@ class LiquidGlassView @JvmOverloads constructor(
     }
 
     private fun drawPressState(canvas: Canvas) {
-        pressPaint.alpha = (pressAlpha * 60).toInt()
+        pressPaint.alpha = (pressAlpha * 80).toInt()
         canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, pressPaint)
-    }
-
-    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        when (event.action) {
-            android.view.MotionEvent.ACTION_DOWN -> {
-                isPressed = true
-                animatePress(true)
-                return true
-            }
-            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                isPressed = false
-                animatePress(false)
-                performClick()
-                return true
-            }
-            android.view.MotionEvent.ACTION_MOVE -> {
-                val inBounds = event.x >= 0 && event.x <= width && event.y >= 0 && event.y <= height
-                if (isPressed != inBounds) {
-                    isPressed = inBounds
-                    animatePress(inBounds)
-                }
-                return true
-            }
-        }
-        return super.onTouchEvent(event)
     }
 
     private fun animatePress(press: Boolean) {
@@ -161,13 +162,32 @@ class LiquidGlassView @JvmOverloads constructor(
         }
     }
 
+    private fun animateScale(targetScale: Float) {
+        val animator = android.animation.ValueAnimator.ofFloat(scale, targetScale).apply {
+            duration = 100
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { animation ->
+                scale = animation.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun draw(canvas: Canvas) {
+        canvas.save()
+        canvas.scale(scale, scale, width / 2f, height / 2f)
+        super.draw(canvas)
+        canvas.restore()
+    }
+
     fun setCornerRadius(radius: Float) {
         cornerRadius = radius
         invalidate()
     }
 
     fun setGlassAlpha(alpha: Float) {
-        glassAlpha = alpha.coerceIn(0f, 1f)
+        glassAlpha = alpha.coerceIn(0f, 0.3f)
         invalidate()
     }
 
@@ -224,6 +244,7 @@ class LiquidGlassFolderView @JvmOverloads constructor(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val folderBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var apps: List<android.graphics.drawable.Drawable> = emptyList()
     private var folderName = ""
     private var cornerRadius = 28f
@@ -245,22 +266,25 @@ class LiquidGlassFolderView @JvmOverloads constructor(
         textPaint.isAntiAlias = true
         textPaint.textSize = 14f
         textPaint.color = Color.WHITE
-        textPaint.typeface = android.graphics.Typeface.create("san-serif-medium", android.graphics.Typeface.NORMAL)
+        textPaint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         textPaint.textAlign = Paint.Align.CENTER
+        
+        folderBgPaint.isAntiAlias = true
+        folderBgPaint.style = Paint.Style.FILL
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         
-        val rectF = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        val rectF = RectF(4f, 4f, width.toFloat() - 4f, height.toFloat() - 4f)
         
-        // Draw glass background
+        // Draw glass background with gradient
         val gradient = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
             intArrayOf(
-                Color.argb(50, 255, 255, 255),
-                Color.argb(25, 255, 255, 255),
-                Color.argb(15, 255, 255, 255)
+                Color.argb(60, 255, 255, 255),
+                Color.argb(30, 255, 255, 255),
+                Color.argb(18, 255, 255, 255)
             ),
             floatArrayOf(0f, 0.4f, 1f),
             Shader.TileMode.CLAMP
@@ -274,8 +298,8 @@ class LiquidGlassFolderView @JvmOverloads constructor(
         paint.strokeWidth = 1.5f
         paint.color = Color.argb(80, 255, 255, 255)
         canvas.drawRoundRect(
-            RectF(0.75f, 0.75f, width - 0.75f, height - 0.75f),
-            cornerRadius - 0.75f, cornerRadius - 0.75f, paint
+            RectF(1.5f, 1.5f, width - 1.5f, height - 1.5f),
+            cornerRadius - 1.5f, cornerRadius - 1.5f, paint
         )
         paint.style = Paint.Style.FILL
         
@@ -287,14 +311,11 @@ class LiquidGlassFolderView @JvmOverloads constructor(
     }
 
     private fun drawFolderPreview(canvas: Canvas, rectF: RectF) {
-        val iconSize = (width * 0.35f).coerceAtMost(height * 0.35f)
-        val spacing = iconSize * 0.15f
+        val iconSize = (width * 0.38f).coerceAtMost(height * 0.38f)
+        val spacing = iconSize * 0.12f
         val startX = (width - (iconSize * 2 + spacing)) / 2f
         val startY = (height - (iconSize * 2 + spacing)) / 2f
         
-        val iconRect = RectF(startX, startY, startX + iconSize, startY + iconSize)
-        
-        // Draw up to 4 app icons in a 2x2 grid
         for (i in 0 until apps.size.coerceAtMost(4)) {
             val row = i / 2
             val col = i % 2
@@ -303,46 +324,52 @@ class LiquidGlassFolderView @JvmOverloads constructor(
             val r = RectF(x, y, x + iconSize, y + iconSize)
             
             // Mini glass background for each icon
-            paint.color = Color.argb(60, 255, 255, 255)
-            canvas.drawRoundRect(r, 12f, 12f, paint)
+            paint.color = Color.argb(55, 255, 255, 255)
+            canvas.drawRoundRect(r, 14f, 14f, paint)
             
-            apps[i].setBounds(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
+            // Icon border
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1f
+            paint.color = Color.argb(60, 255, 255, 255)
+            canvas.drawRoundRect(r, 14f, 14f, paint)
+            paint.style = Paint.Style.FILL
+            
+            apps[i].setBounds(r.left.toInt() + 4, r.top.toInt() + 4, r.right.toInt() - 4, r.bottom.toInt() - 4)
             apps[i].draw(canvas)
         }
         
         // Folder name
         if (folderName.isNotEmpty()) {
             textPaint.textSize = 13f
-            val textY = height - 24f
+            val textY = height - 20f
             canvas.drawText(folderName, width / 2f, textY, textPaint)
         }
     }
 
     private fun drawExpandedFolder(canvas: Canvas, rectF: RectF) {
-        // Expanded folder background
         val expandedRect = RectF(
-            rectF.left + 16, rectF.top + 16,
-            rectF.right - 16, rectF.bottom - 16
+            rectF.left + 12, rectF.top + 12,
+            rectF.right - 12, rectF.bottom - 12
         )
         
         val gradient = LinearGradient(
             0f, expandedRect.top, 0f, expandedRect.bottom,
             intArrayOf(
-                Color.argb(70, 255, 255, 255),
-                Color.argb(35, 255, 255, 255),
-                Color.argb(20, 255, 255, 255)
+                Color.argb(80, 255, 255, 255),
+                Color.argb(40, 255, 255, 255),
+                Color.argb(25, 255, 255, 255)
             ),
             floatArrayOf(0f, 0.3f, 1f),
             Shader.TileMode.CLAMP
         )
         paint.shader = gradient
-        canvas.drawRoundRect(expandedRect, 20f, 20f, paint)
+        canvas.drawRoundRect(expandedRect, 22f, 22f, paint)
         paint.shader = null
         
         // Folder name at top
         textPaint.textSize = 18f
         textPaint.color = Color.WHITE
-        canvas.drawText(folderName, width / 2f, expandedRect.top + 40f, textPaint)
+        canvas.drawText(folderName, width / 2f, expandedRect.top + 44f, textPaint)
     }
 
     fun setApps(apps: List<android.graphics.drawable.Drawable>) {
@@ -361,6 +388,7 @@ class LiquidGlassFolderView @JvmOverloads constructor(
             val target = if (expanded) 1f else 0f
             android.animation.ValueAnimator.ofFloat(expansionProgress, target).apply {
                 duration = 300
+                interpolator = android.view.animation.DecelerateInterpolator()
                 addUpdateListener { expansionProgress = it.animatedValue as Float; invalidate() }
                 start()
             }

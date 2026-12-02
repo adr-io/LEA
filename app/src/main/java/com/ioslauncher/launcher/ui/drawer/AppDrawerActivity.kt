@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.Gravity
+import android.view.MotionEvent
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -34,7 +35,6 @@ class AppDrawerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hideSystemBars(window)
         setContentView(R.layout.activity_app_drawer)
         
         appRepository = AppRepository(this)
@@ -84,6 +84,7 @@ class AppDrawerActivity : AppCompatActivity() {
     }
 
     private fun loadApps() {
+        appRepository.loadApps()
         appRepository.allApps.observe(this) { apps ->
             allApps = apps
             filteredApps = apps
@@ -112,6 +113,8 @@ class AppDrawerActivity : AppCompatActivity() {
             val card = LiquidGlassCard(parent.context)
             val glassView = card.getGlassView()
             glassView.setCornerRadius(dpToPxF(20f))
+            card.isClickable = true
+            card.isFocusable = true
             
             val layout = FrameLayout(parent.context).apply {
                 layoutParams = FrameLayout.LayoutParams(
@@ -160,7 +163,8 @@ class AppDrawerActivity : AppCompatActivity() {
             if (position < items.size) {
                 val app = items[position]
                 
-                (holder.card.getChildAt(0) as? ViewGroup)?.let { layout ->
+                // Children: 0 = glassView, 1 = layout with icon/label
+                (holder.card.getChildAt(1) as? ViewGroup)?.let { layout ->
                     (layout.getChildAt(0) as? ImageView)?.setImageDrawable(app.icon)
                     (layout.getChildAt(1) as? TextView)?.text = app.label
                 }

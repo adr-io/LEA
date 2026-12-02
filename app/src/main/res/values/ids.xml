@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="app_icon" type="id" />
+    <item name="app_label" type="id" />
+    <item name="notification_badge" type="id" />
+    <item name="uninstall_badge" type="id" />
+</resources>

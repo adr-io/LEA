@@ -12,12 +12,10 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.ListPreference
 import com.ioslauncher.launcher.R
-import com.ioslauncher.launcher.util.ExtensionsKt.hideSystemBars
 
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hideSystemBars(window)
         setContentView(R.layout.activity_settings)
         
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
@@ -111,7 +109,6 @@ class SettingsActivity : AppCompatActivity() {
 class HiddenAppsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hideSystemBars(window)
         setContentView(android.R.layout.list_content)
         // TODO: Implement hidden apps management
     }
@@ -120,7 +117,6 @@ class HiddenAppsActivity : AppCompatActivity() {
 class BackupRestoreActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hideSystemBars(window)
         setContentView(android.R.layout.list_content)
         // TODO: Implement backup/restore
     }

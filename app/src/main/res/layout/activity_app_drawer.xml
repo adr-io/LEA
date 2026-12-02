@@ -23,14 +23,16 @@
         android:layout_height="match_parent"
         android:paddingBottom="@dimen/bottom_inset">
 
-        <!-- Search bar -->
+        <!-- Search bar at top -->
         <com.ioslauncher.launcher.ui.view.LiquidGlassCard
             android:id="@+id/search_bar"
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="20dp"
+            android:clickable="true"
+            android:focusable="true"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -44,8 +46,8 @@
                 android:paddingEnd="16dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:src="@drawable/ic_search"
                     android:tint="@color/on_surface_variant" />
 
@@ -59,7 +61,7 @@
             </LinearLayout>
         </com.ioslauncher.launcher.ui.view.LiquidGlassCard>
 
-        <!-- Alphabetical sections list -->
+        <!-- Apps grid with alphabetical sections -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/apps_list"
             android:layout_width="0dp"
@@ -67,8 +69,8 @@
             android:layout_marginTop="8dp"
             android:clipToPadding="false"
             android:overScrollMode="never"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
             android:paddingTop="4dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -80,7 +82,7 @@
             android:id="@+id/fast_scroller_track"
             android:layout_width="20dp"
             android:layout_height="0dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="12dp"
             android:background="@drawable/fast_scroller_track"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="@id/apps_list"
@@ -89,13 +91,13 @@
 
         <TextView
             android:id="@+id/fast_scroller_bubble"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="12dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="16dp"
             android:background="@drawable/fast_scroller_bubble"
             android:gravity="center"
             android:textColor="@android:color/white"
-            android:textSize="14sp"
+            android:textSize="16sp"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/apps_list" />

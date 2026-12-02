@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">iOS Launcher</string>
-    <string name="search_hint">Search</string>
+    <string name="search_hint">Apps und Web durchsuchen</string>
     <string name="app_drawer_title">App Library</string>
     <string name="settings_title">Settings</string>
     <string name="folder_name_hint">Folder Name</string>
@@ -26,8 +26,13 @@
     <string name="no_apps_found">No apps found</string>
     <string name="search_results">Search Results</string>
     <string name="recently_added">Recently Added</string>
-    <string name="suggestions">Suggestions</string>
+    <string name="suggestions">Häufig genutzt</string>
     <string name="hidden_apps">Hidden Apps</string>
     <string name="hide_app">Hide App</string>
     <string name="unhide_app">Unhide App</string>
+    <string name="add_widgets_hint">Nach links wischen für Widgets\nLanges Drücken zum Hinzufügen</string>
+    <string name="layout_lock">Layout sperren</string>
+    <string name="notification_badges">Benachrichtigungspunkte</string>
+    <string name="notification_count">Benachrichtigungsanzahl anzeigen</string>
+    <string name="web_search">Web durchsuchen</string>
 </resources>
