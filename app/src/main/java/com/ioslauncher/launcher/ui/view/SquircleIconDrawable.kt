@@ -8,6 +8,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.Matrix
+import android.graphics.SweepGradient
 import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
@@ -27,12 +29,14 @@ import kotlin.math.sin
  */
 class SquircleIconDrawable(
     private val source: Drawable,
-    private val glass: Boolean = false
+    private val style: String = STYLE_CLASSIC
 ) : Drawable() {
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sweepMatrix = Matrix()
     private val path = Path()
 
     private var cachedBitmap: Bitmap? = null
@@ -80,43 +84,110 @@ class SquircleIconDrawable(
     }
 
     /**
-     * Classic style: only a thin rim so saturated artwork stays vivid.
-     * Glass style adds the Icon-Composer-style material — a soft specular
-     * sweep at the top and an inner shadow at the bottom, both clipped to
-     * the squircle. The edge-following rim comes from the same idea the
-     * LiquidGlassForLinux renderer uses (light follows the icon's edge
-     * normal instead of painting a full-surface gloss).
+     * Edge material drawn from the Icon Composer 27.2 highlight tables that
+     * liquid-composer (MIT) documents: light from above, white highlights at
+     * the top and bottom edge, dark edges on the sides. Three styles:
+     *
+     *  - classic: only the thin inner rim (saturated artwork stays vivid)
+     *  - glass:   rim + specular sweep + inner bottom shadow (Liquid Glass)
+     *  - gloss:   skeuomorphic sheen, like the pre-iOS 7 icon era
      */
     private fun drawMaterial(canvas: Canvas, width: Int, height: Int) {
         val w = width.toFloat()
         val h = height.toFloat()
+        val cx = w / 2f
+        val cy = h / 2f
 
-        if (glass) {
-            shadePaint.shader = LinearGradient(
-                0f, 0f, 0f, h * 0.45f,
-                intArrayOf(0x21FFFFFF, 0x08FFFFFF, 0x00FFFFFF),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(0f, 0f, w, h * 0.45f, shadePaint)
+        when (style) {
+            STYLE_GLASS -> {
+                shadePaint.shader = LinearGradient(
+                    0f, 0f, 0f, h * 0.45f,
+                    intArrayOf(0x21FFFFFF, 0x08FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h * 0.45f, shadePaint)
 
-            shadePaint.shader = LinearGradient(
-                0f, h * 0.55f, 0f, h,
-                intArrayOf(0x00000000, 0x26000000),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(0f, h * 0.55f, w, h, shadePaint)
+                shadePaint.shader = LinearGradient(
+                    0f, h * 0.55f, 0f, h,
+                    intArrayOf(0x00000000, 0x26000000),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, h * 0.55f, w, h, shadePaint)
+            }
+            STYLE_GLOSS -> {
+                // Skeuomorphic sheen: a soft, edge-free glass highlight across
+                // the upper half and a gentle inner shadow at the bottom.
+                glossPaint.shader = LinearGradient(
+                    0f, 0f, 0f, h * 0.5f,
+                    intArrayOf(0x40FFFFFF, 0x14FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.65f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h * 0.5f, glossPaint)
+
+                shadePaint.shader = LinearGradient(
+                    0f, h * 0.5f, 0f, h,
+                    intArrayOf(0x00000000, 0x30000000),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, h * 0.5f, w, h, shadePaint)
+            }
         }
 
-        rimPaint.strokeWidth = (w * 0.011f).coerceAtLeast(1.4f)
-        rimPaint.shader = LinearGradient(
-            0f, 0f, 0f, h,
-            intArrayOf(0x4DFFFFFF, 0x10FFFFFF, 0x0AFFFFFF, 0x2E000000),
-            floatArrayOf(0f, 0.35f, 0.7f, 1f),
-            Shader.TileMode.CLAMP
-        )
+        // Angle-dependent rim. A sweep gradient rotates so 0° = top edge:
+        // white highlights above/below, darker edges on both sides.
+        sweepMatrix.setRotate(-90f, cx, cy)
+
+        rimPaint.shader = when (style) {
+            STYLE_GLOSS -> SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    0xB3FFFFFF.toInt(), 0x40FFFFFF, 0x26FFFFFF, 0x80FFFFFF.toInt(), 0xB3FFFFFF.toInt()
+                ),
+                floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+            )
+            STYLE_GLASS -> SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    0x99FFFFFF.toInt(), 0x00FFFFFF, 0x2E000000, 0x00FFFFFF,
+                    0x8CFFFFFF.toInt(), 0x00FFFFFF, 0x2E000000, 0x00FFFFFF, 0x99FFFFFF.toInt()
+                ),
+                floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
+            )
+            else -> SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    0x66FFFFFF, 0x00FFFFFF, 0x1F000000, 0x00FFFFFF,
+                    0x59FFFFFF, 0x00FFFFFF, 0x1F000000, 0x00FFFFFF, 0x66FFFFFF
+                ),
+                floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
+            )
+        }
+        rimPaint.shader?.setLocalMatrix(sweepMatrix)
+
+        rimPaint.strokeWidth = when (style) {
+            STYLE_GLOSS -> (w * 0.02f).coerceAtLeast(2f)
+            else -> (w * 0.011f).coerceAtLeast(1.4f)
+        }
         canvas.drawPath(path, rimPaint)
+
+        // Second, wider highlight band (Icon Composer: distance 16/1024).
+        if (style == STYLE_GLASS) {
+            rimPaint.strokeWidth = (w * 0.03f).coerceAtLeast(3f)
+            rimPaint.shader = SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    0x3DFFFFFF, 0x00FFFFFF, 0x12000000, 0x00FFFFFF,
+                    0x30FFFFFF, 0x00FFFFFF, 0x12000000, 0x00FFFFFF, 0x3DFFFFFF
+                ),
+                floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
+            )
+            rimPaint.shader?.setLocalMatrix(sweepMatrix)
+            canvas.drawPath(path, rimPaint)
+        }
     }
 
     private fun drawSource(canvas: Canvas, width: Int, height: Int) {
@@ -171,6 +242,10 @@ class SquircleIconDrawable(
     private companion object {
         const val STEPS = 96
         const val EXPONENT = 5f
+
+        const val STYLE_CLASSIC = "classic"
+        const val STYLE_GLASS = "glass"
+        const val STYLE_GLOSS = "gloss"
 
         /** Builds a superellipse (`|x|^n + |y|^n = 1`) that approximates the iOS icon shape. */
         fun buildSquircle(path: Path, width: Float, height: Float) {

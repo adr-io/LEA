@@ -21,8 +21,9 @@ class IconPackRepository(private val context: Context) {
     data class Pack(val packageName: String, val label: String)
 
     fun installedPacks(): List<Pack> {
+        val packs = mutableListOf(Pack(PACK_BUILTIN, "Eingebaut (iOS 18/26)"))
         val intent = Intent(ACTION_THEMES)
-        return context.packageManager.queryIntentActivities(intent, 0)
+        packs += context.packageManager.queryIntentActivities(intent, 0)
             .mapNotNull { info ->
                 val activity = info.activityInfo ?: return@mapNotNull null
                 Pack(
@@ -33,6 +34,7 @@ class IconPackRepository(private val context: Context) {
             }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
+        return packs
     }
 
     /** `null` means the system icons should be used. */
@@ -64,6 +66,7 @@ class IconPackRepository(private val context: Context) {
         const val ACTION_THEMES = "org.adw.launcher.THEMES"
         const val KEY_ICON_PACK = "icon_pack"
         const val KEY_ICON_STYLE = "icon_style"
+        const val PACK_BUILTIN = "builtin"
     }
 }
 
@@ -74,8 +77,12 @@ class IconPackLoader(
 ) {
 
     private val appContext = context.applicationContext
+
+    // The built-in pack ships with the launcher; empty package selects it.
+    private val builtin = packPackage.isBlank()
     private val resources: Resources =
-        appContext.packageManager.getResourcesForApplication(packPackage)
+        if (builtin) appContext.resources
+        else appContext.packageManager.getResourcesForApplication(packPackage)
     private val byComponent = HashMap<String, String>()
     private val byPackage = HashMap<String, String>()
     private val cache = HashMap<String, Drawable?>()
@@ -101,9 +108,11 @@ class IconPackLoader(
             // iOS 18 icons. They are optional: their translucent artwork can look
             // washed out, so the vivid classic icons stay the default.
             val liquidGlass = if (preferLiquidGlass) liquidGlassVariant(name) else null
-            val id = (liquidGlass?.let { resources.getIdentifier(it, "drawable", packPackage) } ?: 0)
+            val resName = if (builtin) "ip_$name" else name
+            val pkg = if (builtin) appContext.packageName else packPackage
+            val id = (liquidGlass?.let { resources.getIdentifier("ip_$it", "drawable", pkg) } ?: 0)
                 .takeIf { it != 0 }
-                ?: resources.getIdentifier(name, "drawable", packPackage)
+                ?: resources.getIdentifier(resName, "drawable", pkg)
             if (id == 0) null else resources.getDrawable(id, appContext.theme)
         } catch (e: Exception) {
             Log.w(TAG, "Could not load drawable $name", e)
@@ -122,9 +131,14 @@ class IconPackLoader(
 
     private fun loadAppFilter() {
         try {
-            resources.assets.open("appfilter.xml").use { stream ->
+            val stream = if (builtin) {
+                appContext.assets.open("builtin_appfilter.xml")
+            } else {
+                resources.assets.open("appfilter.xml")
+            }
+            stream.use { input ->
                 val parser = Xml.newPullParser()
-                parser.setInput(stream, null)
+                parser.setInput(input, null)
                 var event = parser.eventType
                 while (event != XmlPullParser.END_DOCUMENT) {
                     if (event == XmlPullParser.START_TAG && parser.name == "item") {

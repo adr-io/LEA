@@ -38,10 +38,14 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 - **Benachrichtigungsabzeichen**: Zähler über einen Notification-Listener (muss vom Nutzer freigegeben werden).
 - **Einheitliche iOS-Icons**: Jedes App-Symbol wird in eine Superellipse („Squircle“) maskiert und erhält
   eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
-- **Icon-Packs**: Installierte Icon-Packs lassen sich direkt in den Einstellungen wählen. Enthält ein
-  Pack iOS-26-Varianten (`ios26_lg_*`), werden diese im Stil **Liquid Glass** automatisch bevorzugt.
-- **Icon-Stil**: „Klassisch (farbig)“ zeigt die kräftigen Symbole, „Liquid Glass (iOS 26)“ die
-  transluzenten Varianten samt Glanz- und Innenschatten-Obermaterial.
+- **Eingebauter iOS-Icon-Satz**: 171 Apps in zwei Stilen (iOS 18 „klassisch“ und iOS 26 „Liquid Glass“)
+  sind im Launcher enthalten – keine separate Icon-Pack-App nötig. Quelle:
+  [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT-Lizenz).
+- **Icon-Packs**: Zusätzlich lassen sich installierte ADW/Nova-Icon-Packs in den Einstellungen wählen.
+- **Icon-Stil**: Drei Obermaterialien – „Klassisch (farbig)“ nur mit dünner Lichtkante, „Liquid Glass
+  (iOS 26)“ mit Icon-Composer-27-Kantenlicht (weiße Glanzkanten oben/unten, dunkle Seitenkanten,
+  portiert aus [liquid-composer](https://github.com/frontedu/liquid-composer), MIT) und „Glanz
+  (Skeuomorph)“ mit weichem iOS-6-Glasschein.
 - **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
 - **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, deutsche Abschnitte) mit Raster (3–6 Spalten),
   Icon-Pack, Icon-Stil, Icon-Größe, Animationen, Layout-Sperre, Benachrichtigungs-Badges, versteckten
