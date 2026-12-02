@@ -1,17 +1,47 @@
 # iOS Launcher - Android Launcher with iOS Layout & Liquid Glass Style
 
-A feature-rich Android launcher inspired by BlissLauncher with iOS-style layout and modern liquid glass (frosted glass) UI effects.
+A feature-rich Android launcher inspired by **BlissLauncher** (e/OS) with iOS-style layout and modern liquid glass (frosted glass) UI effects.
 
 ## Features
 
-- **iOS-style Home Screen**: 4x6 app grid with dock (5 apps max)
+- **Bliss Launcher Style**: Single home screen with widget page (left) + paginated app pages
+- **No App Drawer**: All apps directly on home screen pages (4x6 grid per page)
+- **Widget Page**: Search bar with web integration + suggestions + widget container
 - **Liquid Glass UI**: Custom frosted glass components with blur effects, borders, and animations
-- **App Drawer**: Alphabetical app list with search and fast scrolling
+- **Edit Mode**: Wiggle animation (iOS-style) + uninstall badges for user apps
+- **Notification Badges**: Green badges with count (99+ cap)
 - **Folder Support**: Drag & drop to create folders, tap to expand
 - **Widget Support**: AppWidgetHost integration for home screen widgets
-- **Settings**: Grid size, icon size, animation speed, hidden apps, backup/restore
-- **Gestures**: Double-tap for app drawer, long-press for edit mode
+- **Settings**: Grid size, icon size, animation speed, hidden apps, backup/restore, layout lock
+- **Gestures**: Swipe left/right for pages, long-press for edit mode, search bar click for web search
 - **Haptic Feedback**: Light/medium/heavy vibrations for interactions
+
+## Screenshots
+
+| App Page (Page 1) | Widget Page (Page 0) | Edit Mode |
+|:---:|:---:|:---:|
+| ![App Page](screenshots/app_page.png) | ![Widget Page](screenshots/widget_page.png) | ![Edit Mode](screenshots/edit_mode.png) |
+| **4×6 app grid** with dock (5 slots), page indicators at bottom, notification badges on apps | **Search bar** (web search), **suggestions** (frequent apps), **widget container** for AppWidgetHost | **Wiggle animation** on all icons, **red uninstall badges** on non-system apps |
+
+### App Page (Page 1)
+- 4×6 grid of app icons with liquid glass cards
+- Bottom dock with 5 fixed apps
+- Page indicator dots (widget page = leftmost)
+- Green notification badges with count (99+)
+- Swipe left → widget page, swipe right → next app page
+
+### Widget Page (Page 0)
+- **Search bar**: "Apps und Web durchsuchen" → opens Murena Qwant web search
+- **Suggestions**: Horizontal scrolling "Häufig genutzt" (most used apps)
+- **Widget container**: FrameLayout for AppWidgetHost (clock, weather, etc.)
+
+### Edit Mode
+- Long-press any app → enter edit mode
+- All icons wiggle (rotation animation ±1°)
+- Red uninstall badges (✕) on user apps (not system apps)
+- Tap uninstall badge → uninstall app
+- Drag apps to reorder, move to dock, or create folders
+- Tap empty area or back → exit edit mode
 
 ## Architecture
 
@@ -24,11 +54,11 @@ com.ioslauncher.launcher/
 ├── receiver/             # System broadcast receivers
 │   └── SystemEventReceiver.kt
 ├── ui/
-│   ├── main/             # LauncherActivity (home screen)
-│   ├── drawer/           # AppDrawerActivity
+│   ├── main/             # LauncherActivity (home screen with ViewPager2)
+│   ├── drawer/           # AppDrawerActivity (legacy, kept for reference)
 │   ├── settings/         # SettingsActivity
-│   ├── view/             # Custom LiquidGlass views
-│   └── widget/           # Widget host
+│   ├── view/             # Custom LiquidGlass views + WidgetContainer
+│   └── widget/           # Widget host & picker
 ├── util/                 # Extensions, interpolators, haptics
 └── widget/               # Widget container & picker
 ```
@@ -43,21 +73,18 @@ Custom views implementing the liquid glass effect:
 - Press/touch animations
 - Configurable corner radius, alpha, tint
 
-### LauncherActivity
-Main home screen with:
-- RecyclerView for app grid (paged horizontally)
-- LiquidGlassCard for each app icon
-- Dock at bottom (5 slots)
-- Search bar at top (opens app drawer)
-- Folder overlay with expand animation
-- Drag & drop for reorganization
+### LauncherActivity (Bliss Style)
+Main home screen with **ViewPager2**:
+- **Page 0**: Widget page (search + suggestions + widget container)
+- **Pages 1..N**: App pages (4×6 grid, 24 apps per page)
+- **Dock**: Fixed at bottom, 5 slots, persists across pages
+- **Page indicator**: Dots at bottom center
+- **Edit mode**: Wiggle animation + uninstall badges
+- **Drag & drop**: Reorder, dock, folders
+- **Search bar**: Web search intent (Murena Qwant)
 
-### AppDrawerActivity
-Full-screen app library with:
-- Search bar with live filtering
-- Alphabetical sections
-- Fast scroller (alphabet index)
-- Long-press context menu (add to home, uninstall, info)
+### WidgetContainer
+Hosts AppWidgetHost views in the widget page.
 
 ## Building
 
@@ -65,11 +92,6 @@ Full-screen app library with:
 - Android SDK (API 26+)
 - Gradle 8.5+
 - JDK 17+
-
-### With Android Studio
-1. Open project in Android Studio
-2. Sync Gradle
-3. Run on device/emulator
 
 ### Command Line
 ```bash
@@ -85,8 +107,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 ## Configuration
 
 ### Themes
-- `Theme.IOSLauncher` - Base theme with transparent status/nav bars
-- `Theme.IOSLauncher.AppDrawer` - App drawer transitions
+- `Theme.IOSLauncher` - Base theme with solid status/nav bars
 - `Theme.IOSLauncher.Settings` - Settings transitions
 
 ### Dimensions (res/values/dimens.xml)
@@ -105,6 +126,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 - `SET_WALLPAPER` - Wallpaper picker
 - `SYSTEM_ALERT_WINDOW` - Overlay permissions
 - `RECEIVE_BOOT_COMPLETED` - Auto-start
+- `BIND_NOTIFICATION_LISTENER_SERVICE` - Notification badges (needs user grant)
 
 ## Customization
 
@@ -117,20 +139,13 @@ Adjust `glassAlpha` and `borderAlpha` in LiquidGlassView.kt
 ### Animation Speeds
 Modify `animation_speed` preference (slow/normal/fast/off)
 
-## Similar to BlissLauncher
-
-This launcher takes inspiration from BlissLauncher's:
-- Minimal, clean design
-- Efficient app loading
-- Gesture-based interactions
-- Open-source architecture
-
-But adds:
-- iOS-style layout (dock, grid, search bar)
-- Liquid glass material design
-- Folder system with expand animation
-- Modern Kotlin + ViewBinding
+## Bliss Launcher Reference
+Based on [BlissLauncher](https://doc.e.foundation/de/os/apps/bliss-launcher/) design principles:
+- Single home screen paradigm (no app drawer)
+- Widget page on the left
+- Paginated app grids
+- Clean, minimal UI
+- Gesture-driven navigation
 
 ## License
-
 MIT License - Feel free to modify and distribute.
