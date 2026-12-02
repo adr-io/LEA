@@ -1,165 +1,171 @@
+[![Deutsch](https://img.shields.io/badge/Sprache-Deutsch-blue)](README.de.md)
+
 # LΞA — Liquid. Elevated. Aesthetic.
 
-**LΞA** (früher „iOS Launcher“) ist ein schlanker Android-Launcher: alle Apps direkt auf
-Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links – kombiniert mit
-modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
+**LΞA** (formerly "iOS Launcher") is a slim Android launcher: every app lives directly on the home
+screen pages — no app drawer — with widgets on their own page on the left, combined with modern
+**Liquid Glass** effects for search and suggestions.
 
-> Inspiriert von [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) und
-> der Designwelt klassischer Apple-Geräte ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
+> Inspired by the [Bliss Launcher](https://doc.e.foundation/os/apps/bliss-launcher/) and the design
+> language of classic Apple devices ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
 
-**Autor:** Jonas Adrio · **Lizenz:** MIT (siehe [LICENSE](LICENSE)) · Open Source
+**Author:** Jonas Adrio · **License:** MIT (see [LICENSE](LICENSE)) · Open Source
 
 ## Screenshots
 
-| App-Seite | Widget-Seite |
+| Home page | Widget page |
 |:---:|:---:|
-| ![App-Seite](screenshots/app_page.png) | ![Widget-Seite](screenshots/widget_page.png) |
-| **4×6-Raster** ohne Karten, schwebendes iOS-Glass-Dock mit vier Favoriten, Seitenindikator, Ordner-Vorschau | **Suche + Vorschläge** als echtes Liquid Glass, Widget-Bereich |
+| ![Home page](screenshots/app_page.png) | ![Widget page](screenshots/widget_page.png) |
+| **4×6 grid** without cards, floating glass dock with four favorites, page indicator, folder preview | **Search + suggestions** as real Liquid Glass, widget area |
 
-| Bearbeitungsmodus | Ordner |
+| Edit mode | Folder |
 |:---:|:---:|
-| ![Bearbeitungsmodus](screenshots/edit_mode.png) | ![Ordner](screenshots/folder.png) |
-| **Wackeln**, Minus-Abzeichen zum Deinstallieren, „Fertig“ + Einstellungen | **Ordner-Overlay** mit Scrim, solider Karte und App-Raster |
+| ![Edit mode](screenshots/edit_mode.png) | ![Folder](screenshots/folder.png) |
+| **Wiggle animation**, minus badges for uninstalling, "Done" + settings | **Folder overlay** with scrim, solid card and app grid |
 
-> Die Screenshots wurden auf einem Pixel 7a (GrapheneOS) mit dem separat installierten
-> **„iOS Icon Pack“** aufgenommen. Das Icon-Pack ist **nicht** Teil dieses Repos; ohne Icon-Pack
-> werden die normalen App-Symbole des Systems verwendet.
+> Screenshots were taken on a Pixel 7a (GrapheneOS) using the launcher's built-in iOS icon set.
 
-## Funktionen
+## Features
 
-- **Bliss-Layout**: Widget-Seite ganz links (Position 0), danach die App-Seiten; Start auf der ersten App-Seite.
-- **Keine App-Schublade**: Jede installierte App liegt direkt auf einer Startbildschirmseite (4×6).
-- **iOS-Dock**: Vier Favoriten auf einer schwebenden Liquid-Glass-Pille; bleibt auf allen Seiten sichtbar.
-- **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und `AppWidgetHost`-Container.
-- **Liquid Glass**: Suche und Vorschlags-Karte nutzen die [LiquidGlass-Bibliothek](https://github.com/QWEA0/Liquid-Glass-Android)
-  mit Backdrop-Blur, Lichtkante und dynamischem Hintergrund.
-- **Ordner**: Zwei Apps per Drag & Drop übereinanderziehen; Vorschau als 2×2-Kachel, Inhalt im Overlay,
-  Persistenz über Neustarts.
-- **Drag & Drop**: Umsortieren, in den Dock ziehen, in Ordner ablegen, aus Ordnern herausziehen.
-- **Bearbeitungsmodus**: Sanftes Wackeln, Minus-Abzeichen für deinstallierbare Apps, „Fertig“-Button.
-- **Benachrichtigungsabzeichen**: Zähler über einen Notification-Listener (muss vom Nutzer freigegeben werden).
-- **Einheitliche iOS-Icons**: Jedes App-Symbol wird in eine Superellipse („Squircle“) maskiert und erhält
-  eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
-- **Eingebauter iOS-Icon-Satz**: 171 Apps in zwei Stilen (iOS 18 „klassisch“ und iOS 26 „Liquid Glass“)
-  sind im Launcher enthalten – keine separate Icon-Pack-App nötig. Quelle:
-  [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT-Lizenz).
-- **Icon-Packs**: Zusätzlich lassen sich installierte ADW/Nova-Icon-Packs in den Einstellungen wählen.
-- **Icon-Stil**: Drei Obermaterialien – „Klassisch (farbig)“ nur mit dünner Lichtkante, „Liquid Glass
-  (iOS 26)“ mit Icon-Composer-27-Kantenlicht (weiße Glanzkanten oben/unten, dunkle Seitenkanten,
-  portiert aus [liquid-composer](https://github.com/frontedu/liquid-composer), MIT) und „Glanz
-  (Skeuomorph)“ mit weichem iOS-6-Glasschein.
-- **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
-- **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, deutsche Abschnitte) mit Raster (3–6 Spalten),
-  Icon-Pack, Icon-Stil, Icon-Größe, Animationen, Layout-Sperre, Benachrichtigungs-Badges, versteckten
-  Apps, Backup/Wiederherstellung, Hintergrundbild und „Als Standard-Launcher festlegen“ inkl. Status.
-- **Randlose Systemleisten**: Status- und Navigationsleiste sind transparent und zeigen das Hintergrundbild.
-- **Haptisches Feedback** und iOS-artige Übergänge.
+- **Bliss-style layout**: widget page at the far left (position 0), followed by the app pages; the
+  launcher starts on the first app page.
+- **No app drawer**: every installed app sits directly on a home page (4×6).
+- **iOS-style dock**: four favorites on a floating Liquid Glass pill, visible on all pages.
+- **Widget page**: search bar, suggestions (recently used apps) and an `AppWidgetHost` container.
+- **Liquid Glass**: search and the suggestion card use the
+  [LiquidGlass library](https://github.com/QWEA0/Liquid-Glass-Android) with backdrop blur, edge
+  lighting and a dynamic background.
+- **Folders**: drop one app onto another to create a folder; 2×2 tile preview, contents shown in an
+  overlay, persistence across reboots.
+- **Drag & drop**: rearrange apps, drop them into the dock, create folders, pull apps back out.
+- **Edit mode**: gentle wiggle, minus badges for uninstallable apps, "Done" button.
+- **Notification badges**: counters via a notification listener (must be granted by the user).
+- **Unified iOS icons**: every app icon is masked into a superellipse ("squircle") and gets a
+  subtle glass edge — inspired by Apple's
+  [Icon Composer](https://developer.apple.com/icon-composer/).
+- **Built-in icon set**: 171 apps in two styles (iOS 18 "classic" and iOS 26 "Liquid Glass") ship
+  with the launcher — no separate icon pack app required. Source:
+  [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT license).
+- **Icon packs**: additionally, installed ADW/Nova icon packs can be selected in the settings.
+- **Icon style**: three surface materials — "Classic (colorful)" with just a thin edge, "Liquid
+  Glass (iOS 26)" with Icon Composer 27 edge lighting (white highlights at the top/bottom, dark
+  side edges, ported from [liquid-composer](https://github.com/frontedu/liquid-composer), MIT) and
+  "Gloss (skeuomorphic)" with a soft iOS 6 sheen.
+- **German interface**: strings, settings and arrays are German by default.
+- **Settings**: iOS-style grouped lists (rounded cards, sectioned) with grid size (3–6 columns),
+  icon pack, icon style, icon size, animations, layout lock, notification badges, hidden apps,
+  backup/restore, wallpaper and "Set as default launcher" with live status.
+- **Edge-to-edge system bars**: status and navigation bars are transparent and show the wallpaper.
+- **Haptic feedback** and iOS-like transitions.
 
-## Architektur
+## Architecture
 
 ```
-com.ioslauncher.launcher/
+com.ioslauncher.launcher/   (namespace; shipped as de.jonasadrio.lea)
 ├── data/                 # AppInfo, FolderInfo, AppRepository, LayoutRepository
-├── receiver/             # SystemEventReceiver (Boot, Paket-Änderungen)
-├── service/              # Notification-Listener + Badge-Store
+├── receiver/             # SystemEventReceiver (boot, package changes)
+├── service/              # Notification listener + badge store
 ├── ui/
-│   ├── main/             # LauncherActivity: Paging, Icons, Dock, Ordner, Drag & Drop
-│   ├── settings/         # Einstellungen, versteckte Apps, Backup/Restore
-│   ├── view/             # Eigene LiquidGlass-Views (Fallback/Komponenten)
-│   └── widget/           # Widget-Host und Widget-Auswahl
-├── util/                 # Extensions, Haptik, Interpolatoren
-└── widget/               # AppWidgetHost-Anbindung
+│   ├── main/             # LauncherActivity: paging, icons, dock, folders, drag & drop
+│   ├── settings/         # Settings, hidden apps, backup/restore
+│   ├── view/             # Own LiquidGlass views (fallback/components)
+│   └── widget/           # Widget host and widget picker
+├── util/                 # Extensions, haptics, interpolators
+└── widget/               # AppWidgetHost integration
 ```
 
-### Wichtige Komponenten
+### Key components
 
-- **`LauncherActivity`** – zentrale Oberfläche: `ViewPager2` mit Widget-Seite + App-Seiten,
-  `GridLayoutManager`, Dock, Ordner-Overlay, Bearbeitungsmodus, Persistenz.
-- **`LiquidGlassView` (extern)** – Suchleiste und Vorschlags-Karte; rendert den Hintergrund
-  live weich und refraktiv.
-- **`LiquidGlassCard` / `LiquidGlassView` (eigen)** – leichte Glas-Komponenten für übrige Ansichten.
-- **`SquircleIconDrawable`** – maskiert jedes App-Icon als iOS-Squircle und zeichnet Glanzkante/Highlight.
-- **`IconPackRepository`** – liest ADW/Nova-Icon-Packs (`appfilter.xml`) und bevorzugt Liquid-Glass-Varianten.
-- **`WidgetHost`** – bindet System-Widgets in den Widget-Container ein.
-- **`LayoutRepository`** – speichert App-Reihenfolge, Dock und Ordner in `SharedPreferences`.
+- **`LauncherActivity`** — the main surface: `ViewPager2` with the widget page + app pages,
+  `GridLayoutManager`, dock, folder overlay, edit mode, persistence.
+- **`LiquidGlassView` (external)** — search bar and suggestion card; renders the backdrop live with
+  blur and refraction.
+- **`LiquidGlassCard` / `LiquidGlassView` (own)** — lightweight glass components for other views.
+- **`SquircleIconDrawable`** — masks every app icon as an iOS squircle and draws the edge
+  material/gloss.
+- **`IconPackRepository`** — reads ADW/Nova icon packs (`appfilter.xml`) and prefers Liquid Glass
+  variants; also resolves the built-in set.
+- **`WidgetHost`** — binds system widgets into the widget container.
+- **`LayoutRepository`** — stores app order, dock and folders in `SharedPreferences`.
 
-## Bauen
+## Building
 
-Voraussetzungen:
+Requirements:
 
 - Android SDK (compileSdk 34, minSdk 26)
 - JDK 17
-- Gradle 8.5 über den mitgelieferten Wrapper (nicht das System-Gradle verwenden)
+- Gradle 8.5 via the bundled wrapper (do not use the system Gradle)
 
 ```bash
 cd LEA
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew assembleDebug
 ```
 
-Das APK liegt danach unter `app/build/outputs/apk/debug/app-debug.apk`.
+The APK ends up in `app/build/outputs/apk/debug/app-debug.apk`.
 
-Release-Builds (signiert) entstehen mit `./gradlew assembleRelease`; die
-Signaturdaten liegen lokal in `keystore.properties` (nicht im Repository).
-Zum Signieren `keystore.properties` und `keystore/ioslauncher-release.jks`
-anlegen (Format siehe unten). Das fertige Release-APK liegt unter
+Signed release builds are produced with `./gradlew assembleRelease`; signing credentials live
+locally in `keystore.properties` (not part of the repository). Create `keystore.properties` and
+`keystore/ioslauncher-release.jks` to sign (format below). The signed APK ends up in
 `app/build/outputs/apk/release/app-release.apk`.
 
-### Installieren (offizielle Version)
+### Installing (official build)
 
-Die erste offizielle Version gibt es unter
+The first official release is available at
 [Releases → v1.1.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.1.0):
 
 ```bash
 adb install -r LEA-1.1.0-release.apk
 ```
 
-Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
-Paket-ID und müssen vor dem Update deinstalliert werden.
+Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
+before updating.
 
-Zum Testen den Launcher explizit starten:
+To test explicitly, start the launcher with:
 
 ```bash
-adb shell am start -n com.ioslauncher.launcher/.ui.main.LauncherActivity
+adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.LauncherActivity
 ```
 
-## Bedienung
+## Usage
 
-| Aktion | Ergebnis |
+| Action | Result |
 |---|---|
-| Nach links/rechts wischen | Zwischen Widget-Seite und App-Seiten wechseln |
-| App antippen | App starten |
-| App lange drücken | Bearbeitungsmodus (Wackeln, Minus-Abzeichen) |
-| App auf App ziehen | Ordner erstellen |
-| App in den Dock ziehen | App als Dock-Favorit setzen |
-| Leere Stelle antippen / Home | Bearbeitungsmodus verlassen |
-| Suchleiste antippen | App- und Websuche öffnen |
-| Ordner antippen | Ordner-Overlay öffnen |
+| Swipe left/right | Switch between the widget page and app pages |
+| Tap an app | Launch the app |
+| Long-press an app | Edit mode (wiggle, minus badges) |
+| Drag an app onto another | Create a folder |
+| Drag an app into the dock | Set it as a dock favorite |
+| Tap empty space / Home | Leave edit mode |
+| Tap the search bar | Open app and web search |
+| Tap a folder | Open the folder overlay |
 
-## Berechtigungen
+## Permissions
 
-- `QUERY_ALL_PACKAGES` – alle installierten Apps anzeigen
-- `BIND_APPWIDGET` – Widgets einbinden
-- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` – Hintergrundbild ändern
-- `RECEIVE_BOOT_COMPLETED` – Neustart-Handling
-- `BIND_NOTIFICATION_LISTENER_SERVICE` – Benachrichtigungsabzeichen (Freigabe in den Systemeinstellungen nötig)
+- `QUERY_ALL_PACKAGES` — show all installed apps
+- `BIND_APPWIDGET` — embed widgets
+- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` — change the wallpaper
+- `RECEIVE_BOOT_COMPLETED` — handle reboots
+- `BIND_NOTIFICATION_LISTENER_SERVICE` — notification badges (must be granted in system settings)
 
-## Hinweise
+## Notes
 
-- Auf gehärteten ROMs (z. B. GrapheneOS) kann das Lesen des System-Hintergrundbilds ohne
-  Speicherberechtigung blockiert sein. Der Launcher nutzt dann das mitgelieferte,
-  farbige Standard-Hintergrundbild.
-- Die Suche öffnet die Web-Suche; die App-Suche filtert parallel die installierten Apps.
-- Ein Icon-Pack ist nicht enthalten. Für den iOS-Look kann ein beliebiges ADW/Nova-kompatibles
-  Icon-Pack installiert und in den Launcher-Einstellungen unter **Icon-Pack** ausgewählt werden.
-- Apple **Icon Composer** ist eine macOS-Anwendung; der Launcher bildet dessen Gestaltungsprinzipien
-  nach (Squircle, Specular-Highlight, Liquid-Glass-Varianten), kann die App aber nicht bündeln.
+- On hardened ROMs (e.g. GrapheneOS) reading the system wallpaper may be blocked without storage
+  permission. The launcher then falls back to its bundled, colorful default wallpaper.
+- The search opens web search; app search filters the installed apps in parallel.
+- The built-in icon set covers 171 popular apps; everything else keeps its system icon (masked as
+  a squircle). Any ADW/Nova-compatible icon pack can be installed and selected under **Icon pack**
+  in the launcher settings.
+- Apple's **Icon Composer** is a macOS application; the launcher recreates its design principles
+  (squircle, specular highlights, Liquid Glass variants) but cannot bundle the app itself.
 
 ## Credits
 
-- Inspiriert vom [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) von /e/OS.
-- Liquid-Glass-Rendering: [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) (MIT).
-- Compose-Variante als Referenz: [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
+- Inspired by the [Bliss Launcher](https://doc.e.foundation/os/apps/bliss-launcher/) by /e/OS.
+- Liquid Glass rendering: [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) (MIT).
+- Compose implementation used as reference: [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
+- Built-in icon artwork: [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT).
+- Icon Composer 27 material constants: [frontedu/liquid-composer](https://github.com/frontedu/liquid-composer) (MIT).
 
-## Lizenz
+## License
 
-MIT License – frei verwendbar, veränderbar und weitergebbar.
+MIT License — free to use, modify and share.
