@@ -272,7 +272,8 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle(R.string.app_name)
                 .setMessage(
                     getString(R.string.version) + "\n\n" +
-                        "Ein iOS-inspirierter Android-Launcher mit Liquid-Glass-Oberfläche."
+                        "LΞA — Liquid. Elevated. Aesthetic.\n" +
+                        "Open Source (MIT) · Autor: Jonas Adrio"
                 )
                 .setPositiveButton(R.string.ok, null)
                 .show()

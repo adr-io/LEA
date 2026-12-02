@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">iOS Launcher</string>
+    <string name="app_name">LΞA</string>
     <string name="search_hint">Apps und Web durchsuchen</string>
     <string name="app_drawer_title">App Library</string>
     <string name="settings_title">Einstellungen</string>
@@ -65,7 +65,7 @@
     <string name="widget_picker_search">Widgets durchsuchen</string>
     <string name="widget_picker_empty">Keine Widgets gefunden</string>
     <string name="widget_picker_app">von %1$s</string>
-    <string name="set_as_default_first">Bitte iOS Launcher zuerst als Standard-Startbildschirm festlegen</string>
+    <string name="set_as_default_first">Bitte LΞA zuerst als Standard-Startbildschirm festlegen</string>
     <string name="app_not_found">App konnte nicht geöffnet werden</string>
     <string name="no_browser">Kein Browser gefunden</string>
     <string name="unlock_layout">Layout entsperren</string>
@@ -105,9 +105,9 @@
     <string name="notification_badges_summary">Badges auf den App-Icons anzeigen</string>
     <string name="notification_count_summary">Zähler im Badge anzeigen (aus = nur roter Punkt)</string>
     <string name="layout_lock_summary">Verschieben und Entfernen von Icons sperren</string>
-    <string name="set_default_summary">Prüfen, ob iOS Launcher der Standard-Startbildschirm ist</string>
-    <string name="set_default_done">iOS Launcher ist Standard-Launcher</string>
-    <string name="set_default_pending">iOS Launcher ist nicht als Standard festgelegt</string>
+    <string name="set_default_summary">Prüfen, ob LΞA der Standard-Startbildschirm ist</string>
+    <string name="set_default_done">LΞA ist Standard-Launcher</string>
+    <string name="set_default_pending">LΞA ist nicht als Standard festgelegt</string>
     <string name="backup_restore_summary">Layout als Text teilen, aus der Zwischenablage wiederherstellen oder zurücksetzen</string>
-    <string name="about_summary">iOS-inspirierter Android-Launcher mit Liquid-Glass-Oberfläche</string>
+    <string name="about_summary">Liquid. Elevated. Aesthetic. — Open-Source-Launcher von Jonas Adrio</string>
 </resources>

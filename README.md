@@ -1,11 +1,13 @@
-# iOS Launcher – Bliss-Style Startbildschirm mit Liquid Glass
+# LΞA — Liquid. Elevated. Aesthetic.
 
-Ein schlanker Android-Launcher im Stil des **Bliss Launcher (e/OS)** – alle Apps direkt auf
+**LΞA** (früher „iOS Launcher“) ist ein schlanker Android-Launcher: alle Apps direkt auf
 Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links – kombiniert mit
 modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 
 > Inspiriert von [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) und
-> [iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android).
+> der Designwelt klassischer Apple-Geräte ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
+
+**Autor:** Jonas Adrio · **Lizenz:** MIT (siehe [LICENSE](LICENSE)) · Open Source
 
 ## Screenshots
 
@@ -90,7 +92,7 @@ Voraussetzungen:
 - Gradle 8.5 über den mitgelieferten Wrapper (nicht das System-Gradle verwenden)
 
 ```bash
-cd IOSLauncher
+cd LEA
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew assembleDebug
 ```
 
@@ -105,14 +107,14 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die erste offizielle Version gibt es unter
-[Releases → v1.0.0](https://github.com/vgw96s56qq-bit/IOSLauncher/releases/tag/v1.0.0):
+[Releases → v1.1.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.1.0):
 
 ```bash
-adb install -r iOSLauncher-1.0.0-release.apk
+adb install -r LEA-1.1.0-release.apk
 ```
 
-Hinweis: Die älteren Debug-Betas (v1.0-beta) sind mit einem anderen
-Schlüssel signiert und müssen vor dem Update deinstalliert werden.
+Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
+Paket-ID und müssen vor dem Update deinstalliert werden.
 
 Zum Testen den Launcher explizit starten:
 
