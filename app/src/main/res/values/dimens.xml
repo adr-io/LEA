@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="icon_size">48dp</dimen>
+    <dimen name="icon_size_large">64dp</dimen>
+    <dimen name="icon_corner_radius">20dp</dimen>
+    <dimen name="card_corner_radius">28dp</dimen>
+    <dimen name="folder_corner_radius">28dp</dimen>
+    <dimen name="widget_corner_radius">24dp</dimen>
+    
+    <dimen name="grid_spacing">12dp</dimen>
+    <dimen name="grid_spacing_vertical">16dp</dimen>
+    <dimen name="page_margin">12dp</dimen>
+    <dimen name="dock_height">72dp</dimen>
+    <dimen name="dock_icon_size">52dp</dimen>
+    <dimen name="dock_margin_bottom">8dp</dimen>
+    <dimen name="dock_margin_horizontal">12dp</dimen>
+    
+    <dimen name="search_bar_height">48dp</dimen>
+    <dimen name="search_bar_margin_top">12dp</dimen>
+    <dimen name="search_bar_margin_horizontal">16dp</dimen>
+    
+    <dimen name="text_size_app_label">11sp</dimen>
+    <dimen name="text_size_folder_name">13sp</dimen>
+    <dimen name="text_size_section_header">14sp</dimen>
+    <dimen name="text_size_search_hint">15sp</dimen>
+    
+    <dimen name="animation_duration_fast">150</dimen>
+    <dimen name="animation_duration_normal">250</dimen>
+    <dimen name="animation_duration_slow">350</dimen>
+    
+    <dimen name="bottom_inset">24dp</dimen>
+    <dimen name="top_inset">12dp</dimen>
+    
+    <dimen name="folder_preview_size">320dp</dimen>
+    <dimen name="folder_expanded_width">340dp</dimen>
+    <dimen name="folder_expanded_height">480dp</dimen>
+    
+    <dimen name="blur_radius">20dp</dimen>
+    <dimen name="shadow_elevation">0dp</dimen>
+</resources>

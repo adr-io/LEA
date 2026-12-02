@@ -1,0 +1,82 @@
+# Gradle files
+.gradle/
+build/
+/*/build/
+/*/build.gradle
+!/gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log/OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Android Studio files
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Android build outputs
+*.apk
+*.ap_
+*.aab
+*.so
+*.dex
+*.class
+*.jar
+*.aar
+
+# Generated files
+/gen/
+/out/
+
+# Captured images and videos
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mp4
+*.mov
+
+# CMake
+.cmake/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# Kotlin
+*.klib
+
+# Proguard
+proguard/
+
+# Cache
+/cache/
+*.cache
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+
+# Coverage reports
+coverage/
+*.ec
+*.exec
+
+# Keystore files
+*.jks
+*.keystore
+*.key
+
+# Environment files
+.env
+*.env
+
+# OS generated files
+ehthumbs.db
+Desktop.ini

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_add_to_home"
+        android:icon="@drawable/ic_add"
+        android:title="@string/add_to_home_screen"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_app_info"
+        android:icon="@drawable/ic_info"
+        android:title="@string/app_info"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_uninstall"
+        android:icon="@drawable/ic_remove"
+        android:title="@string/uninstall_app"
+        app:showAsAction="never" />
+</menu>

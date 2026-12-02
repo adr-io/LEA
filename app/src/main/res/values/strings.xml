@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">iOS Launcher</string>
+    <string name="search_hint">Search</string>
+    <string name="app_drawer_title">App Library</string>
+    <string name="settings_title">Settings</string>
+    <string name="folder_name_hint">Folder Name</string>
+    <string name="add_to_home_screen">Add to Home Screen</string>
+    <string name="remove_from_home">Remove from Home Screen</string>
+    <string name="uninstall_app">Uninstall</string>
+    <string name="app_info">App Info</string>
+    <string name="edit_mode">Edit Mode</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="wallpaper">Wallpaper</string>
+    <string name="widgets">Widgets</string>
+    <string name="home_settings">Home Settings</string>
+    <string name="app_suggestions">App Suggestions</string>
+    <string name="show_search_bar">Show Search Bar</string>
+    <string name="icon_size">Icon Size</string>
+    <string name="grid_size">Grid Size</string>
+    <string name="animation_speed">Animation Speed</string>
+    <string name="backup_restore">Backup &amp; Restore</string>
+    <string name="about">About</string>
+    <string name="version">Version 1.0</string>
+    <string name="no_apps_found">No apps found</string>
+    <string name="search_results">Search Results</string>
+    <string name="recently_added">Recently Added</string>
+    <string name="suggestions">Suggestions</string>
+    <string name="hidden_apps">Hidden Apps</string>
+    <string name="hide_app">Hide App</string>
+    <string name="unhide_app">Unhide App</string>
+</resources>

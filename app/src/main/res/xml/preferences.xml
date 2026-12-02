@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="@string/home_settings">
+        <Preference
+            android:key="wallpaper"
+            android:title="@string/wallpaper"
+            android:summary="Change home screen wallpaper"
+            android:icon="@drawable/ic_wallpaper" />
+        
+        <SwitchPreferenceCompat
+            android:key="show_search_bar"
+            android:title="@string/show_search_bar"
+            android:summary="Show search bar on home screen"
+            android:defaultValue="true" />
+        
+        <SwitchPreferenceCompat
+            android:key="app_suggestions"
+            android:title="@string/app_suggestions"
+            android:summary="Show suggested apps in app drawer"
+            android:defaultValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Layout">
+        <ListPreference
+            android:key="grid_size"
+            android:title="@string/grid_size"
+            android:summary="Number of columns on home screen"
+            android:entries="@array/grid_size_entries"
+            android:entryValues="@array/grid_size_values"
+            android:defaultValue="4"
+            android:dialogTitle="@string/grid_size" />
+        
+        <ListPreference
+            android:key="icon_size"
+            android:title="@string/icon_size"
+            android:summary="Size of app icons"
+            android:entries="@array/icon_size_entries"
+            android:entryValues="@array/icon_size_values"
+            android:defaultValue="normal"
+            android:dialogTitle="@string/icon_size" />
+        
+        <ListPreference
+            android:key="animation_speed"
+            android:title="@string/animation_speed"
+            android:summary="Speed of transitions and animations"
+            android:entries="@array/animation_speed_entries"
+            android:entryValues="@array/animation_speed_values"
+            android:defaultValue="normal"
+            android:dialogTitle="@string/animation_speed" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Apps">
+        <Preference
+            android:key="hidden_apps"
+            android:title="@string/hidden_apps"
+            android:summary="Manage hidden apps"
+            android:icon="@drawable/ic_hidden" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Data">
+        <Preference
+            android:key="backup_restore"
+            android:title="@string/backup_restore"
+            android:summary="Backup and restore layout"
+            android:icon="@drawable/ic_backup" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="About">
+        <Preference
+            android:key="about"
+            android:title="@string/about"
+            android:summary="@string/version"
+            android:icon="@drawable/ic_info" />
+    </PreferenceCategory>
+
+</PreferenceScreen>
