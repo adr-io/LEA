@@ -24,8 +24,6 @@ class LauncherApplication : Application() {
             }
         })
     }
-
-    override fun getPackageManager(): PackageManager = packageManager
     
     fun getAppIcon(packageName: String): android.graphics.drawable.Drawable? {
         return try {
