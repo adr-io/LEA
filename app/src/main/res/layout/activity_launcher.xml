@@ -4,8 +4,7 @@
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/launcher_background"
-    android:fitsSystemWindows="true">
+    android:background="@color/launcher_background">
 
     <!-- Wallpaper layer -->
     <ImageView
@@ -44,10 +43,11 @@
             android:layout_height="88dp"
             android:layout_gravity="bottom"
             app:cornerRadius="40dp"
-            app:glassMaterial="regular"
-            app:refractionHeight="10dp"
-            app:bevelWidth="24dp"
-            app:dispersionStrength="0.06"
+            app:glassMaterial="clear"
+            app:refractionHeight="16dp"
+            app:bevelWidth="30dp"
+            app:refractionFalloff="2"
+            app:dispersionStrength="0.14"
             app:sensorHighlight="true"
             app:adaptiveTint="true"
             app:glassTint="#26FFFFFF"

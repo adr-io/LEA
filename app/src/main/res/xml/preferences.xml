@@ -29,6 +29,13 @@
 
     <PreferenceCategory android:title="Layout">
         <ListPreference
+            android:key="icon_pack"
+            android:title="@string/icon_pack"
+            android:summary="@string/icon_pack_summary"
+            android:defaultValue="auto"
+            android:dialogTitle="@string/icon_pack" />
+
+        <ListPreference
             android:key="grid_size"
             android:title="@string/grid_size"
             android:summary="Anzahl der Spalten auf dem Startbildschirm"

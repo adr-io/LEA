@@ -1,13 +1,17 @@
 package com.ioslauncher.launcher.ui.settings
 
+import android.app.WallpaperManager
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.preference.CheckBoxPreference
@@ -18,6 +22,7 @@ import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.HiddenAppsRepository
+import com.ioslauncher.launcher.data.IconPackRepository
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.service.isNotificationAccessGranted
 
@@ -49,14 +54,18 @@ class SettingsActivity : AppCompatActivity() {
 
     class SettingsFragment : PreferenceFragmentCompat() {
 
+        private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) setWallpaper(uri)
+        }
+
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
             findPreference<Preference>("wallpaper")?.setOnPreferenceClickListener {
                 try {
-                    startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+                    wallpaperPicker.launch(arrayOf("image/*"))
                 } catch (_: Exception) {
-                    Toast.makeText(requireContext(), R.string.wallpaper, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.wallpaper_picker_missing, Toast.LENGTH_SHORT).show()
                 }
                 true
             }
@@ -92,6 +101,30 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
 
+            findPreference<ListPreference>("icon_pack")?.let { preference ->
+                val packs = IconPackRepository(requireContext()).installedPacks()
+                val entries = mutableListOf(
+                    getString(R.string.icon_pack_auto),
+                    getString(R.string.icon_pack_system)
+                )
+                val values = mutableListOf("auto", "system")
+                packs.forEach { pack ->
+                    entries.add(pack.label)
+                    values.add(pack.packageName)
+                }
+                preference.entries = entries.toTypedArray()
+                preference.entryValues = values.toTypedArray()
+                fun labelFor(value: String?): String {
+                    val index = values.indexOf(value ?: "auto")
+                    return if (index >= 0) entries[index] else getString(R.string.icon_pack_auto)
+                }
+                preference.summary = labelFor(preference.value)
+                preference.setOnPreferenceChangeListener { pref, newValue ->
+                    pref.summary = labelFor(newValue?.toString())
+                    true
+                }
+            }
+
             // Keep the summaries of list preferences up to date.
             listOf("grid_size", "icon_size", "animation_speed").forEach { key ->
                 val preference = findPreference<ListPreference>(key) ?: return@forEach
@@ -107,6 +140,37 @@ class SettingsActivity : AppCompatActivity() {
                     true
                 }
             }
+        }
+
+        private fun setWallpaper(uri: Uri) {
+            val context = requireContext()
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+                // Not every provider supports persistable grants.
+            }
+            val bitmap = try {
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) {
+                null
+            }
+            if (bitmap == null) {
+                Toast.makeText(context, R.string.wallpaper_load_failed, Toast.LENGTH_SHORT).show()
+                return
+            }
+            try {
+                WallpaperManager.getInstance(context).setBitmap(bitmap)
+            } catch (_: Exception) {
+                // The launcher can still show the saved image.
+            }
+            context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putString("wallpaper_uri", uri.toString())
+                .apply()
+            Toast.makeText(context, R.string.wallpaper, Toast.LENGTH_SHORT).show()
         }
 
         private fun showAboutDialog() {

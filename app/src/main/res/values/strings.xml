@@ -41,6 +41,12 @@
     <string name="remove_widget">Widget entfernen?</string>
     <string name="remove">Entfernen</string>
     <string name="widget_added">Widget hinzugefügt</string>
+    <string name="icon_pack">Icon-Pack</string>
+    <string name="icon_pack_summary">Symbole aus einem installierten Icon-Pack verwenden</string>
+    <string name="icon_pack_auto">Automatisch (erstes Pack)</string>
+    <string name="icon_pack_system">System-Symbole</string>
+    <string name="wallpaper_picker_missing">Keine Bildauswahl verfügbar</string>
+    <string name="wallpaper_load_failed">Hintergrundbild konnte nicht geladen werden</string>
     <string name="widgets_not_supported">Widget-Auswahl konnte nicht geöffnet werden</string>
     <string name="set_as_default_first">Bitte iOS Launcher zuerst als Standard-Startbildschirm festlegen</string>
     <string name="app_not_found">App konnte nicht geöffnet werden</string>

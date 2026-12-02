@@ -36,9 +36,14 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 - **Drag & Drop**: Umsortieren, in den Dock ziehen, in Ordner ablegen, aus Ordnern herausziehen.
 - **Bearbeitungsmodus**: Sanftes Wackeln, Minus-Abzeichen für deinstallierbare Apps, „Fertig“-Button.
 - **Benachrichtigungsabzeichen**: Zähler über einen Notification-Listener (muss vom Nutzer freigegeben werden).
+- **Einheitliche iOS-Icons**: Jedes App-Symbol wird in eine Superellipse („Squircle“) maskiert und erhält
+  eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
+- **Icon-Packs**: Installierte Icon-Packs lassen sich direkt in den Einstellungen wählen. Enthält ein
+  Pack iOS-26-Varianten (`ios26_lg_*`), werden diese automatisch bevorzugt.
 - **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
-- **Einstellungen**: Raster (3–6 Spalten), Icon-Größe, Animationsgeschwindigkeit, Layout-Sperre,
+- **Einstellungen**: Raster (3–6 Spalten), Icon-Pack, Icon-Größe, Animationsgeschwindigkeit, Layout-Sperre,
   versteckte Apps, Backup/Wiederherstellung, Hintergrundbild, „Als Standard-Launcher festlegen“.
+- **Randlose Systemleisten**: Status- und Navigationsleiste sind transparent und zeigen das Hintergrundbild.
 - **Haptisches Feedback** und iOS-artige Übergänge.
 
 ## Architektur
@@ -64,6 +69,8 @@ com.ioslauncher.launcher/
 - **`LiquidGlassView` (extern)** – Suchleiste und Vorschlags-Karte; rendert den Hintergrund
   live weich und refraktiv.
 - **`LiquidGlassCard` / `LiquidGlassView` (eigen)** – leichte Glas-Komponenten für übrige Ansichten.
+- **`SquircleIconDrawable`** – maskiert jedes App-Icon als iOS-Squircle und zeichnet Glanzkante/Highlight.
+- **`IconPackRepository`** – liest ADW/Nova-Icon-Packs (`appfilter.xml`) und bevorzugt Liquid-Glass-Varianten.
 - **`WidgetHost`** – bindet System-Widgets in den Widget-Container ein.
 - **`LayoutRepository`** – speichert App-Reihenfolge, Dock und Ordner in `SharedPreferences`.
 
@@ -121,8 +128,10 @@ adb shell am start -n com.ioslauncher.launcher/.ui.main.LauncherActivity
   Speicherberechtigung blockiert sein. Der Launcher nutzt dann das mitgelieferte,
   farbige Standard-Hintergrundbild.
 - Die Suche öffnet die Web-Suche; die App-Suche filtert parallel die installierten Apps.
-- Das mitgelieferte Icon-Pack ist nicht enthalten. Für den iOS-Look kann ein beliebiges
-  Icon-Pack (z. B. „iOS Icon Pack“) systemweit gesetzt werden.
+- Ein Icon-Pack ist nicht enthalten. Für den iOS-Look kann ein beliebiges ADW/Nova-kompatibles
+  Icon-Pack installiert und in den Launcher-Einstellungen unter **Icon-Pack** ausgewählt werden.
+- Apple **Icon Composer** ist eine macOS-Anwendung; der Launcher bildet dessen Gestaltungsprinzipien
+  nach (Squircle, Specular-Highlight, Liquid-Glass-Varianten), kann die App aber nicht bündeln.
 
 ## Credits
 

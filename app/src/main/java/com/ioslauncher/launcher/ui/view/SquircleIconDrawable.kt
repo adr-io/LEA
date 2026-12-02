@@ -1,0 +1,177 @@
+package com.ioslauncher.launcher.ui.view
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.Shader
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sign
+import kotlin.math.sin
+
+/**
+ * Draws an app icon inside an iOS-style squircle (superellipse) mask.
+ *
+ * Icon packs and legacy icons are often delivered as full-bleed squares, while
+ * adaptive icons are masked to the system shape (a circle on many devices).
+ * Both are re-shaped here so the launcher shows one consistent iOS look.
+ */
+class SquircleIconDrawable(private val source: Drawable) : Drawable() {
+
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val path = Path()
+
+    private var cachedBitmap: Bitmap? = null
+    private var cachedWidth = 0
+    private var cachedHeight = 0
+
+    override fun draw(canvas: Canvas) {
+        val bounds = bounds
+        val width = bounds.width()
+        val height = bounds.height()
+        if (width <= 0 || height <= 0) return
+
+        val bitmap = obtainBitmap(width, height)
+        canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
+    }
+
+    private fun obtainBitmap(width: Int, height: Int): Bitmap {
+        val cached = cachedBitmap
+        if (cached != null && cachedWidth == width && cachedHeight == height) {
+            return cached
+        }
+        cachedBitmap?.recycle()
+
+        // Render at 2x and scale down again: software clip paths are not
+        // anti-aliased, so supersampling keeps the squircle edges smooth.
+        val scale = 2
+        val wideWidth = width * scale
+        val wideHeight = height * scale
+        val wide = Bitmap.createBitmap(wideWidth, wideHeight, Bitmap.Config.ARGB_8888)
+        val wideCanvas = Canvas(wide)
+        buildSquircle(path, wideWidth.toFloat(), wideHeight.toFloat())
+        wideCanvas.save()
+        wideCanvas.clipPath(path)
+        drawSource(wideCanvas, wideWidth, wideHeight)
+        drawMaterial(wideCanvas, wideWidth, wideHeight)
+        wideCanvas.restore()
+
+        val bitmap = Bitmap.createScaledBitmap(wide, width, height, true)
+        if (bitmap !== wide) wide.recycle()
+
+        cachedBitmap = bitmap
+        cachedWidth = width
+        cachedHeight = height
+        return bitmap
+    }
+
+    /**
+     * Adds the specular highlight and inner rim that Icon Composer bakes into
+     * Liquid Glass icons. Kept subtle so flat icon packs still look natural.
+     */
+    private fun drawMaterial(canvas: Canvas, width: Int, height: Int) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+
+        glossPaint.shader = LinearGradient(
+            0f, 0f, 0f, h * 0.55f,
+            intArrayOf(0x2EFFFFFF, 0x0AFFFFFF, 0x00FFFFFF),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h * 0.55f, glossPaint)
+
+        rimPaint.strokeWidth = (w * 0.012f).coerceAtLeast(1.5f)
+        rimPaint.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(0x66FFFFFF, 0x14FFFFFF, 0x0DFFFFFF, 0x33000000),
+            floatArrayOf(0f, 0.35f, 0.7f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(path, rimPaint)
+    }
+
+    private fun drawSource(canvas: Canvas, width: Int, height: Int) {
+        val target = Rect(0, 0, width, height)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source is AdaptiveIconDrawable) {
+            val background = source.background
+            val foreground = source.foreground
+            if (background != null && foreground != null) {
+                // Draw the layers ourselves: the system would otherwise clip them
+                // to its own (often circular) shape before we can re-mask them.
+                background.setBounds(target)
+                background.draw(canvas)
+                foreground.setBounds(target)
+                foreground.draw(canvas)
+                return
+            }
+        }
+        source.setBounds(target)
+        source.draw(canvas)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        source.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        source.colorFilter = colorFilter
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+    override fun getIntrinsicWidth(): Int = source.intrinsicWidth
+
+    override fun getIntrinsicHeight(): Int = source.intrinsicHeight
+
+    override fun mutate(): Drawable {
+        source.mutate()
+        return this
+    }
+
+    override fun getConstantState(): ConstantState? = source.constantState
+
+    override fun isStateful(): Boolean = source.isStateful
+
+    override fun setState(state: IntArray): Boolean = source.setState(state)
+
+    override fun jumpToCurrentState() {
+        source.jumpToCurrentState()
+    }
+
+    private companion object {
+        const val STEPS = 96
+        const val EXPONENT = 5f
+
+        /** Builds a superellipse (`|x|^n + |y|^n = 1`) that approximates the iOS icon shape. */
+        fun buildSquircle(path: Path, width: Float, height: Float) {
+            path.reset()
+            val a = width / 2f
+            val b = height / 2f
+            val cx = a
+            val cy = b
+            val power = 2f / EXPONENT
+            for (i in 0 until STEPS) {
+                val t = 2.0 * Math.PI * i / STEPS
+                val c = cos(t).toFloat()
+                val s = sin(t).toFloat()
+                val x = cx + a * sign(c) * abs(c).pow(power)
+                val y = cy + b * sign(s) * abs(s).pow(power)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+        }
+    }
+}

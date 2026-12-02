@@ -11,7 +11,9 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -44,8 +46,13 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Observer
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.GridLayoutManager
@@ -102,6 +109,7 @@ class LauncherActivity : AppCompatActivity() {
     private var showSearchBar = true
     private var showNotificationBadges = true
     private var showNotificationCount = true
+    private var appliedIconPack: String? = null
 
     private var isEditMode = false
     private var savedLayoutApplied = false
@@ -120,6 +128,19 @@ class LauncherActivity : AppCompatActivity() {
     private val widgetViews = mutableMapOf<Int, View>()
     private var pendingWidgetId: Int = -1
 
+    private var dockContainer: View? = null
+
+    private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: Exception) {
+            // Some providers do not offer persistable grants; the URI stays readable for this session.
+        }
+        prefs.edit().putString(PREF_WALLPAPER, uri.toString()).apply()
+        applyWallpaperUri(uri, setAsSystemWallpaper = true)
+    }
+
     // Groups / folder overlay
     private var isFolderOpen = false
     private var currentFolder: FolderInfo? = null
@@ -134,6 +155,7 @@ class LauncherActivity : AppCompatActivity() {
         const val REQUEST_BIND_WIDGET = 202
         const val FOLDER_PREFIX = "__folder__:"
         const val PREFS_WIDGETS = "widget_ids"
+        const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
         const val TYPE_WIDGET = 0
@@ -142,6 +164,17 @@ class LauncherActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         setContentView(R.layout.activity_launcher)
 
         prefs = getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
@@ -178,9 +211,15 @@ class LauncherActivity : AppCompatActivity() {
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
+        appliedIconPack = prefs.getString("icon_pack", "auto") ?: "auto"
     }
 
     private fun loadSystemWallpaper() {
+        val saved = prefs.getString(PREF_WALLPAPER, null)
+        if (!saved.isNullOrEmpty()) {
+            applyWallpaperUri(Uri.parse(saved), setAsSystemWallpaper = false)
+            return
+        }
         try {
             val drawable = WallpaperManager.getInstance(this).drawable
             if (drawable != null) {
@@ -191,11 +230,73 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
+    private fun pickWallpaper() {
+        try {
+            wallpaperPicker.launch(arrayOf("image/*"))
+        } catch (e: Exception) {
+            Log.w(TAG, "No image picker available", e)
+            Toast.makeText(this, R.string.wallpaper_picker_missing, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applyWallpaperUri(uri: Uri, setAsSystemWallpaper: Boolean) {
+        try {
+            val metrics = resources.displayMetrics
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            var sample = 1
+            while (options.outWidth / sample > metrics.widthPixels * 2 ||
+                options.outHeight / sample > metrics.heightPixels * 2
+            ) {
+                sample *= 2
+            }
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val bitmap = contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, decodeOptions)
+            } ?: return
+            findViewById<ImageView>(R.id.wallpaper)?.setImageBitmap(bitmap)
+            if (setAsSystemWallpaper) {
+                try {
+                    WallpaperManager.getInstance(this).setBitmap(bitmap)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not set system wallpaper", e)
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not load wallpaper $uri", e)
+            Toast.makeText(this, R.string.wallpaper_load_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun initViews() {
         viewPager = findViewById(R.id.view_pager)
         dockLayout = findViewById(R.id.dock_layout)
+        dockContainer = findViewById(R.id.dock_container)
         pageIndicator = findViewById(R.id.page_indicator)
         folderOverlay = findViewById(R.id.folder_overlay)
+
+        val root = findViewById<View>(R.id.root_layout)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            viewPager?.setPadding(0, bars.top, 0, 0)
+            dockContainer?.let { dock ->
+                (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                    params.bottomMargin = dpToPx(10f) + bars.bottom
+                    dock.layoutParams = params
+                }
+            }
+            pageIndicator?.let { indicator ->
+                (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                    params.bottomMargin = dpToPx(108f) + bars.bottom
+                    indicator.layoutParams = params
+                }
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
 
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.apply {
             enableDynamicBackground = true
@@ -295,7 +396,12 @@ class LauncherActivity : AppCompatActivity() {
         val previousSearch = showSearchBar
         val previousDots = showNotificationBadges
         val previousCount = showNotificationCount
+        val previousIconPack = appliedIconPack
         loadPreferences()
+        if (previousIconPack != appliedIconPack) {
+            lastAppsHash = 0
+            folderItemCache.clear()
+        }
 
         if (isLayoutLocked && isEditMode) exitEditMode()
 
@@ -337,7 +443,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun observeApps() {
         appRepository.apps.observe(this, Observer { apps ->
-            val hash = apps.joinToString("|") { it.packageName }.hashCode()
+            val hash = (apps.joinToString("|") { it.packageName } + "|" + appliedIconPack).hashCode()
             if (hash == lastAppsHash && savedLayoutApplied) return@Observer
             lastAppsHash = hash
 
@@ -1477,7 +1583,7 @@ class LauncherActivity : AppCompatActivity() {
             .setItems(options.toTypedArray()) { _, which ->
                 when (options[which]) {
                     getString(R.string.set_default_launcher) -> requestDefaultLauncher()
-                    getString(R.string.wallpaper) -> startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+                    getString(R.string.wallpaper) -> pickWallpaper()
                     getString(R.string.add_widget) -> addWidget()
                     getString(R.string.settings_title) ->
                         startActivity(Intent(this, SettingsActivity::class.java))
@@ -1525,14 +1631,48 @@ class LauncherActivity : AppCompatActivity() {
             startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
             return
         }
+        val manager = AppWidgetManager.getInstance(this)
+        val providers = manager.installedProviders
+            .filter { it.provider != null }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()) }
+        if (providers.isEmpty()) {
+            Toast.makeText(this, R.string.widgets_not_supported, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = providers.map { provider ->
+            val widgetLabel = provider.loadLabel(packageManager).toString()
+            val appLabel = try {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(provider.provider.packageName, 0)
+                ).toString()
+            } catch (_: Exception) {
+                provider.provider.packageName
+            }
+            if (widgetLabel.equals(appLabel, ignoreCase = true)) widgetLabel
+            else "$widgetLabel · $appLabel"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_widget)
+            .setItems(labels) { _, which -> bindWidget(providers[which]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun bindWidget(provider: android.appwidget.AppWidgetProviderInfo) {
         val widgetId = widgetHost.allocateWidgetId()
         pendingWidgetId = widgetId
-        val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+        if (widgetHost.bindAllowed(widgetId, provider)) {
+            finishAddWidget(widgetId)
+            return
+        }
+        val bindIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
         }
         try {
-            startActivityForResult(pickIntent, REQUEST_PICK_WIDGET)
+            startActivityForResult(bindIntent, REQUEST_BIND_WIDGET)
         } catch (e: Exception) {
+            Log.w(TAG, "Could not bind widget", e)
             widgetHost.deleteWidget(widgetId)
             pendingWidgetId = -1
             Toast.makeText(this, R.string.widgets_not_supported, Toast.LENGTH_SHORT).show()
@@ -1598,7 +1738,12 @@ class LauncherActivity : AppCompatActivity() {
         val ids = widgetIds()
 
         if (ids.isEmpty()) {
-            container.addView(LayoutInflater.from(this).inflate(R.layout.widget_container, container, false))
+            val placeholder = LayoutInflater.from(this)
+                .inflate(R.layout.widget_container, container, false)
+            placeholder.findViewById<View>(R.id.add_widget_button)
+                ?.setOnClickListener { addWidget() }
+            placeholder.setOnClickListener { addWidget() }
+            container.addView(placeholder)
             return
         }
 
@@ -1713,8 +1858,12 @@ class LauncherActivity : AppCompatActivity() {
                 searchBar.layoutParams = params
             }
             searchBar?.enableDynamicBackground = true
+            searchBar?.enableShadow = true
             searchBar?.setOnClickListener { openSearch() }
-            suggestionsCard?.enableDynamicBackground = true
+            suggestionsCard?.apply {
+                enableDynamicBackground = true
+                enableShadow = true
+            }
 
             suggestionsRecycler?.layoutManager =
                 LinearLayoutManager(this@LauncherActivity, RecyclerView.HORIZONTAL, false)

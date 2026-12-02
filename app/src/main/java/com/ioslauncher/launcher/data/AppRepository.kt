@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -27,10 +28,16 @@ class AppRepository(private val context: Context) {
             @Suppress("DEPRECATION")
             val resolveInfos = pm.queryIntentActivities(intent, 0)
             val hidden = HiddenAppsRepository(context).getHiddenApps()
+            val iconPack = IconPackRepository(context).loader()
 
             val appList = resolveInfos
                 .asSequence()
-                .map { AppInfo.fromResolveInfo(it, pm) }
+                .map { resolveInfo ->
+                    val app = AppInfo.fromResolveInfo(resolveInfo, pm)
+                    val packedIcon = iconPack?.iconFor(app.intent?.component)
+                    val icon = (packedIcon ?: app.icon)?.let { SquircleIconDrawable(it) }
+                    app.copy(icon = icon)
+                }
                 .filter { it.packageName !in hidden }
                 .distinctBy { it.packageName }
                 .sortedBy { it.label.lowercase(Locale.getDefault()) }
