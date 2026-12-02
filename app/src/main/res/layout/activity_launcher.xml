@@ -26,7 +26,6 @@
         android:id="@+id/view_pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="@dimen/bottom_inset"
         android:orientation="horizontal" />
 
     <!-- Dock container (fixed at bottom, above navigation) -->

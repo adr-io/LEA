@@ -18,6 +18,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
@@ -119,6 +120,8 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
         val pagerAdapter = LauncherPagerAdapter()
         viewPager?.adapter = pagerAdapter
         viewPager?.offscreenPageLimit = 3
+        viewPager?.clipToPadding = false
+        viewPager?.clipChildren = false
         viewPager?.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 currentPage = position
@@ -322,15 +325,21 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
         }
 
         inner class AppsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            private val appsGrid: RecyclerView = itemView.findViewById(R.id.apps_grid)
+            private val appsAdapter = AppsPageAdapter(0)
+            
+            init {
+                appsGrid.layoutManager = GridLayoutManager(itemView.context, 4, GridLayoutManager.VERTICAL, false)
+                appsGrid.adapter = appsAdapter
+            }
+            
             fun bind(pageIndex: Int) {
-                val appsGrid = itemView.findViewById<RecyclerView>(R.id.apps_grid)
-                appsGrid?.layoutManager = GridLayoutManager(itemView.context, 4, GridLayoutManager.VERTICAL, false)
-                appsGrid?.adapter = AppsPageAdapter(pageIndex)
+                appsAdapter.updatePageIndex(pageIndex)
             }
         }
     }
 
-    inner class AppsPageAdapter(private val pageIndex: Int) : RecyclerView.Adapter<AppsPageAdapter.AppViewHolder>() {
+    inner class AppsPageAdapter(var pageIndex: Int) : RecyclerView.Adapter<AppsPageAdapter.AppViewHolder>() {
         var items: List<AppInfo> = emptyList()
             private set
 
@@ -340,6 +349,12 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
 
         init {
             updateItems()
+        }
+
+        fun updatePageIndex(newPageIndex: Int) {
+            pageIndex = newPageIndex
+            updateItems()
+            notifyDataSetChanged()
         }
 
         private fun updateItems() {
@@ -359,7 +374,8 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
                 val app = items[position]
                 val card = holder.card
 
-                (card.getChildAt(0) as? ViewGroup)?.let { layout ->
+                // Child 0 = LiquidGlassView (glass background), Child 1 = layout with icon/label/badge
+                (card.getChildAt(1) as? ViewGroup)?.let { layout ->
                     (layout.getChildAt(0) as? ImageView)?.setImageDrawable(app.icon)
                     (layout.getChildAt(1) as? TextView)?.text = app.label
 
@@ -389,7 +405,6 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
                         true
                     } else false
                 }
-                // Don't set onTouchListener here - only set on dragged view during drag
             }
         }
 
