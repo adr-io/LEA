@@ -1,114 +1,194 @@
 package com.ioslauncher.launcher.ui.main
 
-import android.animation.ObjectAnimator
-import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.app.SearchManager
+import android.app.WallpaperManager
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.util.Log
-import android.view.GestureDetector
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
-import android.view.animation.DecelerateInterpolator
+import android.view.WindowManager
 import android.view.animation.OvershootInterpolator
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.BaseAdapter
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import com.ioslauncher.launcher.LauncherApplication
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.AppInfo
 import com.ioslauncher.launcher.data.AppRepository
 import com.ioslauncher.launcher.data.FolderInfo
-import com.ioslauncher.launcher.data.HomeScreenLayout
-import com.ioslauncher.launcher.data.HomeScreenPage
 import com.ioslauncher.launcher.data.LayoutRepository
-import com.ioslauncher.launcher.ui.view.LiquidGlassCard
-import com.ioslauncher.launcher.ui.view.LiquidGlassFolderView
-import com.ioslauncher.launcher.ui.view.LiquidGlassView
-import com.ioslauncher.launcher.ui.view.WidgetContainer
+import com.ioslauncher.launcher.data.SavedFolder
+import com.ioslauncher.launcher.data.SavedLayout
+import com.ioslauncher.launcher.service.NotificationBadgeStore
+import com.ioslauncher.launcher.ui.settings.SettingsActivity
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
-import com.ioslauncher.launcher.util.ExtensionsKt.getScreenWidth
-import com.ioslauncher.launcher.util.ExtensionsKt.hideSystemBars
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.widget.WidgetHost
+import java.util.Locale
 import java.util.UUID
+import kotlin.math.ceil
 
-class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnTouchListener {
+/**
+ * Bliss-Launcher-inspired home screen:
+ * plain app icons on the wallpaper, paginated app pages, a frosted dock,
+ * a widget page on the left, groups and an iOS-style edit mode.
+ */
+class LauncherActivity : AppCompatActivity() {
 
     private lateinit var appRepository: AppRepository
     private lateinit var layoutRepository: LayoutRepository
     private lateinit var widgetHost: WidgetHost
+    private lateinit var prefs: SharedPreferences
 
     private var viewPager: ViewPager2? = null
-    private var dockLayout: FrameLayout? = null
-    private var pageIndicator: ViewGroup? = null
+    private var pagerAdapter: LauncherPagerAdapter? = null
+    private var dockLayout: LinearLayout? = null
+    private var pageIndicator: LinearLayout? = null
     private var folderOverlay: FrameLayout? = null
-    private var currentFolder: FolderInfo? = null
-    private var isFolderOpen = false
+    private var editModeBar: LinearLayout? = null
 
-    private var allApps: List<AppInfo> = emptyList()
-    private var dockApps: MutableList<AppInfo> = mutableListOf()
-    private var folders: MutableList<FolderInfo> = mutableListOf()
+    private val allApps = mutableListOf<AppInfo>()
+    private val dockApps = mutableListOf<AppInfo>()
+    private val folders = mutableListOf<FolderInfo>()
+    private val folderItemCache = mutableMapOf<String, AppInfo>()
+
     private var currentPage = 1
     private var pageCount = 1
-
-    private var dragStartX = 0f
-    private var dragStartY = 0f
-    private var isDragging = false
-    private var draggedView: View? = null
-    private var draggedApp: AppInfo? = null
-    private var dragSourceContainer: ViewGroup? = null
-    private var dragSourceIndex = -1
-    private val dragThreshold = 20f
-
-    private val handler = Handler(Looper.getMainLooper())
-    private var autoScrollRunnable: Runnable? = null
+    private var gridColumns = 4
+    private var iconScale = 1f
+    private var animationsEnabled = true
+    private var isLayoutLocked = false
+    private var showSearchBar = true
+    private var showNotificationBadges = true
+    private var showNotificationCount = true
 
     private var isEditMode = false
-    private var isLayoutLocked = false
+    private var savedLayoutApplied = false
+    private var initialPageApplied = false
+    private var lastAppsHash = 0
 
-    companion object {
-        const val REQUEST_SETTINGS = 101
-        const val REQUEST_WIDGET_PICKER = 102
-        const val ICONS_PER_PAGE = 24
+    // Drag & drop
+    private var draggedView: View? = null
+    private var draggedApp: AppInfo? = null
+    private var dragReferenceX = Float.NaN
+    private var dragReferenceY = Float.NaN
+    private var isDragging = false
+    private var highlightedView: View? = null
+
+    // Widgets
+    private val widgetViews = mutableMapOf<Int, View>()
+    private var pendingWidgetId: Int = -1
+
+    // Groups / folder overlay
+    private var isFolderOpen = false
+    private var currentFolder: FolderInfo? = null
+
+    private lateinit var packageReceiver: BroadcastReceiver
+
+    private val iconsPerPage: Int
+        get() = gridColumns * 6
+
+    private companion object {
+        const val REQUEST_PICK_WIDGET = 201
+        const val REQUEST_BIND_WIDGET = 202
+        const val FOLDER_PREFIX = "__folder__:"
+        const val PREFS_WIDGETS = "widget_ids"
+        const val PREFS_RECENTS = "recent_packages"
+        const val TAG = "LauncherActivity"
+        const val TYPE_WIDGET = 0
+        const val TYPE_APPS = 1
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        window.addFlags(
-            android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-            android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-            android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-            android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-        )
-
         setContentView(R.layout.activity_launcher)
 
+        prefs = getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
         appRepository = AppRepository(this)
         layoutRepository = LayoutRepository(this)
         widgetHost = WidgetHost(this)
 
+        loadPreferences()
+        loadSystemWallpaper()
         initViews()
-        loadLayout()
         setupGestures()
+        setupBackHandling()
         observeApps()
+        observeNotifications()
+        registerPackageReceiver()
+
         appRepository.loadApps()
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Setup
+    // ---------------------------------------------------------------------------------------------
+
+    private fun loadPreferences() {
+        gridColumns = prefs.getString("grid_size", "4")?.toIntOrNull()?.coerceIn(3, 6) ?: 4
+        iconScale = when (prefs.getString("icon_size", "normal")) {
+            "small" -> 0.88f
+            "large" -> 1.12f
+            "xlarge" -> 1.25f
+            else -> 1f
+        }
+        animationsEnabled = prefs.getString("animation_speed", "normal") != "off"
+        isLayoutLocked = prefs.getBoolean("layout_lock", false)
+        showSearchBar = prefs.getBoolean("show_search_bar", true)
+        showNotificationBadges = prefs.getBoolean("notification_badges", true)
+        showNotificationCount = prefs.getBoolean("notification_count", true)
+    }
+
+    private fun loadSystemWallpaper() {
+        try {
+            val drawable = WallpaperManager.getInstance(this).drawable
+            if (drawable != null) {
+                findViewById<ImageView>(R.id.wallpaper)?.setImageDrawable(drawable)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not load system wallpaper", e)
+        }
     }
 
     private fun initViews() {
@@ -117,754 +197,1617 @@ class LauncherActivity : AppCompatActivity(), View.OnLongClickListener, View.OnT
         pageIndicator = findViewById(R.id.page_indicator)
         folderOverlay = findViewById(R.id.folder_overlay)
 
-        val pagerAdapter = LauncherPagerAdapter()
-        viewPager?.adapter = pagerAdapter
-        viewPager?.offscreenPageLimit = 3
-        viewPager?.clipToPadding = false
-        viewPager?.clipChildren = false
-        viewPager?.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                currentPage = position
-                updatePageIndicator()
-            }
-        })
-        
-        // Set initial page to first app page (index 1) after layout
-        viewPager?.post { viewPager?.setCurrentItem(1, false) }
-    }
+        dockLayout?.setOnLongClickListener {
+            showHomeMenu()
+            true
+        }
+        dockLayout?.setOnClickListener { if (isEditMode) exitEditMode() }
 
-    private fun observeApps() {
-        appRepository.apps.observe(this) { appList ->
-            allApps = appList.filter { it.folderId == null }
-            updatePageCount()
-            (viewPager?.adapter as? LauncherPagerAdapter)?.notifyDataSetChanged()
-            updatePageIndicator()
+        pagerAdapter = LauncherPagerAdapter()
+        viewPager?.apply {
+            adapter = pagerAdapter
+            offscreenPageLimit = 2
+            registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) {
+                    currentPage = position
+                    updatePageIndicator()
+                }
+            })
         }
     }
 
-    private fun updatePageCount() {
-        val appPages = (allApps.size + ICONS_PER_PAGE - 1) / ICONS_PER_PAGE
-        pageCount = maxOf(1, appPages) + 1
-        pageIndicator?.let { indicator ->
-            indicator.removeAllViews()
-            for (i in 0 until pageCount) {
-                val dot = View(this).apply {
-                    layoutParams = ViewGroup.LayoutParams(dpToPx(8f), dpToPx(8f))
-                    setBackgroundResource(if (i == currentPage) R.drawable.page_indicator_active else R.drawable.page_indicator_inactive)
-                    setPadding(dpToPx(4f), 0, dpToPx(4f), 0)
-                }
-                indicator.addView(dot)
+    private fun setupGestures() {
+        findViewById<View>(R.id.dock_background)?.setOnLongClickListener {
+            showHomeMenu()
+            true
+        }
+        pageIndicator?.setOnLongClickListener {
+            showHomeMenu()
+            true
+        }
+        findViewById<View>(R.id.root_layout)?.apply {
+            setOnClickListener { if (isEditMode) exitEditMode() }
+            setOnLongClickListener {
+                if (!isEditMode && !isLayoutLocked) {
+                    enterEditMode()
+                    true
+                } else false
             }
+        }
+        folderOverlay?.setOnClickListener { closeFolder() }
+    }
+
+    private fun setupBackHandling() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    isFolderOpen -> closeFolder()
+                    isEditMode -> exitEditMode()
+                    else -> moveTaskToBack(true)
+                }
+            }
+        })
+    }
+
+    private fun registerPackageReceiver() {
+        packageReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                appRepository.loadApps()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(
+            this,
+            packageReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onStart() {
+        super.onStart()
+        widgetHost.startListening()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        widgetHost.stopListening()
+        saveLayout()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val previousGrid = gridColumns
+        val previousIcon = iconScale
+        val previousAnimations = animationsEnabled
+        val previousSearch = showSearchBar
+        val previousDots = showNotificationBadges
+        val previousCount = showNotificationCount
+        loadPreferences()
+
+        if (isLayoutLocked && isEditMode) exitEditMode()
+
+        if (prefs.getBoolean("reload_layout", false)) {
+            prefs.edit().putBoolean("reload_layout", false).apply()
+            savedLayoutApplied = false
+            lastAppsHash = 0
+            allApps.clear()
+            dockApps.clear()
+            folders.clear()
+            folderItemCache.clear()
+            closeFolder()
+            refreshAll()
+        }
+
+        if (previousGrid != gridColumns || previousIcon != iconScale ||
+            previousAnimations != animationsEnabled || previousSearch != showSearchBar ||
+            previousDots != showNotificationBadges || previousCount != showNotificationCount
+        ) {
+            refreshAll()
+        }
+        loadSystemWallpaper()
+        appRepository.loadApps()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            unregisterReceiver(packageReceiver)
+        } catch (_: Exception) {
+            // already unregistered
+        }
+        widgetHost.onDestroy()
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Data
+    // ---------------------------------------------------------------------------------------------
+
+    private fun observeApps() {
+        appRepository.apps.observe(this, Observer { apps ->
+            val hash = apps.joinToString("|") { it.packageName }.hashCode()
+            if (hash == lastAppsHash && savedLayoutApplied) return@Observer
+            lastAppsHash = hash
+
+            if (!savedLayoutApplied) {
+                savedLayoutApplied = true
+                applySavedLayout(apps)
+            } else {
+                mergeApps(apps)
+            }
+            refreshAll()
+
+            if (!initialPageApplied) {
+                initialPageApplied = true
+                currentPage = if (pageCount > 1) 1 else 0
+                viewPager?.setCurrentItem(currentPage, false)
+                updatePageIndicator()
+            }
+        })
+    }
+
+    private fun applySavedLayout(apps: List<AppInfo>) {
+        val byPackage = apps.associateBy { it.packageName }
+        val saved = layoutRepository.loadLayout()
+
+        allApps.clear()
+        dockApps.clear()
+        folders.clear()
+        folderItemCache.clear()
+
+        if (saved == null) {
+            allApps.addAll(apps)
+            buildDefaultDock()
+            return
+        }
+
+        val used = mutableSetOf<String>()
+
+        saved.dock.forEach { pkg ->
+            byPackage[pkg]?.let {
+                if (used.add(pkg)) dockApps.add(it)
+            }
+        }
+
+        saved.appOrder.forEach { pkg ->
+            byPackage[pkg]?.let {
+                if (used.add(pkg)) allApps.add(it)
+            }
+        }
+
+        // Reserve the apps that belong to groups before adding leftovers, so a
+        // grouped app is never shown twice (once in the grid and once in a group).
+        saved.folders.forEach { savedFolder ->
+            val folderApps = savedFolder.apps
+                .mapNotNull { byPackage[it] }
+                .filter { used.add(it.packageName) }
+                .toMutableList()
+            if (folderApps.size >= 2) {
+                folders.add(FolderInfo(savedFolder.id, savedFolder.name, folderApps))
+            } else {
+                allApps.addAll(folderApps)
+            }
+        }
+
+        apps.forEach { app ->
+            if (used.add(app.packageName)) allApps.add(app)
+        }
+
+        val folderPackages = folders.flatMap { it.apps }.map { it.packageName }.toSet()
+        allApps.removeAll { it.packageName in folderPackages }
+
+        if (dockApps.isEmpty()) buildDefaultDock()
+    }
+
+    private fun mergeApps(apps: List<AppInfo>) {
+        val fresh = apps.associateBy { it.packageName }
+        val newOrder = allApps.mapNotNull { fresh[it.packageName] }.toMutableList()
+        apps.forEach { app ->
+            if (newOrder.none { it.packageName == app.packageName }) newOrder.add(app)
+        }
+
+        folders.forEach { folder -> folder.apps.removeAll { fresh[it.packageName] == null } }
+        val dissolved = folders.filter { it.apps.size < 2 }
+        folders.removeAll(dissolved)
+        dissolved.forEach { folder -> newOrder.addAll(folder.apps) }
+
+        dockApps.removeAll { fresh[it.packageName] == null }
+
+        val folderPackages = folders.flatMap { it.apps }.map { it.packageName }.toSet()
+        allApps.clear()
+        allApps.addAll(newOrder.filter { it.packageName !in folderPackages })
+
+        if (dockApps.isEmpty()) buildDefaultDock()
+        folderItemCache.clear()
+    }
+
+    private fun buildDefaultDock() {
+        val preferred = listOf(
+            "dialer", "phone", "messaging", "messages", "mms",
+            "chrome", "browser", "vanadium", "firefox", "camera", "gallery"
+        )
+        val chosen = mutableListOf<AppInfo>()
+        preferred.forEach { token ->
+            if (chosen.size >= 4) return@forEach
+            allApps.firstOrNull { app ->
+                chosen.none { it.packageName == app.packageName } &&
+                    app.packageName.lowercase(Locale.getDefault()).contains(token)
+            }?.let { chosen.add(it) }
+        }
+        allApps.forEach { app ->
+            if (chosen.size < 4 && chosen.none { it.packageName == app.packageName }) {
+                chosen.add(app)
+            }
+        }
+        dockApps.addAll(chosen)
+        allApps.removeAll { app -> chosen.any { it.packageName == app.packageName } }
+    }
+
+    private fun saveLayout() {
+        if (!savedLayoutApplied) return
+        layoutRepository.saveLayout(
+            SavedLayout(
+                appOrder = allApps.map { it.packageName },
+                dock = dockApps.map { it.packageName },
+                folders = folders.map { folder ->
+                    SavedFolder(
+                        id = folder.id,
+                        name = folder.name,
+                        apps = folder.apps.map { it.packageName }
+                    )
+                }
+            )
+        )
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Rendering
+    // ---------------------------------------------------------------------------------------------
+
+    private fun homeItems(): List<AppInfo> {
+        val items = ArrayList<AppInfo>(allApps.size + folders.size)
+        items.addAll(allApps)
+        folders.forEach { items.add(folderToItem(it)) }
+        return items
+    }
+
+    private fun folderToItem(folder: FolderInfo): AppInfo {
+        return folderItemCache.getOrPut(folder.id) {
+            AppInfo(
+                packageName = FOLDER_PREFIX + folder.id,
+                label = folder.name,
+                icon = buildFolderIcon(folder),
+                folderId = folder.id,
+                isSystemApp = true
+            )
+        }
+    }
+
+    private fun buildFolderIcon(folder: FolderInfo): Drawable? {
+        val size = dpToPx(64f)
+        if (size <= 0) return null
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        bitmap.density = resources.displayMetrics.densityDpi
+        val canvas = Canvas(bitmap)
+        val radius = size * 0.26f
+
+        // Folder tile: a frosted rounded square so the grid reads as one folder,
+        // even when only one or two slots are filled.
+        val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
+        val tileStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x40FFFFFF
+            style = Paint.Style.STROKE
+            strokeWidth = dpToPx(1f).toFloat().coerceAtLeast(1f)
+        }
+        val tile = RectF(0f, 0f, size.toFloat(), size.toFloat())
+        canvas.drawRoundRect(tile, radius, radius, tilePaint)
+        canvas.drawRoundRect(tile, radius, radius, tileStroke)
+
+        val count = folder.apps.size.coerceAtMost(4)
+        val columns = 2
+        val inner = size * 0.10f
+        val gap = size * 0.035f
+        val cell = (size - 2 * inner - gap) / columns
+        val slotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
+        val slotRadius = cell * 0.24f
+        folder.apps.take(count).forEachIndexed { index, app ->
+            val col = index % columns
+            val row = index / columns
+            val left = inner + col * (cell + gap)
+            val top = inner + row * (cell + gap)
+            val slot = RectF(left, top, left + cell, top + cell)
+            canvas.drawRoundRect(slot, slotRadius, slotRadius, slotPaint)
+            val icon = app.icon ?: return@forEachIndexed
+            val oldBounds = icon.bounds
+            val inset = (cell * 0.06f).toInt()
+            icon.bounds = Rect(
+                slot.left.toInt() + inset,
+                slot.top.toInt() + inset,
+                slot.right.toInt() - inset,
+                slot.bottom.toInt() - inset
+            )
+            icon.draw(canvas)
+            icon.bounds = oldBounds
+        }
+        return BitmapDrawable(resources, bitmap)
+    }
+
+    private fun refreshAll() {
+        updatePageCount()
+        pagerAdapter?.notifyDataSetChanged()
+        updateDock()
+        updatePageIndicator()
+        if (isFolderOpen) currentFolder?.let { openFolder(it.id) }
+    }
+
+    private fun updatePageCount() {
+        val count = homeItems().size
+        val appPages = if (count == 0) 1 else ceil(count.toDouble() / iconsPerPage).toInt()
+        pageCount = appPages + 1
+        if (currentPage >= pageCount) {
+            currentPage = pageCount - 1
+            viewPager?.setCurrentItem(currentPage, false)
         }
     }
 
     private fun updatePageIndicator() {
-        pageIndicator?.let { indicator ->
-            for (i in 0 until indicator.childCount) {
-                val dot = indicator.getChildAt(i)
-                dot.setBackgroundResource(if (i == currentPage) R.drawable.page_indicator_active else R.drawable.page_indicator_inactive)
+        val indicator = pageIndicator ?: return
+        indicator.removeAllViews()
+        for (i in 0 until pageCount) {
+            val dot = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dpToPx(7f), dpToPx(7f)).apply {
+                    marginStart = dpToPx(4f)
+                    marginEnd = dpToPx(4f)
+                }
+                setBackgroundResource(
+                    if (i == currentPage) R.drawable.page_indicator_active
+                    else R.drawable.page_indicator_inactive
+                )
             }
-        }
-    }
-
-    private fun loadLayout() {
-        val savedLayout = layoutRepository.loadLayout()
-        if (savedLayout != null) {
-            folders = savedLayout.folders.toMutableList()
-            dockApps = savedLayout.dockApps.toMutableList()
-        }
-        updateDock()
-    }
-
-    private fun setupGestures() {
-        val rootLayout = findViewById<View>(R.id.root_layout)
-        rootLayout?.setOnClickListener {
-            exitEditMode()
-            closeFolder()
+            indicator.addView(dot)
         }
     }
 
     private fun updateDock() {
-        dockLayout?.removeAllViews()
-        val screenWidth = getScreenWidth()
-        val margin: Int = dpToPx(4f)
-        val bottomMargin: Int = dpToPx(12f)
-        val totalHorizontalMargin = margin * 2 * 5
-        val itemWidth = (screenWidth - totalHorizontalMargin) / 5
-
-        dockApps.forEachIndexed { index, app ->
-            val card = createAppCard(app)
-            val params = FrameLayout.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT)
-            params.setMargins(margin, margin, margin, bottomMargin)
-            card.layoutParams = params
-            card.setOnLongClickListener { v ->
-                if (!isFolderOpen && !isLayoutLocked) {
-                    startDrag(v, app, dockLayout!!, index)
-                    true
-                } else false
-            }
-            // Don't set onTouchListener here - only set on dragged view during drag
-            dockLayout?.addView(card)
+        val dock = dockLayout ?: return
+        dock.removeAllViews()
+        dockApps.forEach { app ->
+            val item = createDockItem()
+            bindItem(item, app, compact = true)
+            dock.addView(item)
         }
     }
 
-    private fun createAppCard(app: AppInfo): LiquidGlassCard {
-        val card = LiquidGlassCard(this)
-        val glassView = card.getGlassView()
-        glassView.setCornerRadius(dpToPxF(20f))
+    // ---------------------------------------------------------------------------------------------
+    // Plain icon item (Bliss look: no glass card around icons)
+    // ---------------------------------------------------------------------------------------------
 
-        val layout = FrameLayout(this).apply {
+    private fun createAppItem(): FrameLayout {
+        val root = FrameLayout(this).apply {
+            isClickable = true
+            isFocusable = true
+            setPadding(dpToPx(2f), dpToPx(4f), dpToPx(2f), dpToPx(2f))
+        }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.CENTER }
+        }
+
+        val iconSize = (64f * iconScale).toInt().coerceAtLeast(40)
+        val iconBox = FrameLayout(this).apply {
+            id = R.id.icon_box
+            layoutParams = LinearLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat()))
+        }
+
+        val icon = ImageView(this).apply {
+            id = R.id.app_icon
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-        }
-
-        val iconSize: Int = dpToPx(48f)
-        val iconMargin: Int = dpToPx(16f)
-        val iconParams = FrameLayout.LayoutParams(iconSize, iconSize)
-        iconParams.gravity = Gravity.CENTER_HORIZONTAL
-        iconParams.topMargin = iconMargin
-
-        val iconView = ImageView(this).apply {
-            layoutParams = iconParams
-            setImageDrawable(app.icon)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            id = R.id.app_icon
         }
 
-        val labelParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        labelParams.gravity = Gravity.CENTER_HORIZONTAL
-        labelParams.topMargin = dpToPx(70f)
-
-        val labelView = TextView(this).apply {
-            layoutParams = labelParams
-            text = app.label
-            textSize = 11f
-            setTextColor(0xFFFFFFFF.toInt())
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            val padding: Int = dpToPx(8f)
-            setPadding(padding, 0, padding, 0)
-            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
-            id = R.id.app_label
-        }
-
-        val badgeParams = FrameLayout.LayoutParams(dpToPx(18f), dpToPx(18f))
-        badgeParams.gravity = Gravity.TOP or Gravity.END
-        badgeParams.topMargin = dpToPx(12f)
-        badgeParams.rightMargin = dpToPx(12f)
-
-        val badgeView = TextView(this).apply {
-            layoutParams = badgeParams
+        val notification = TextView(this).apply {
+            id = R.id.notification_badge
+            layoutParams = FrameLayout.LayoutParams(dpToPx(19f), dpToPx(19f)).apply {
+                gravity = Gravity.TOP or Gravity.START
+                topMargin = dpToPx(-4f)
+                leftMargin = dpToPx(-4f)
+            }
             gravity = Gravity.CENTER
             textSize = 10f
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundResource(R.drawable.notification_badge_bg)
             visibility = View.GONE
-            id = R.id.notification_badge
-            setTypeface(android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.NORMAL))
+            typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
         }
 
-        layout.addView(iconView)
-        layout.addView(labelView)
-        layout.addView(badgeView)
-        card.addView(layout)
-
-        card.setOnClickListener { launchApp(app) }
-        card.tag = app
-
-        return card
-    }
-
-    private fun launchApp(app: AppInfo) {
-        HapticFeedback.light(this)
-        app.intent?.let { intent ->
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                Log.e("Launcher", "Failed to launch app", e)
+        val uninstall = TextView(this).apply {
+            id = R.id.uninstall_badge
+            layoutParams = FrameLayout.LayoutParams(dpToPx(21f), dpToPx(21f)).apply {
+                gravity = Gravity.TOP or Gravity.END
+                topMargin = dpToPx(-4f)
+                rightMargin = dpToPx(-4f)
             }
-        }
-    }
-
-    inner class LauncherPagerAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-
-        override fun getItemViewType(position: Int): Int {
-            return if (position == 0) 0 else 1
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-            return when (viewType) {
-                0 -> WidgetViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.page_widget, parent, false))
-                else -> AppsViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.page_apps, parent, false))
-            }
+            gravity = Gravity.CENTER
+            text = "−"
+            textSize = 15f
+            setTextColor(0xCC000000.toInt())
+            typeface = Typeface.DEFAULT_BOLD
+            setBackgroundResource(R.drawable.uninstall_badge_bg)
+            visibility = View.GONE
         }
 
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            when (getItemViewType(position)) {
-                0 -> (holder as WidgetViewHolder).bind()
-                else -> (holder as AppsViewHolder).bind(position - 1)
-            }
-        }
+        iconBox.addView(icon)
+        iconBox.addView(notification)
+        iconBox.addView(uninstall)
 
-        override fun getItemCount(): Int = pageCount
-
-        inner class WidgetViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            fun bind() {
-                val searchBar = itemView.findViewById<LiquidGlassCard>(R.id.search_bar)
-                searchBar?.setOnClickListener { openSearch() }
-
-                val suggestionsRecycler = itemView.findViewById<RecyclerView>(R.id.suggestions_recycler)
-                suggestionsRecycler?.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(itemView.context, RecyclerView.HORIZONTAL, false)
-                suggestionsRecycler?.adapter = SuggestionsAdapter()
-            }
-        }
-
-        inner class AppsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            private val appsGrid: RecyclerView = itemView.findViewById(R.id.apps_grid)
-            private val appsAdapter = AppsPageAdapter(0)
-            
-            init {
-                appsGrid.layoutManager = GridLayoutManager(itemView.context, 4, GridLayoutManager.VERTICAL, false)
-                appsGrid.adapter = appsAdapter
-            }
-            
-            fun bind(pageIndex: Int) {
-                appsAdapter.updatePageIndex(pageIndex)
-            }
-        }
-    }
-
-    inner class AppsPageAdapter(var pageIndex: Int) : RecyclerView.Adapter<AppsPageAdapter.AppViewHolder>() {
-        var items: List<AppInfo> = emptyList()
-            private set
-
-        inner class AppViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val card: LiquidGlassCard = view as LiquidGlassCard
-        }
-
-        init {
-            updateItems()
-        }
-
-        fun updatePageIndex(newPageIndex: Int) {
-            pageIndex = newPageIndex
-            updateItems()
-            notifyDataSetChanged()
-        }
-
-        private fun updateItems() {
-            val start = pageIndex * ICONS_PER_PAGE
-            val end = kotlin.math.min(start + ICONS_PER_PAGE, allApps.size)
-            items = if (start < allApps.size) allApps.subList(start, end) else emptyList()
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
-            val card = createAppCard(AppInfo("", ""))
-            return AppViewHolder(card)
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
-            if (position < items.size) {
-                val app = items[position]
-                val card = holder.card
-
-                // Child 0 = LiquidGlassView (glass background), Child 1 = layout with icon/label/badge
-                (card.getChildAt(1) as? ViewGroup)?.let { layout ->
-                    (layout.getChildAt(0) as? ImageView)?.setImageDrawable(app.icon)
-                    (layout.getChildAt(1) as? TextView)?.text = app.label
-
-                    val badge = layout.findViewById<TextView>(R.id.notification_badge)
-                    val count = getNotificationCount(app.packageName)
-                    if (count > 0) {
-                        badge.text = if (count > 99) "99+" else count.toString()
-                        badge.visibility = View.VISIBLE
-                    } else {
-                        badge.visibility = View.GONE
-                    }
-                }
-
-                card.tag = app
-                card.setOnClickListener { launchApp(app) }
-
-                if (isEditMode && !isLayoutLocked) {
-                    startWiggleAnimation(card)
-                } else {
-                    stopWiggleAnimation(card)
-                }
-
-                card.setOnLongClickListener { v ->
-                    if (!isFolderOpen && !isLayoutLocked) {
-                        enterEditMode()
-                        startDrag(v, app, viewPager as ViewGroup, position)
-                        true
-                    } else false
-                }
-            }
-        }
-
-        override fun getItemCount(): Int = items.size
-
-        fun notifyAppsChanged() {
-            updateItems()
-            notifyDataSetChanged()
-        }
-
-        fun removeApps(app1: AppInfo, app2: AppInfo) {
-            updateItems()
-            // The adapter items will be refreshed by notifyAppsChanged()
-        }
-    }
-
-    inner class SuggestionsAdapter : RecyclerView.Adapter<SuggestionsAdapter.SuggestionViewHolder>() {
-        private var items: List<AppInfo> = emptyList()
-
-        inner class SuggestionViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val card: LiquidGlassCard = view as LiquidGlassCard
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuggestionViewHolder {
-            val card = LiquidGlassCard(parent.context)
-            val glassView = card.getGlassView()
-            glassView.setCornerRadius(dpToPxF(20f))
-
-            val layout = FrameLayout(parent.context).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            }
-
-            val iconSize: Int = dpToPx(48f)
-            val iconParams = FrameLayout.LayoutParams(iconSize, iconSize)
-            iconParams.gravity = Gravity.CENTER_HORIZONTAL
-            iconParams.topMargin = dpToPx(16f)
-
-            val iconView = ImageView(parent.context).apply {
-                layoutParams = iconParams
-                scaleType = ImageView.ScaleType.FIT_CENTER
-            }
-
-            val labelParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+        val label = TextView(this).apply {
+            id = R.id.app_label
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(4f) }
+            textSize = 12f
+            setTextColor(0xFFFFFFFF.toInt())
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            setPadding(dpToPx(2f), 0, dpToPx(2f), 0)
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt())
+        }
+
+        content.addView(iconBox)
+        content.addView(label)
+        root.addView(content)
+        return root
+    }
+
+    private fun createDockItem(): FrameLayout {
+        val root = FrameLayout(this).apply {
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        }
+
+        val iconSize = (62f * iconScale).toInt().coerceAtLeast(44)
+        val iconBox = FrameLayout(this).apply {
+            id = R.id.icon_box
+            layoutParams = FrameLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat())).apply {
+                gravity = Gravity.CENTER
+            }
+        }
+
+        val icon = ImageView(this).apply {
+            id = R.id.app_icon
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
             )
-            labelParams.gravity = Gravity.CENTER_HORIZONTAL
-            labelParams.topMargin = dpToPx(70f)
-
-            val labelView = TextView(parent.context).apply {
-                layoutParams = labelParams
-                textSize = 11f
-                setTextColor(0xFFFFFFFF.toInt())
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                val padding: Int = dpToPx(8f)
-                setPadding(padding, 0, padding, 0)
-                setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
-            }
-
-            layout.addView(iconView)
-            layout.addView(labelView)
-            card.addView(layout)
-
-            return SuggestionViewHolder(card)
+            scaleType = ImageView.ScaleType.FIT_CENTER
         }
 
-        override fun onBindViewHolder(holder: SuggestionViewHolder, position: Int) {
-            if (position < items.size) {
-                val app = items[position]
-                (holder.card.getChildAt(0) as? ViewGroup)?.let { layout ->
-                    (layout.getChildAt(0) as? ImageView)?.setImageDrawable(app.icon)
-                    (layout.getChildAt(1) as? TextView)?.text = app.label
+        val notification = TextView(this).apply {
+            id = R.id.notification_badge
+            layoutParams = FrameLayout.LayoutParams(dpToPx(17f), dpToPx(17f)).apply {
+                gravity = Gravity.TOP or Gravity.END
+                topMargin = dpToPx(-4f)
+                rightMargin = dpToPx(-4f)
+            }
+            gravity = Gravity.CENTER
+            textSize = 9f
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundResource(R.drawable.notification_badge_bg)
+            visibility = View.GONE
+            typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
+        }
+
+        val label = TextView(this).apply { id = R.id.app_label; visibility = View.GONE }
+        val uninstall = TextView(this).apply { id = R.id.uninstall_badge; visibility = View.GONE }
+
+        iconBox.addView(icon)
+        iconBox.addView(notification)
+        iconBox.addView(label)
+        iconBox.addView(uninstall)
+        root.addView(iconBox)
+        return root
+    }
+
+    private fun bindItem(view: View, app: AppInfo, compact: Boolean = false) {
+        view.tag = app
+        val icon = view.findViewById<ImageView>(R.id.app_icon)
+        val label = view.findViewById<TextView>(R.id.app_label)
+        val notification = view.findViewById<TextView>(R.id.notification_badge)
+        val uninstall = view.findViewById<TextView>(R.id.uninstall_badge)
+
+        icon?.setImageDrawable(app.icon)
+        label?.text = app.label
+        label?.visibility = if (compact) View.GONE else View.VISIBLE
+
+        val count = if (showNotificationBadges) NotificationBadgeStore.countFor(app.packageName) else 0
+        if (notification != null) {
+            if (count > 0) {
+                notification.text = if (showNotificationCount) {
+                    if (count > 99) "99+" else count.toString()
+                } else {
+                    ""
                 }
-                holder.card.tag = app
-                holder.card.setOnClickListener { launchApp(app) }
+                notification.visibility = View.VISIBLE
+            } else {
+                notification.visibility = View.GONE
             }
         }
 
-        override fun getItemCount(): Int = items.size
+        val isFolder = app.packageName.startsWith(FOLDER_PREFIX)
 
-        fun submitList(newItems: List<AppInfo>) {
-            items = newItems
-            notifyDataSetChanged()
+        view.setOnClickListener {
+            if (isEditMode) return@setOnClickListener
+            if (isFolder) app.folderId?.let { openFolder(it) } else launchApp(app)
         }
+
+        view.setOnLongClickListener { v ->
+            if (isLayoutLocked) return@setOnLongClickListener false
+            if (!isEditMode) enterEditMode(rebuild = false)
+            if (isFolder) {
+                HapticFeedback.medium(this)
+                enterEditMode(rebuild = true)
+            } else {
+                startDrag(v, app)
+            }
+            true
+        }
+
+        val showMinus = isEditMode && !isLayoutLocked && !isFolder && !app.isSystemApp
+        uninstall?.visibility = if (showMinus) View.VISIBLE else View.GONE
+        uninstall?.setOnClickListener {
+            if (showMinus) uninstallApp(app)
+        }
+
+        if (isEditMode && animationsEnabled) startWiggle(view) else stopWiggle(view)
     }
 
-    private fun getNotificationCount(packageName: String): Int {
-        return 0
+    private fun startWiggle(view: View) {
+        if (view.getTag(R.id.wiggle_animator) is android.animation.ObjectAnimator) return
+        val animator = android.animation.ObjectAnimator.ofFloat(view, "rotation", -1.5f, 1.5f).apply {
+            duration = 180
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            start()
+        }
+        view.setTag(R.id.wiggle_animator, animator)
     }
 
-    private fun enterEditMode() {
-        if (isLayoutLocked) return
-        HapticFeedback.medium(this)
+    private fun stopWiggle(view: View) {
+        (view.getTag(R.id.wiggle_animator) as? android.animation.ObjectAnimator)?.cancel()
+        view.setTag(R.id.wiggle_animator, null)
+        view.rotation = 0f
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Edit mode (Bliss: no toolbar, tap empty space or back to leave)
+    // ---------------------------------------------------------------------------------------------
+
+    private fun enterEditMode(rebuild: Boolean = true) {
+        if (isLayoutLocked || isEditMode) return
         isEditMode = true
-        (viewPager?.adapter as? LauncherPagerAdapter)?.notifyDataSetChanged()
-        dockLayout?.let { dock ->
-            for (i in 0 until dock.childCount) {
-                (dock.getChildAt(i) as? LiquidGlassCard)?.let { card ->
-                    startWiggleAnimation(card)
-                    addUninstallBadge(card)
-                }
-            }
+        HapticFeedback.medium(this)
+        showEditModeBar()
+        if (rebuild) {
+            pagerAdapter?.notifyDataSetChanged()
+            updateDock()
         }
     }
 
     private fun exitEditMode() {
         if (!isEditMode) return
         isEditMode = false
-        (viewPager?.adapter as? LauncherPagerAdapter)?.notifyDataSetChanged()
-        dockLayout?.let { dock ->
-            for (i in 0 until dock.childCount) {
-                (dock.getChildAt(i) as? LiquidGlassCard)?.let { card ->
-                    stopWiggleAnimation(card)
-                    removeUninstallBadge(card)
-                }
-            }
-        }
+        hideEditModeBar()
+        pagerAdapter?.notifyDataSetChanged()
+        updateDock()
         saveLayout()
     }
 
-    private fun startWiggleAnimation(view: View) {
-        val rotation = ObjectAnimator.ofFloat(view, "rotation", -2f, 2f, -2f)
-        rotation.duration = 1000
-        rotation.repeatCount = ObjectAnimator.INFINITE
-        rotation.interpolator = DecelerateInterpolator()
-        rotation.start()
-        view.tag = rotation
-    }
-
-    private fun stopWiggleAnimation(view: View) {
-        (view.tag as? ObjectAnimator)?.cancel()
-        view.rotation = 0f
-        view.tag = null
-    }
-
-    private fun addUninstallBadge(card: LiquidGlassCard) {
-        val app = card.tag as? AppInfo
-        if (app == null || isSystemApp(app.packageName)) return
-
-        val badge = View(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dpToPx(24f), dpToPx(24f)).apply {
-                gravity = Gravity.TOP or Gravity.START
-                topMargin = dpToPx(-8f)
-                leftMargin = dpToPx(-8f)
+    private fun showEditModeBar() {
+        if (editModeBar == null) {
+            val bar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.END
+                    topMargin = dpToPx(36f)
+                    marginEnd = dpToPx(16f)
+                }
             }
-            setBackgroundResource(R.drawable.uninstall_badge_bg)
-            id = R.id.uninstall_badge
-            setOnClickListener { uninstallApp(app) }
+            bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
+            bar.addView(makePillButton("⚙") {
+                startActivity(Intent(this, SettingsActivity::class.java))
+            })
+            editModeBar = bar
+            findViewById<ViewGroup>(R.id.root_layout)?.addView(bar)
         }
-        (card.parent as? ViewGroup)?.addView(badge)
+        editModeBar?.visibility = View.VISIBLE
     }
 
-    private fun removeUninstallBadge(card: LiquidGlassCard) {
-        (card.parent as? ViewGroup)?.let { parent ->
-            val badge = parent.findViewById<View>(R.id.uninstall_badge)
-            badge?.let { parent.removeView(it) }
-        }
+    private fun hideEditModeBar() {
+        editModeBar?.visibility = View.GONE
     }
 
-    private fun isSystemApp(packageName: String): Boolean {
-        try {
-            val pm = packageManager
-            val appInfo = pm.getApplicationInfo(packageName, 0)
-            return (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
-        } catch (e: Exception) {
-            return false
-        }
-    }
-
-    private fun uninstallApp(app: AppInfo) {
-        val intent = Intent(Intent.ACTION_DELETE)
-        intent.data = android.net.Uri.fromParts("package", app.packageName, null)
-        startActivity(intent)
-    }
-
-    private fun openSearch() {
-        HapticFeedback.light(this)
-        val intent = Intent(Intent.ACTION_WEB_SEARCH)
-        intent.putExtra(SearchManager.QUERY, "")
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            val browserIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://murena.qwant.com"))
-            startActivity(browserIntent)
+    private fun makePillButton(text: String, onClick: () -> Unit): TextView {
+        return TextView(this).apply {
+            this.text = text
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dpToPx(18f), dpToPx(9f), dpToPx(18f), dpToPx(9f))
+            setBackgroundResource(R.drawable.folder_background)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = dpToPx(8f) }
+            setOnClickListener { onClick() }
         }
     }
 
-    private fun startDrag(view: View, app: AppInfo, sourceContainer: ViewGroup, sourceIndex: Int) {
-        HapticFeedback.medium(this)
+    // ---------------------------------------------------------------------------------------------
+    // Drag & drop
+    // ---------------------------------------------------------------------------------------------
+
+    private fun startDrag(view: View, app: AppInfo) {
+        if (isLayoutLocked) return
         draggedView = view
         draggedApp = app
-        dragSourceContainer = sourceContainer
-        dragSourceIndex = sourceIndex
-        view.alpha = 0.5f
-        view.elevation = 50f
-        view.setOnTouchListener(this@LauncherActivity)
-        val params = view.layoutParams as? ViewGroup.MarginLayoutParams
-        dragStartX = view.x + (params?.leftMargin ?: 0)
-        dragStartY = view.y + (params?.topMargin ?: 0)
-        isDragging = true
+        dragReferenceX = Float.NaN
+        dragReferenceY = Float.NaN
+        isDragging = false
+
+        view.elevation = dpToPx(16f).toFloat()
+        view.translationZ = dpToPx(16f).toFloat()
+        view.animate().scaleX(1.12f).scaleY(1.12f).setDuration(100).start()
+        view.setOnTouchListener { v, event -> handleDragTouch(v, event) }
+        disallowParentIntercept(view)
+        HapticFeedback.medium(this)
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouch(v: View?, event: MotionEvent?): Boolean {
-        Log.d("LauncherActivity", "onTouch: action=${event?.action}, isDragging=$isDragging")
-        if (!isDragging || draggedView == null || event == null) return false
-        when (event.action) {
+    private fun handleDragTouch(view: View, event: MotionEvent): Boolean {
+        when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                val dx = event.rawX - dragStartX
-                val dy = event.rawY - dragStartY
-                if (!isDragging && (Math.hypot(dx.toDouble(), dy.toDouble()).toFloat() > dragThreshold)) {
+                if (dragReferenceX.isNaN()) {
+                    dragReferenceX = event.rawX
+                    dragReferenceY = event.rawY
+                }
+                val dx = event.rawX - dragReferenceX
+                val dy = event.rawY - dragReferenceY
+                if (!isDragging && Math.hypot(dx.toDouble(), dy.toDouble()) > dpToPx(4f)) {
                     isDragging = true
-                    draggedView?.alpha = 0.5f
                 }
                 if (isDragging) {
-                    draggedView?.x = event.rawX - draggedView!!.width / 2
-                    draggedView?.y = event.rawY - draggedView!!.height / 2
-                    checkDropTarget(event.rawX, event.rawY)
+                    view.translationX = dx
+                    view.translationY = dy
+                    highlightDropTarget(event.rawX, event.rawY)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                endDrag(event.rawX, event.rawY)
+                endDrag(view, event.rawX, event.rawY)
             }
         }
         return true
     }
 
-    private fun checkDropTarget(x: Float, y: Float) {
-        dockLayout?.let { dock ->
-            val dockRect = Rect()
-            dock.getGlobalVisibleRect(dockRect)
-            if (dockRect.contains(x.toInt(), y.toInt())) {
-                for (i in 0 until dock.childCount) {
-                    (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.8f)
-                }
-            } else {
-                for (i in 0 until dock.childCount) {
-                    (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
-                }
-            }
-        }
-
-        getCurrentAppsGrid()?.let { rv ->
-            val childCount = rv.childCount
-            for (i in 0 until childCount) {
-                val child = rv.getChildAt(i)
-                val rect = Rect()
-                child.getGlobalVisibleRect(rect)
-                if (rect.contains(x.toInt(), y.toInt()) && child != draggedView) {
-                    (child as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.8f)
-                } else {
-                    (child as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
-                }
-            }
+    private fun disallowParentIntercept(view: View) {
+        var parent = view.parent
+        while (parent is View) {
+            parent.requestDisallowInterceptTouchEvent(true)
+            parent = (parent as View).parent
         }
     }
 
-    private fun endDrag(x: Float, y: Float) {
-        isDragging = false
-        draggedView?.alpha = 1f
-        draggedView?.elevation = 0f
+    private fun highlightDropTarget(rawX: Float, rawY: Float) {
+        val target = findDropTargetItem(rawX, rawY)?.let { findItemView(it) }
+        if (target !== highlightedView) {
+            highlightedView?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(80)?.start()
+            target?.animate()?.scaleX(1.08f)?.scaleY(1.08f)?.setDuration(80)?.start()
+            highlightedView = target
+        }
+    }
 
-        dockLayout?.let { dock ->
-            for (i in 0 until dock.childCount) {
-                (dock.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
+    private fun findItemView(app: AppInfo): View? {
+        val views = mutableListOf<View>()
+        currentGrid()?.let { grid -> for (i in 0 until grid.childCount) views.add(grid.getChildAt(i)) }
+        dockLayout?.let { dock -> for (i in 0 until dock.childCount) views.add(dock.getChildAt(i)) }
+        return views.firstOrNull { (it.tag as? AppInfo)?.packageName == app.packageName }
+    }
+
+    private fun findDropTargetItem(rawX: Float, rawY: Float): AppInfo? {
+        val views = mutableListOf<View>()
+        currentGrid()?.let { grid -> for (i in 0 until grid.childCount) views.add(grid.getChildAt(i)) }
+        dockLayout?.let { dock -> for (i in 0 until dock.childCount) views.add(dock.getChildAt(i)) }
+
+        var best: AppInfo? = null
+        var bestDistance = Float.MAX_VALUE
+        views.forEach { child ->
+            val rect = Rect()
+            child.getGlobalVisibleRect(rect)
+            if (rect.contains(rawX.toInt(), rawY.toInt())) {
+                val app = child.tag as? AppInfo
+                if (app != null && app.packageName != draggedApp?.packageName) {
+                    best = app
+                    bestDistance = 0f
+                }
             }
         }
-        getCurrentAppsGrid()?.let { rv ->
-            for (i in 0 until rv.childCount) {
-                (rv.getChildAt(i) as? LiquidGlassCard)?.getGlassView()?.setBorderAlpha(0.3f)
-            }
-        }
+        if (best != null) return best
 
-        var dropped = false
-
-        dockLayout?.let { dock ->
-            val dockRect = Rect()
-            dock.getGlobalVisibleRect(dockRect)
-            if (dockRect.contains(x.toInt(), y.toInt()) && dockApps.size < 5) {
-                moveToDock(draggedApp!!, dragSourceContainer!!, dragSourceIndex)
-                dropped = true
-            }
-        }
-
-        if (!dropped) {
-            getCurrentAppsGrid()?.let { rv ->
-                for (i in 0 until rv.childCount) {
-                    val child = rv.getChildAt(i)
-                    val rect = Rect()
-                    child.getGlobalVisibleRect(rect)
-                    if (rect.contains(x.toInt(), y.toInt()) && child != draggedView) {
-                        val targetApp = child.tag as? AppInfo
-                        targetApp?.let { createFolder(draggedApp!!, it) }
-                        dropped = true
-                        break
+        currentGrid()?.let { grid ->
+            for (i in 0 until grid.childCount) {
+                val child = grid.getChildAt(i)
+                val rect = Rect()
+                child.getGlobalVisibleRect(rect)
+                val dx = rawX - rect.centerX()
+                val dy = rawY - rect.centerY()
+                val distance = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                if (distance < bestDistance) {
+                    val app = child.tag as? AppInfo
+                    if (app != null && app.packageName != draggedApp?.packageName) {
+                        bestDistance = distance
+                        best = app
                     }
                 }
             }
         }
+        return best
+    }
 
-        if (!dropped && isFolderOpen) {
-            folderOverlay?.let { overlay ->
-                val rect = Rect()
-                overlay.getGlobalVisibleRect(rect)
-                if (rect.contains(x.toInt(), y.toInt())) {
-                    addToFolder(draggedApp!!)
-                    dropped = true
+    private fun endDrag(view: View, rawX: Float, rawY: Float) {
+        val app = draggedApp
+        view.setOnTouchListener(null)
+        view.elevation = 0f
+        view.translationZ = 0f
+        view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+        highlightedView?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(80)?.start()
+        highlightedView = null
+
+        if (!isDragging) {
+            view.translationX = 0f
+            view.translationY = 0f
+            draggedView = null
+            draggedApp = null
+            if (isEditMode) {
+                pagerAdapter?.notifyDataSetChanged()
+                updateDock()
+            }
+            return
+        }
+
+        var handled = false
+        if (app != null) {
+            val target = findDropTargetItem(rawX, rawY)
+            handled = when {
+                isFolderOpen && isInside(folderOverlay, rawX, rawY) -> {
+                    currentFolder?.let { addAppToFolder(it.id, app) }
+                    true
+                }
+                isInside(dockLayout, rawX, rawY) -> moveToDock(app)
+                target == null -> reorderToPointer(app, rawX, rawY)
+                target.packageName.startsWith(FOLDER_PREFIX) -> {
+                    target.folderId?.let { addAppToFolder(it, app) }
+                    true
+                }
+                target.packageName == app.packageName -> true
+                else -> createFolder(app, target)
+            }
+        }
+
+        if (!handled) animateBack(view) else view.translationX = 0f
+
+        draggedView = null
+        draggedApp = null
+        isDragging = false
+        saveLayout()
+        if (isEditMode) {
+            pagerAdapter?.notifyDataSetChanged()
+            updateDock()
+        }
+    }
+
+    private fun isInside(view: View?, rawX: Float, rawY: Float): Boolean {
+        if (view == null || view.visibility != View.VISIBLE) return false
+        val rect = Rect()
+        view.getGlobalVisibleRect(rect)
+        return rect.contains(rawX.toInt(), rawY.toInt())
+    }
+
+    private fun animateBack(view: View) {
+        view.animate().translationX(0f).translationY(0f).setDuration(220)
+            .setInterpolator(OvershootInterpolator(1.1f)).start()
+    }
+
+    private fun moveToDock(app: AppInfo): Boolean {
+        if (dockApps.any { it.packageName == app.packageName }) return true
+
+        if (dockApps.size >= 4) {
+            val removed = dockApps.removeAt(dockApps.lastIndex)
+            if (allApps.none { it.packageName == removed.packageName }) allApps.add(removed)
+        }
+        allApps.removeAll { it.packageName == app.packageName }
+        removeFromAllFolders(app.packageName)
+        dockApps.add(app)
+        folderItemCache.clear()
+        refreshAll()
+        return true
+    }
+
+    private fun reorderToPointer(app: AppInfo, rawX: Float, rawY: Float): Boolean {
+        val grid = currentGrid() ?: return false
+        if (rawX < 0 || rawY < 0) return false
+
+        var insertion = allApps.size
+        for (i in 0 until grid.childCount) {
+            val child = grid.getChildAt(i)
+            val rect = Rect()
+            child.getGlobalVisibleRect(rect)
+            if (rawY < rect.centerY() || (rawY < rect.bottom && rawX < rect.centerX())) {
+                val targetApp = child.tag as? AppInfo ?: continue
+                val index = allApps.indexOfFirst { it.packageName == targetApp.packageName }
+                if (index >= 0) {
+                    insertion = index
+                    break
                 }
             }
         }
 
-        if (!dropped) {
-            animateViewBack(draggedView!!)
-        }
-
-        draggedView?.setOnTouchListener(null)
-        draggedView = null
-        draggedApp = null
-        dragSourceContainer = null
-        dragSourceIndex = -1
-        saveLayout()
+        allApps.removeAll { it.packageName == app.packageName }
+        dockApps.removeAll { it.packageName == app.packageName }
+        val bounded = insertion.coerceIn(0, allApps.size)
+        allApps.add(bounded, app)
+        refreshAll()
+        return true
     }
 
-    private fun getCurrentAppsGrid(): androidx.recyclerview.widget.RecyclerView? {
-        val pageIndex = viewPager?.currentItem
-        if (pageIndex == null || pageIndex == 0) return null // Widget page
-        // Get the current page's view from ViewPager2
-        return viewPager?.getChildAt(0)?.let { recyclerView ->
-            // ViewPager2 uses a RecyclerView internally
-            if (recyclerView is androidx.recyclerview.widget.RecyclerView) {
-                val child = recyclerView.getChildAt(pageIndex - 1)
-                child?.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.apps_grid)
-            } else null
-        }
+    private fun currentGrid(): RecyclerView? {
+        val pager = viewPager ?: return null
+        if (currentPage <= 0) return null
+        val inner = pager.getChildAt(0) as? RecyclerView ?: return null
+        val holder = inner.findViewHolderForAdapterPosition(currentPage) ?: return null
+        return holder.itemView.findViewById(R.id.apps_grid)
     }
 
-    private fun animateViewBack(view: View) {
-        ObjectAnimator.ofFloat(view, "x", view.x, 0f).apply {
-            duration = 300
-            interpolator = OvershootInterpolator(1.2f)
-            start()
-        }
-        ObjectAnimator.ofFloat(view, "y", view.y, 0f).apply {
-            duration = 300
-            interpolator = OvershootInterpolator(1.2f)
-            start()
-        }
-    }
+    // ---------------------------------------------------------------------------------------------
+    // Groups
+    // ---------------------------------------------------------------------------------------------
 
-    private fun moveToDock(app: AppInfo, fromContainer: ViewGroup, fromIndex: Int) {
-        if (fromContainer is androidx.recyclerview.widget.RecyclerView) {
-            val adapter = fromContainer.adapter as? AppsPageAdapter
-            adapter?.let {
-                val list = it.items.toMutableList()
-                list.removeAt(fromIndex)
-                it.notifyAppsChanged()
-            }
-        } else if (fromContainer == dockLayout) {
-            dockApps.removeAt(fromIndex)
+    private fun createFolder(first: AppInfo, second: AppInfo): Boolean {
+        if (first.packageName.startsWith(FOLDER_PREFIX) || second.packageName.startsWith(FOLDER_PREFIX)) {
+            return false
         }
+        allApps.removeAll { it.packageName == first.packageName || it.packageName == second.packageName }
+        dockApps.removeAll { it.packageName == first.packageName || it.packageName == second.packageName }
 
-        dockApps.add(app)
-        updateDock()
-    }
-
-    private fun createFolder(app1: AppInfo, app2: AppInfo) {
         val folder = FolderInfo(
             id = UUID.randomUUID().toString(),
-            name = "Folder",
-            apps = mutableListOf(app1, app2)
+            name = getString(R.string.untitled_group),
+            apps = mutableListOf(first, second)
         )
         folders.add(folder)
-
-        // Remove from current page's adapter - just notify all pages to refresh
-        viewPager?.adapter?.notifyDataSetChanged()
-
-        showFolder(folder)
+        folderItemCache.clear()
+        refreshAll()
+        saveLayout()
+        openFolder(folder.id)
+        return true
     }
 
-    private fun showFolder(folder: FolderInfo) {
-        isFolderOpen = true
+    private fun openFolder(folderId: String) {
+        val folder = folders.firstOrNull { it.id == folderId } ?: return
+        val overlay = folderOverlay ?: return
         currentFolder = folder
+        isFolderOpen = true
 
-        val folderView = LiquidGlassFolderView(this).apply {
-            setApps(folder.apps.mapNotNull { it.icon })
-            setFolderName(folder.name)
-            setExpanded(true)
+        overlay.removeAllViews()
+        overlay.visibility = View.VISIBLE
+        overlay.alpha = 0f
+        overlay.animate().alpha(1f).setDuration(160).start()
+        overlay.setOnClickListener { closeFolder() }
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(18f), dpToPx(18f), dpToPx(18f), dpToPx(14f))
+            setBackgroundResource(R.drawable.folder_background)
+            isClickable = true
+            setOnClickListener { /* consume */ }
         }
 
-        val folderWidth: Int = dpToPx(320f)
-        val folderHeight: Int = dpToPx(400f)
-        val params = FrameLayout.LayoutParams(folderWidth, folderHeight)
-        params.gravity = Gravity.CENTER
+        val title = TextView(this).apply {
+            text = folder.name
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 22f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dpToPx(14f))
+            setOnClickListener { showRenameGroupDialog(folder) }
+        }
 
-        folderOverlay?.removeAllViews()
-        folderOverlay?.addView(folderView, params)
-        folderOverlay?.visibility = View.VISIBLE
-        folderOverlay?.alpha = 0f
-        folderOverlay?.animate()?.alpha(1f)?.setDuration(200)?.setInterpolator(DecelerateInterpolator())?.start()
+        val rows = ceil(folder.apps.size / 4.0).toInt().coerceIn(1, 3)
+        val grid = RecyclerView(this).apply {
+            layoutManager = GridLayoutManager(this@LauncherActivity, 4)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(rows * 100f)
+            )
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            itemAnimator = null
+            adapter = FolderAppsAdapter(folder)
+        }
 
-        folderView.setOnClickListener { closeFolder() }
+        card.addView(title)
+        card.addView(grid)
+        overlay.addView(
+            card,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.CENTER
+                marginStart = dpToPx(28f)
+                marginEnd = dpToPx(28f)
+            }
+        )
     }
 
     private fun closeFolder() {
+        if (!isFolderOpen) return
         isFolderOpen = false
         currentFolder = null
-        folderOverlay?.animate()?.alpha(0f)?.setDuration(150)?.withEndAction {
-            folderOverlay?.visibility = View.GONE
-            folderOverlay?.removeAllViews()
-        }?.start()
+        val overlay = folderOverlay ?: return
+        overlay.animate().alpha(0f).setDuration(140).withEndAction {
+            overlay.visibility = View.GONE
+            overlay.removeAllViews()
+        }.start()
     }
 
-    private fun addToFolder(app: AppInfo) {
-        currentFolder?.apps?.add(app)
-        currentFolder?.let { folder ->
-            val folderView = folderOverlay?.getChildAt(0) as? LiquidGlassFolderView
-            folderView?.setApps(folder.apps.mapNotNull { it.icon })
+    private fun showRenameGroupDialog(folder: FolderInfo) {
+        val input = EditText(this).apply {
+            setText(folder.name)
+            setSelection(folder.name.length)
+            setPadding(dpToPx(20f), dpToPx(12f), dpToPx(20f), dpToPx(12f))
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.rename_group)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    folder.name = name
+                    folderItemCache.remove(folder.id)
+                    refreshAll()
+                    saveLayout()
+                    openFolder(folder.id)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private inner class FolderAppsAdapter(private val folder: FolderInfo) :
+        RecyclerView.Adapter<FolderAppsAdapter.Holder>() {
+
+        inner class Holder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val item = createAppItem()
+            item.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(96f)
+            )
+            return Holder(item)
         }
 
-        val pagerAdapter = viewPager?.adapter as? LauncherPagerAdapter
-        pagerAdapter?.notifyDataSetChanged()
-        dockApps.remove(app)
-        updateDock()
-    }
-
-    private fun saveLayout() {
-        val layout = HomeScreenLayout(
-            pages = listOf(HomeScreenPage(apps = allApps, pageIndex = currentPage)),
-            dockApps = dockApps,
-            folders = folders
-        )
-        layoutRepository.saveLayout(layout)
-    }
-
-    override fun onLongClick(v: View?): Boolean {
-        if (!isFolderOpen && !isLayoutLocked && v is LiquidGlassCard) {
-            val app = v.tag as? AppInfo
-            app?.let { startDrag(v, it, v.parent as ViewGroup, (v.parent as ViewGroup).indexOfChild(v)) }
-            return true
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val app = folder.apps[position]
+            bindItem(holder.item, app)
+            holder.item.setOnLongClickListener {
+                removeAppFromFolder(folder, app)
+                true
+            }
         }
-        return false
+
+        override fun getItemCount(): Int = folder.apps.size
     }
 
-    override fun onBackPressed() {
-        if (isFolderOpen) {
+    private fun removeAppFromFolder(folder: FolderInfo, app: AppInfo) {
+        HapticFeedback.medium(this)
+        folder.apps.removeAll { it.packageName == app.packageName }
+        if (allApps.none { it.packageName == app.packageName }) allApps.add(app)
+
+        if (folder.apps.size < 2) {
+            folders.removeAll { it.id == folder.id }
+            folder.apps.forEach { remaining ->
+                if (allApps.none { it.packageName == remaining.packageName }) allApps.add(remaining)
+            }
+            folderItemCache.clear()
             closeFolder()
-        } else if (isEditMode) {
-            exitEditMode()
         } else {
-            moveTaskToBack(true)
+            folderItemCache.remove(folder.id)
+            openFolder(folder.id)
+        }
+        refreshAll()
+        saveLayout()
+    }
+
+    private fun addAppToFolder(folderId: String, app: AppInfo) {
+        if (app.packageName.startsWith(FOLDER_PREFIX)) return
+        val folder = folders.firstOrNull { it.id == folderId } ?: return
+        if (folder.apps.any { it.packageName == app.packageName }) return
+
+        allApps.removeAll { it.packageName == app.packageName }
+        dockApps.removeAll { it.packageName == app.packageName }
+        folder.apps.add(app)
+        folderItemCache.remove(folder.id)
+        refreshAll()
+        saveLayout()
+        Toast.makeText(this, R.string.added_to_folder, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun removeFromAllFolders(packageName: String) {
+        folders.forEach { folder -> folder.apps.removeAll { it.packageName == packageName } }
+        val dissolved = folders.filter { it.apps.size < 2 }
+        folders.removeAll(dissolved)
+        dissolved.forEach { folder ->
+            folder.apps.forEach { remaining ->
+                if (allApps.none { it.packageName == remaining.packageName }) allApps.add(remaining)
+            }
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        widgetHost.onDestroy()
-        handler.removeCallbacksAndMessages(null)
+    // ---------------------------------------------------------------------------------------------
+    // Launch / search
+    // ---------------------------------------------------------------------------------------------
+
+    private fun launchApp(app: AppInfo) {
+        HapticFeedback.light(this)
+        rememberRecent(app)
+        app.intent?.let { intent ->
+            try {
+                startActivity(intent)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to launch ${app.packageName}", e)
+                Toast.makeText(this, R.string.app_not_found, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun rememberRecent(app: AppInfo) {
+        val now = System.currentTimeMillis()
+        val recents = prefs.getStringSet(PREFS_RECENTS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        recents.add(app.packageName)
+        prefs.edit().putLong("used_${app.packageName}", now).apply()
+        while (recents.size > 20) {
+            val oldest = recents.minByOrNull { prefs.getLong("used_$it", 0L) } ?: break
+            recents.remove(oldest)
+            prefs.edit().remove("used_$oldest").apply()
+        }
+        prefs.edit().putStringSet(PREFS_RECENTS, recents).apply()
+    }
+
+    private fun recentApps(): List<AppInfo> {
+        val packages = prefs.getStringSet(PREFS_RECENTS, emptySet()) ?: emptySet()
+        if (packages.isEmpty()) return emptyList()
+        val byPackage = allApps.associateBy { it.packageName }
+        return packages
+            .sortedByDescending { prefs.getLong("used_$it", 0L) }
+            .mapNotNull { byPackage[it] }
+            .take(8)
+    }
+
+    private fun openSearch() {
+        HapticFeedback.light(this)
+
+        val queryField = EditText(this).apply {
+            hint = getString(R.string.search_hint)
+            setSingleLine()
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setPadding(dpToPx(20f), dpToPx(16f), dpToPx(20f), dpToPx(12f))
+        }
+
+        val listView = ListView(this)
+        val adapter = SearchAdapter()
+        listView.adapter = adapter
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(queryField, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            addView(listView, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(360f)
+            ))
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        fun update(query: String) {
+            adapter.submit(appRepository.searchApps(query), query)
+        }
+
+        queryField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                update(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        queryField.setOnEditorActionListener { _, actionId, event ->
+            val isSearch = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isSearch) {
+                val query = queryField.text.toString().trim()
+                if (query.isNotEmpty()) {
+                    dialog.dismiss()
+                    openWebSearch(query)
+                }
+                true
+            } else false
+        }
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val entry = adapter.getItem(position)
+            dialog.dismiss()
+            if (entry.app != null) launchApp(entry.app) else openWebSearch(queryField.text.toString())
+        }
+
+        update("")
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        queryField.requestFocus()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(queryField, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private data class SearchEntry(val app: AppInfo?, val title: String)
+
+    private inner class SearchAdapter : BaseAdapter() {
+        private val entries = mutableListOf<SearchEntry>()
+
+        fun submit(apps: List<AppInfo>, query: String) {
+            entries.clear()
+            entries.addAll(apps.take(25).map { SearchEntry(it, it.label) })
+            if (query.isNotBlank()) {
+                entries.add(SearchEntry(null, getString(R.string.web_search_for, query.trim())))
+            }
+            notifyDataSetChanged()
+        }
+
+        override fun getCount(): Int = entries.size
+        override fun getItem(position: Int): SearchEntry = entries[position]
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val row = (convertView as? LinearLayout) ?: LinearLayout(this@LauncherActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dpToPx(20f), dpToPx(8f), dpToPx(20f), dpToPx(8f))
+            }
+            row.removeAllViews()
+
+            val entry = entries[position]
+            val icon = ImageView(this@LauncherActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(dpToPx(38f), dpToPx(38f)).apply {
+                    marginEnd = dpToPx(16f)
+                }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageDrawable(entry.app?.icon)
+            }
+            val text = TextView(this@LauncherActivity).apply {
+                this.text = entry.title
+                textSize = 16f
+                setTextColor(0xDDFFFFFF.toInt())
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            row.addView(icon)
+            row.addView(text)
+            return row
+        }
+    }
+
+    private fun openWebSearch(query: String) {
+        val encoded = Uri.encode(query)
+        val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.qwant.com/?q=$encoded"))
+        try {
+            startActivity(webIntent)
+        } catch (e: Exception) {
+            try {
+                val fallback = Intent(Intent.ACTION_WEB_SEARCH)
+                fallback.putExtra(SearchManager.QUERY, query)
+                startActivity(fallback)
+            } catch (e2: Exception) {
+                Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Home menu / settings / widgets
+    // ---------------------------------------------------------------------------------------------
+
+    private fun showHomeMenu() {
+        val options = mutableListOf<String>()
+        if (!isDefaultLauncher()) options.add(getString(R.string.set_default_launcher))
+        options.add(getString(R.string.wallpaper))
+        options.add(getString(R.string.add_widget))
+        options.add(getString(R.string.settings_title))
+        options.add(
+            if (isLayoutLocked) getString(R.string.unlock_layout)
+            else getString(R.string.layout_lock)
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.home_settings)
+            .setItems(options.toTypedArray()) { _, which ->
+                when (options[which]) {
+                    getString(R.string.set_default_launcher) -> requestDefaultLauncher()
+                    getString(R.string.wallpaper) -> startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
+                    getString(R.string.add_widget) -> addWidget()
+                    getString(R.string.settings_title) ->
+                        startActivity(Intent(this, SettingsActivity::class.java))
+                    else -> {
+                        isLayoutLocked = !isLayoutLocked
+                        prefs.edit().putBoolean("layout_lock", isLayoutLocked).apply()
+                        if (isLayoutLocked && isEditMode) exitEditMode()
+                        Toast.makeText(
+                            this,
+                            if (isLayoutLocked) R.string.layout_locked else R.string.layout_unlocked,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun requestDefaultLauncher() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(android.app.role.RoleManager::class.java)
+            if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                startActivity(roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                return
+            }
+        }
+        startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+    }
+
+    private fun isDefaultLauncher(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(android.app.role.RoleManager::class.java)
+            if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                return roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+            }
+        }
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == packageName
+    }
+
+    private fun addWidget() {
+        if (!isDefaultLauncher()) {
+            Toast.makeText(this, R.string.set_as_default_first, Toast.LENGTH_LONG).show()
+            startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+            return
+        }
+        val widgetId = widgetHost.allocateWidgetId()
+        pendingWidgetId = widgetId
+        val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        }
+        try {
+            startActivityForResult(pickIntent, REQUEST_PICK_WIDGET)
+        } catch (e: Exception) {
+            widgetHost.deleteWidget(widgetId)
+            pendingWidgetId = -1
+            Toast.makeText(this, R.string.widgets_not_supported, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQUEST_PICK_WIDGET -> {
+                val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
+                if (resultCode != RESULT_OK || id == -1) {
+                    if (pendingWidgetId != -1) widgetHost.deleteWidget(pendingWidgetId)
+                    pendingWidgetId = -1
+                    return
+                }
+                pendingWidgetId = id
+                val provider = widgetHost.providerInfo(id)
+                if (provider != null && !widgetHost.bindAllowed(id, provider)) {
+                    val bindIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
+                    }
+                    startActivityForResult(bindIntent, REQUEST_BIND_WIDGET)
+                } else {
+                    finishAddWidget(id)
+                }
+            }
+            REQUEST_BIND_WIDGET -> {
+                val id = pendingWidgetId
+                if (id != -1 && resultCode == RESULT_OK) {
+                    finishAddWidget(id)
+                } else {
+                    if (id != -1) widgetHost.deleteWidget(id)
+                }
+                pendingWidgetId = -1
+            }
+        }
+    }
+
+    private fun finishAddWidget(widgetId: Int) {
+        val ids = widgetIds().toMutableSet()
+        ids.add(widgetId)
+        prefs.edit().putStringSet(PREFS_WIDGETS, ids.map { it.toString() }.toSet()).apply()
+        pendingWidgetId = -1
+        widgetViews.remove(widgetId)
+        currentPage = 0
+        viewPager?.setCurrentItem(0, true)
+        pagerAdapter?.notifyDataSetChanged()
+        Toast.makeText(this, R.string.widget_added, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun widgetIds(): List<Int> {
+        return prefs.getStringSet(PREFS_WIDGETS, emptySet())
+            ?.mapNotNull { it.toIntOrNull() }
+            ?.filter { widgetHost.providerInfo(it) != null }
+            ?: emptyList()
+    }
+
+    private fun attachWidgets(container: ViewGroup) {
+        container.removeAllViews()
+        val ids = widgetIds()
+
+        if (ids.isEmpty()) {
+            container.addView(LayoutInflater.from(this).inflate(R.layout.widget_container, container, false))
+            return
+        }
+
+        ids.forEach { widgetId ->
+            val existing = widgetViews[widgetId]
+            val widgetView = existing ?: widgetHost.createWidgetView(widgetId)?.also {
+                widgetViews[widgetId] = it
+            }
+            if (widgetView == null) return@forEach
+            (widgetView.parent as? ViewGroup)?.removeView(widgetView)
+            widgetView.setOnLongClickListener {
+                confirmRemoveWidget(widgetId)
+                true
+            }
+            container.addView(
+                widgetView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dpToPx(8f) }
+            )
+        }
+    }
+
+    private fun confirmRemoveWidget(widgetId: Int) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.remove_widget)
+            .setPositiveButton(R.string.remove) { _, _ ->
+                widgetHost.deleteWidget(widgetId)
+                widgetViews.remove(widgetId)
+                val ids = widgetIds().toMutableSet()
+                ids.remove(widgetId)
+                prefs.edit().putStringSet(PREFS_WIDGETS, ids.map { it.toString() }.toSet()).apply()
+                pagerAdapter?.notifyDataSetChanged()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Notifications
+    // ---------------------------------------------------------------------------------------------
+
+    private fun observeNotifications() {
+        NotificationBadgeStore.counts.observe(this) {
+            if (isDragging) return@observe
+            pagerAdapter?.notifyDataSetChanged()
+            updateDock()
+        }
+    }
+
+    private fun uninstallApp(app: AppInfo) {
+        val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null))
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Uninstall failed", e)
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Pager
+    // ---------------------------------------------------------------------------------------------
+
+    private inner class LauncherPagerAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+        override fun getItemViewType(position: Int): Int = if (position == 0) TYPE_WIDGET else TYPE_APPS
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return if (viewType == TYPE_WIDGET) {
+                WidgetViewHolder(inflater.inflate(R.layout.page_widget, parent, false))
+            } else {
+                AppsViewHolder(inflater.inflate(R.layout.page_apps, parent, false))
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (holder) {
+                is WidgetViewHolder -> holder.bind()
+                is AppsViewHolder -> holder.bind(position - 1)
+            }
+        }
+
+        override fun getItemCount(): Int = pageCount
+
+        override fun getItemId(position: Int): Long = position.toLong()
+    }
+
+    private inner class WidgetViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val searchBar: com.example.liquidglass.LiquidGlassView? = view.findViewById(R.id.search_bar)
+        private val suggestionsLabel: TextView? = view.findViewById(R.id.suggestions_label)
+        private val suggestionsCard: com.example.liquidglass.LiquidGlassView? = view.findViewById(R.id.suggestions_card)
+        private val suggestionsRecycler: RecyclerView? = view.findViewById(R.id.suggestions_recycler)
+        private val widgetsContainer: FrameLayout? = view.findViewById(R.id.widgets_container)
+        private val suggestionsAdapter = SuggestionsAdapter()
+
+        init {
+            view.setOnClickListener { if (isEditMode) exitEditMode() }
+            view.setOnLongClickListener {
+                if (!isEditMode && !isLayoutLocked) {
+                    enterEditMode()
+                    true
+                } else false
+            }
+        }
+
+        fun bind() {
+            searchBar?.visibility = if (showSearchBar) View.VISIBLE else View.GONE
+            (searchBar?.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
+                params.topMargin = dpToPx(if (isEditMode) 58f else 12f)
+                searchBar.layoutParams = params
+            }
+            searchBar?.enableDynamicBackground = true
+            searchBar?.setOnClickListener { openSearch() }
+            suggestionsCard?.enableDynamicBackground = true
+
+            suggestionsRecycler?.layoutManager =
+                LinearLayoutManager(this@LauncherActivity, RecyclerView.HORIZONTAL, false)
+            suggestionsRecycler?.adapter = suggestionsAdapter
+
+            val suggestions = recentApps()
+            suggestionsCard?.visibility = if (suggestions.isEmpty()) View.GONE else View.VISIBLE
+            suggestionsLabel?.text = getString(R.string.suggestions)
+            suggestionsAdapter.setItems(suggestions)
+            suggestionsRecycler?.post { suggestionsAdapter.notifyDataSetChanged() }
+
+            widgetsContainer?.let { attachWidgets(it) }
+        }
+    }
+
+    private inner class AppsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val appsGrid: RecyclerView = view.findViewById(R.id.apps_grid)
+        private val adapter = AppsPageAdapter()
+
+        init {
+            appsGrid.layoutManager = GridLayoutManager(this@LauncherActivity, gridColumns)
+            appsGrid.adapter = adapter
+            appsGrid.clipChildren = false
+            appsGrid.clipToPadding = false
+            appsGrid.itemAnimator = null
+            appsGrid.setOnClickListener { if (isEditMode) exitEditMode() }
+            appsGrid.setOnLongClickListener {
+                if (!isEditMode && !isLayoutLocked) {
+                    enterEditMode()
+                    true
+                } else false
+            }
+        }
+
+        fun bind(pageIndex: Int) {
+            (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
+            appsGrid.setPadding(
+                dpToPx(12f),
+                dpToPx(if (isEditMode) 56f else 4f),
+                dpToPx(12f),
+                dpToPx(112f)
+            )
+            val items = homeItems()
+            val start = pageIndex * iconsPerPage
+            val end = (start + iconsPerPage).coerceAtMost(items.size)
+            adapter.setItems(if (start < items.size) items.subList(start, end) else emptyList())
+            appsGrid.post { adapter.notifyDataSetChanged() }
+        }
+    }
+
+    private inner class AppsPageAdapter : RecyclerView.Adapter<AppsPageAdapter.AppViewHolder>() {
+        private val items = mutableListOf<AppInfo>()
+
+        inner class AppViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
+        fun setItems(newItems: List<AppInfo>) {
+            items.clear()
+            items.addAll(newItems)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
+            val item = createAppItem()
+            item.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(112f)
+            )
+            return AppViewHolder(item)
+        }
+
+        override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
+            if (position < items.size) bindItem(holder.item, items[position])
+        }
+
+        override fun getItemCount(): Int = items.size
+    }
+
+    private inner class SuggestionsAdapter : RecyclerView.Adapter<SuggestionsAdapter.SuggestionViewHolder>() {
+        private val items = mutableListOf<AppInfo>()
+
+        inner class SuggestionViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
+        fun setItems(newItems: List<AppInfo>) {
+            items.clear()
+            items.addAll(newItems)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuggestionViewHolder {
+            val item = createAppItem()
+            item.layoutParams = RecyclerView.LayoutParams(
+                dpToPx(76f),
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            return SuggestionViewHolder(item)
+        }
+
+        override fun onBindViewHolder(holder: SuggestionViewHolder, position: Int) {
+            if (position < items.size) bindItem(holder.item, items[position])
+        }
+
+        override fun getItemCount(): Int = items.size
     }
 }

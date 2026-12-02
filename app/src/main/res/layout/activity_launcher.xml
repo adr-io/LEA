@@ -42,14 +42,16 @@
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
             android:layout_height="72dp"
-            android:layout_gravity="bottom" />
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
 
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/dock_layout"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="84dp"
             android:layout_gravity="bottom"
-            android:orientation="horizontal" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical" />
     </FrameLayout>
 
     <!-- Page indicator (dots) -->
@@ -67,6 +69,6 @@
         android:id="@+id/folder_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#80000000"
+        android:background="#D90A1622"
         android:visibility="gone" />
 </FrameLayout>

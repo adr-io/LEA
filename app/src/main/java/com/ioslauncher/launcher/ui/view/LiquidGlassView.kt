@@ -7,6 +7,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.graphics.drawable.DrawableCompat
 import com.ioslauncher.launcher.R
+import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 
 class LiquidGlassView @JvmOverloads constructor(
     context: Context,
@@ -104,11 +105,11 @@ class LiquidGlassView @JvmOverloads constructor(
             0f, 0f,
             0f, height.toFloat(),
             intArrayOf(
-                Color.argb(55, 255, 255, 255),  // Top highlight
-                Color.argb(30, 255, 255, 255),  // Upper middle
-                Color.argb(15, 255, 255, 255),  // Middle
-                Color.argb(20, 255, 255, 255),  // Lower middle
-                Color.argb(35, 255, 255, 255)   // Bottom catch light
+                Color.argb(46, 255, 255, 255),
+                Color.argb(30, 255, 255, 255),
+                Color.argb(26, 255, 255, 255),
+                Color.argb(30, 255, 255, 255),
+                Color.argb(40, 255, 255, 255)
             ),
             floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f),
             Shader.TileMode.CLAMP
@@ -119,13 +120,15 @@ class LiquidGlassView @JvmOverloads constructor(
     }
 
     private fun drawInnerHighlight(canvas: Canvas) {
-        // Top inner highlight line
-        highlightPaint.color = Color.argb((255 * borderAlpha * 0.9).toInt(), 255, 255, 255)
-        val highlightRect = RectF(
-            rectF.left + 1, rectF.top + 1,
-            rectF.right - 1, rectF.top + cornerRadius
+        // Thin top edge reflection instead of a big bright band.
+        highlightPaint.style = Paint.Style.STROKE
+        highlightPaint.strokeWidth = 1.5f
+        highlightPaint.color = Color.argb((255 * borderAlpha * 0.5f).toInt(), 255, 255, 255)
+        canvas.drawLine(
+            rectF.left + cornerRadius, rectF.top + 1.5f,
+            rectF.right - cornerRadius, rectF.top + 1.5f,
+            highlightPaint
         )
-        canvas.drawRoundRect(highlightRect, cornerRadius - 1, cornerRadius - 1, highlightPaint)
     }
 
     private fun drawBorderHighlight(canvas: Canvas) {
@@ -207,9 +210,15 @@ class LiquidGlassView @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val height = MeasureSpec.getSize(heightMeasureSpec)
+        // Only take the full size when the parent gives us an exact one. For
+        // wrap_content cards the glass is just a background and must not inflate
+        // the card to the whole available height.
+        val width = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(widthMeasureSpec)
+        } else 0
+        val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else 0
         setMeasuredDimension(width, height)
     }
 }
@@ -225,10 +234,10 @@ class LiquidGlassCard @JvmOverloads constructor(
     init {
         setPreventCornerOverlap(true)
         setClipToOutline(true)
-        radius = 28f
+        radius = dpToPxF(22f)
         cardElevation = 0f
         setBackgroundColor(Color.TRANSPARENT)
-        
+
         addView(glassView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 

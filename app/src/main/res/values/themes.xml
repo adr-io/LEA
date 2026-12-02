@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Base theme for the launcher -->
-    <style name="Theme.IOSLauncher" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.IOSLauncher" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">@color/launcher_background</item>
         <item name="android:colorBackground">@color/launcher_background</item>
         <item name="colorPrimary">@color/accent_blue</item>
@@ -28,6 +28,7 @@
     <style name="Theme.IOSLauncher.Settings" parent="Theme.IOSLauncher">
         <item name="android:windowEnterAnimation">@anim/slide_up</item>
         <item name="android:windowExitAnimation">@anim/fade_out</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
     </style>
     
     <!-- Preference theme -->

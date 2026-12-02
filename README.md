@@ -1,151 +1,135 @@
-# iOS Launcher - Android Launcher with iOS Layout & Liquid Glass Style
+# iOS Launcher – Bliss-Style Startbildschirm mit Liquid Glass
 
-A feature-rich Android launcher inspired by **BlissLauncher** (e/OS) with iOS-style layout and modern liquid glass (frosted glass) UI effects.
+Ein schlanker Android-Launcher im Stil des **Bliss Launcher (e/OS)** – alle Apps direkt auf
+Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links – kombiniert mit
+modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 
-## Features
-
-- **Bliss Launcher Style**: Single home screen with widget page (left) + paginated app pages
-- **No App Drawer**: All apps directly on home screen pages (4x6 grid per page)
-- **Widget Page**: Search bar with web integration + suggestions + widget container
-- **Liquid Glass UI**: Custom frosted glass components with blur effects, borders, and animations
-- **Edit Mode**: Wiggle animation (iOS-style) + uninstall badges for user apps
-- **Notification Badges**: Green badges with count (99+ cap)
-- **Folder Support**: Drag & drop to create folders, tap to expand
-- **Widget Support**: AppWidgetHost integration for home screen widgets
-- **Settings**: Grid size, icon size, animation speed, hidden apps, backup/restore, layout lock
-- **Gestures**: Swipe left/right for pages, long-press for edit mode, search bar click for web search
-- **Haptic Feedback**: Light/medium/heavy vibrations for interactions
+> Inspiriert von [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) und
+> [iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android).
 
 ## Screenshots
 
-| App Page (Page 1) | Widget Page (Page 0) | Edit Mode |
-|:---:|:---:|:---:|
-| ![App Page](screenshots/app_page.png) | ![Widget Page](screenshots/widget_page.png) | ![Edit Mode](screenshots/edit_mode.png) |
-| **4×6 app grid** with dock (5 slots), page indicators at bottom, notification badges on apps | **Search bar** (web search), **suggestions** (frequent apps), **widget container** for AppWidgetHost | **Wiggle animation** on all icons, **red uninstall badges** on non-system apps |
+| App-Seite | Widget-Seite |
+|:---:|:---:|
+| ![App-Seite](screenshots/app_page.png) | ![Widget-Seite](screenshots/widget_page.png) |
+| **4×6-Raster** ohne Karten, Dock mit vier Favoriten, Seitenindikator, Ordner-Vorschau | **Suche + Vorschläge** als echtes Liquid Glass, Widget-Bereich |
 
-### App Page (Page 1)
-- 4×6 grid of app icons with liquid glass cards
-- Bottom dock with 5 fixed apps
-- Page indicator dots (widget page = leftmost)
-- Green notification badges with count (99+)
-- Swipe left → widget page, swipe right → next app page
+| Bearbeitungsmodus | Ordner |
+|:---:|:---:|
+| ![Bearbeitungsmodus](screenshots/edit_mode.png) | ![Ordner](screenshots/folder.png) |
+| **Wackeln**, Minus-Abzeichen zum Deinstallieren, „Fertig“ + Einstellungen | **Ordner-Overlay** mit Scrim, solider Karte und App-Raster |
 
-### Widget Page (Page 0)
-- **Search bar**: "Apps und Web durchsuchen" → opens Murena Qwant web search
-- **Suggestions**: Horizontal scrolling "Häufig genutzt" (most used apps)
-- **Widget container**: FrameLayout for AppWidgetHost (clock, weather, etc.)
+> Die Screenshots wurden auf einem Pixel 7a (GrapheneOS) mit dem separat installierten
+> **„iOS Icon Pack“** aufgenommen. Das Icon-Pack ist **nicht** Teil dieses Repos; ohne Icon-Pack
+> werden die normalen App-Symbole des Systems verwendet.
 
-### Edit Mode
-- Long-press any app → enter edit mode
-- All icons wiggle (rotation animation ±1°)
-- Red uninstall badges (✕) on user apps (not system apps)
-- Tap uninstall badge → uninstall app
-- Drag apps to reorder, move to dock, or create folders
-- Tap empty area or back → exit edit mode
+## Funktionen
 
-## Architecture
+- **Bliss-Layout**: Widget-Seite ganz links (Position 0), danach die App-Seiten; Start auf der ersten App-Seite.
+- **Keine App-Schublade**: Jede installierte App liegt direkt auf einer Startbildschirmseite (4×6).
+- **Dock**: Vier Favoriten, ohne Glas-Pille, direkt auf dem Hintergrund; bleibt auf allen Seiten sichtbar.
+- **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und `AppWidgetHost`-Container.
+- **Liquid Glass**: Suche und Vorschlags-Karte nutzen die [LiquidGlass-Bibliothek](https://github.com/QWEA0/Liquid-Glass-Android)
+  mit Backdrop-Blur, Lichtkante und dynamischem Hintergrund.
+- **Ordner**: Zwei Apps per Drag & Drop übereinanderziehen; Vorschau als 2×2-Kachel, Inhalt im Overlay,
+  Persistenz über Neustarts.
+- **Drag & Drop**: Umsortieren, in den Dock ziehen, in Ordner ablegen, aus Ordnern herausziehen.
+- **Bearbeitungsmodus**: Sanftes Wackeln, Minus-Abzeichen für deinstallierbare Apps, „Fertig“-Button.
+- **Benachrichtigungsabzeichen**: Zähler über einen Notification-Listener (muss vom Nutzer freigegeben werden).
+- **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
+- **Einstellungen**: Raster (3–6 Spalten), Icon-Größe, Animationsgeschwindigkeit, Layout-Sperre,
+  versteckte Apps, Backup/Wiederherstellung, Hintergrundbild, „Als Standard-Launcher festlegen“.
+- **Haptisches Feedback** und iOS-artige Übergänge.
+
+## Architektur
 
 ```
 com.ioslauncher.launcher/
-├── data/                 # Data models & repositories
-│   ├── AppInfo.kt        # App/Folder/HomeScreen data classes
-│   ├── AppRepository.kt  # App loading & search
-│   └── LayoutRepository  # Layout persistence
-├── receiver/             # System broadcast receivers
-│   └── SystemEventReceiver.kt
+├── data/                 # AppInfo, FolderInfo, AppRepository, LayoutRepository
+├── receiver/             # SystemEventReceiver (Boot, Paket-Änderungen)
+├── service/              # Notification-Listener + Badge-Store
 ├── ui/
-│   ├── main/             # LauncherActivity (home screen with ViewPager2)
-│   ├── drawer/           # AppDrawerActivity (legacy, kept for reference)
-│   ├── settings/         # SettingsActivity
-│   ├── view/             # Custom LiquidGlass views + WidgetContainer
-│   └── widget/           # Widget host & picker
-├── util/                 # Extensions, interpolators, haptics
-└── widget/               # Widget container & picker
+│   ├── main/             # LauncherActivity: Paging, Icons, Dock, Ordner, Drag & Drop
+│   ├── settings/         # Einstellungen, versteckte Apps, Backup/Restore
+│   ├── view/             # Eigene LiquidGlass-Views (Fallback/Komponenten)
+│   └── widget/           # Widget-Host und Widget-Auswahl
+├── util/                 # Extensions, Haptik, Interpolatoren
+└── widget/               # AppWidgetHost-Anbindung
 ```
 
-## Key Components
+### Wichtige Komponenten
 
-### LiquidGlassView / LiquidGlassCard
-Custom views implementing the liquid glass effect:
-- Semi-transparent frosted glass background
-- Subtle gradient overlay
-- White border highlights (top/edges)
-- Press/touch animations
-- Configurable corner radius, alpha, tint
+- **`LauncherActivity`** – zentrale Oberfläche: `ViewPager2` mit Widget-Seite + App-Seiten,
+  `GridLayoutManager`, Dock, Ordner-Overlay, Bearbeitungsmodus, Persistenz.
+- **`LiquidGlassView` (extern)** – Suchleiste und Vorschlags-Karte; rendert den Hintergrund
+  live weich und refraktiv.
+- **`LiquidGlassCard` / `LiquidGlassView` (eigen)** – leichte Glas-Komponenten für übrige Ansichten.
+- **`WidgetHost`** – bindet System-Widgets in den Widget-Container ein.
+- **`LayoutRepository`** – speichert App-Reihenfolge, Dock und Ordner in `SharedPreferences`.
 
-### LauncherActivity (Bliss Style)
-Main home screen with **ViewPager2**:
-- **Page 0**: Widget page (search + suggestions + widget container)
-- **Pages 1..N**: App pages (4×6 grid, 24 apps per page)
-- **Dock**: Fixed at bottom, 5 slots, persists across pages
-- **Page indicator**: Dots at bottom center
-- **Edit mode**: Wiggle animation + uninstall badges
-- **Drag & drop**: Reorder, dock, folders
-- **Search bar**: Web search intent (Murena Qwant)
+## Bauen
 
-### WidgetContainer
-Hosts AppWidgetHost views in the widget page.
+Voraussetzungen:
 
-## Building
+- Android SDK (compileSdk 34, minSdk 26)
+- JDK 17
+- Gradle 8.5 über den mitgelieferten Wrapper (nicht das System-Gradle verwenden)
 
-### Requirements
-- Android SDK (API 26+)
-- Gradle 8.5+
-- JDK 17+
-
-### Command Line
 ```bash
-cd /home/jonas/IOSLauncher
-./gradlew assembleDebug
+cd IOSLauncher
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew assembleDebug
 ```
 
-### Install on Device
+Das APK liegt danach unter `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Installieren
+
 ```bash
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Configuration
+Zum Testen den Launcher explizit starten:
 
-### Themes
-- `Theme.IOSLauncher` - Base theme with solid status/nav bars
-- `Theme.IOSLauncher.Settings` - Settings transitions
+```bash
+adb shell am start -n com.ioslauncher.launcher/.ui.main.LauncherActivity
+```
 
-### Dimensions (res/values/dimens.xml)
-- Grid spacing, icon sizes, corner radii
-- Animation durations
-- Dock dimensions
+## Bedienung
 
-### Colors (res/values/colors.xml)
-- Glass alpha levels (10%-90%)
-- Border alphas
-- Accent colors (iOS blue, green, red, orange)
+| Aktion | Ergebnis |
+|---|---|
+| Nach links/rechts wischen | Zwischen Widget-Seite und App-Seiten wechseln |
+| App antippen | App starten |
+| App lange drücken | Bearbeitungsmodus (Wackeln, Minus-Abzeichen) |
+| App auf App ziehen | Ordner erstellen |
+| App in den Dock ziehen | App als Dock-Favorit setzen |
+| Leere Stelle antippen / Home | Bearbeitungsmodus verlassen |
+| Suchleiste antippen | App- und Websuche öffnen |
+| Ordner antippen | Ordner-Overlay öffnen |
 
-## Permissions Required
-- `QUERY_ALL_PACKAGES` - App list access
-- `BIND_APPWIDGET` - Widget support
-- `SET_WALLPAPER` - Wallpaper picker
-- `SYSTEM_ALERT_WINDOW` - Overlay permissions
-- `RECEIVE_BOOT_COMPLETED` - Auto-start
-- `BIND_NOTIFICATION_LISTENER_SERVICE` - Notification badges (needs user grant)
+## Berechtigungen
 
-## Customization
+- `QUERY_ALL_PACKAGES` – alle installierten Apps anzeigen
+- `BIND_APPWIDGET` – Widgets einbinden
+- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` – Hintergrundbild ändern
+- `RECEIVE_BOOT_COMPLETED` – Neustart-Handling
+- `BIND_NOTIFICATION_LISTENER_SERVICE` – Benachrichtigungsabzeichen (Freigabe in den Systemeinstellungen nötig)
 
-### Grid Size
-Change in Settings or modify `grid_size` in preferences.xml (3-6 columns)
+## Hinweise
 
-### Glass Effect Intensity
-Adjust `glassAlpha` and `borderAlpha` in LiquidGlassView.kt
+- Auf gehärteten ROMs (z. B. GrapheneOS) kann das Lesen des System-Hintergrundbilds ohne
+  Speicherberechtigung blockiert sein. Der Launcher nutzt dann das mitgelieferte,
+  farbige Standard-Hintergrundbild.
+- Die Suche öffnet die Web-Suche; die App-Suche filtert parallel die installierten Apps.
+- Das mitgelieferte Icon-Pack ist nicht enthalten. Für den iOS-Look kann ein beliebiges
+  Icon-Pack (z. B. „iOS Icon Pack“) systemweit gesetzt werden.
 
-### Animation Speeds
-Modify `animation_speed` preference (slow/normal/fast/off)
+## Credits
 
-## Bliss Launcher Reference
-Based on [BlissLauncher](https://doc.e.foundation/de/os/apps/bliss-launcher/) design principles:
-- Single home screen paradigm (no app drawer)
-- Widget page on the left
-- Paginated app grids
-- Clean, minimal UI
-- Gesture-driven navigation
+- Inspiriert vom [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) von /e/OS.
+- Liquid-Glass-Rendering: [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) (MIT).
+- Compose-Variante als Referenz: [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
 
-## License
-MIT License - Feel free to modify and distribute.
+## Lizenz
+
+MIT License – frei verwendbar, veränderbar und weitergebbar.

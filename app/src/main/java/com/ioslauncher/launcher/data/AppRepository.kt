@@ -3,11 +3,12 @@ package com.ioslauncher.launcher.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
-import android.os.AsyncTask
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import com.ioslauncher.launcher.LauncherApplication
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.Executors
 
 class AppRepository(private val context: Context) {
 
@@ -17,27 +18,25 @@ class AppRepository(private val context: Context) {
     private val _allApps = MutableLiveData<List<AppInfo>>()
     val allApps: LiveData<List<AppInfo>> = _allApps
 
+    private val executor = Executors.newSingleThreadExecutor()
+
     fun loadApps() {
-        AsyncTask.execute {
+        executor.execute {
             val pm = context.packageManager
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            @Suppress("DEPRECATION")
             val resolveInfos = pm.queryIntentActivities(intent, 0)
-            
-            val appList = mutableListOf<AppInfo>()
-            for (resolveInfo in resolveInfos) {
-                val appInfo = AppInfo.fromResolveInfo(resolveInfo, pm)
-                if (!appInfo.isHidden) {
-                    appList.add(appInfo)
-                }
-            }
-            
-            appList.sortBy { it.label.lowercase() }
-            
-            android.util.Log.d("AppRepository", "Total resolveInfos: ${resolveInfos.size}, filtered appList: ${appList.size}")
+            val hidden = HiddenAppsRepository(context).getHiddenApps()
+
+            val appList = resolveInfos
+                .asSequence()
+                .map { AppInfo.fromResolveInfo(it, pm) }
+                .filter { it.packageName !in hidden }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase(Locale.getDefault()) }
+                .toList()
+
             _allApps.postValue(appList)
-            
-            // Include all apps (including system apps) like iOS
-            android.util.Log.d("AppRepository", "All apps: ${appList.size}")
             _apps.postValue(appList)
         }
     }
@@ -45,7 +44,8 @@ class AppRepository(private val context: Context) {
     fun searchApps(query: String): List<AppInfo> {
         val allAppsValue = _allApps.value ?: emptyList()
         if (query.isBlank()) return allAppsValue
-        return allAppsValue.filter { it.label.lowercase().contains(query.lowercase()) }
+        val needle = query.lowercase(Locale.getDefault())
+        return allAppsValue.filter { it.label.lowercase(Locale.getDefault()).contains(needle) }
     }
 
     fun getAppInfo(packageName: String): AppInfo? {
@@ -57,27 +57,102 @@ class AppRepository(private val context: Context) {
     }
 }
 
+/** Layout as it is stored on disk: only package names, never serialized drawables. */
+data class SavedFolder(val id: String, val name: String, val apps: List<String>)
+
+data class SavedLayout(
+    val appOrder: List<String> = emptyList(),
+    val dock: List<String> = emptyList(),
+    val folders: List<SavedFolder> = emptyList()
+)
+
 class LayoutRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("launcher_layout", Context.MODE_PRIVATE)
 
-    fun saveLayout(layout: HomeScreenLayout) {
-        // Save to SharedPreferences or Room database
-        prefs.edit().putString("layout_json", layoutToJson(layout)).apply()
+    fun saveLayout(layout: SavedLayout) {
+        prefs.edit().putString(KEY_LAYOUT, layoutToJson(layout)).apply()
     }
 
-    fun loadLayout(): HomeScreenLayout? {
-        val json = prefs.getString("layout_json", null)
-        return if (json != null) jsonToLayout(json) else null
+    fun loadLayout(): SavedLayout? {
+        val json = prefs.getString(KEY_LAYOUT, null) ?: return null
+        if (json.isBlank()) return null
+        return try {
+            jsonToLayout(json)
+        } catch (e: Exception) {
+            null
+        }
     }
 
-    private fun layoutToJson(layout: HomeScreenLayout): String {
-        // Simplified - in production use Gson/Moshi
-        return ""
+    fun clearLayout() {
+        prefs.edit().remove(KEY_LAYOUT).apply()
     }
 
-    private fun jsonToLayout(json: String): HomeScreenLayout? {
-        return null
+    fun exportJson(): String? {
+        val layout = loadLayout() ?: return null
+        return layoutToJson(layout)
+    }
+
+    fun importJson(json: String): Boolean {
+        return try {
+            val layout = jsonToLayout(json)
+            saveLayout(layout)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun layoutToJson(layout: SavedLayout): String {
+        val root = JSONObject()
+        root.put("version", 1)
+        root.put("apps", JSONArray(layout.appOrder))
+        root.put("dock", JSONArray(layout.dock))
+        val foldersJson = JSONArray()
+        layout.folders.forEach { folder ->
+            foldersJson.put(
+                JSONObject().apply {
+                    put("id", folder.id)
+                    put("name", folder.name)
+                    put("apps", JSONArray(folder.apps))
+                }
+            )
+        }
+        root.put("folders", foldersJson)
+        return root.toString()
+    }
+
+    private fun jsonToLayout(json: String): SavedLayout {
+        val root = JSONObject(json)
+        fun readList(name: String): List<String> {
+            val array = root.optJSONArray(name) ?: return emptyList()
+            return (0 until array.length()).mapNotNull { i -> array.optString(i, null) }
+        }
+
+        val folders = mutableListOf<SavedFolder>()
+        val foldersArray = root.optJSONArray("folders") ?: JSONArray()
+        for (i in 0 until foldersArray.length()) {
+            val folder = foldersArray.optJSONObject(i) ?: continue
+            val appsArray = folder.optJSONArray("apps") ?: JSONArray()
+            val apps = (0 until appsArray.length()).mapNotNull { index -> appsArray.optString(index, null) }
+            folders.add(
+                SavedFolder(
+                    id = folder.optString("id"),
+                    name = folder.optString("name", "Ordner"),
+                    apps = apps
+                )
+            )
+        }
+
+        return SavedLayout(
+            appOrder = readList("apps"),
+            dock = readList("dock"),
+            folders = folders
+        )
+    }
+
+    private companion object {
+        const val KEY_LAYOUT = "layout_json"
     }
 }
 

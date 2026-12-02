@@ -4,32 +4,58 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:startColor="#1a1a2e"
-                android:centerColor="#16213e"
-                android:endColor="#0f0f23"
+                android:startColor="#08101F"
+                android:centerColor="#0C2237"
+                android:endColor="#050A15"
                 android:type="linear" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient
-                android:angle="45"
-                android:startColor="#00000000"
-                android:centerColor="#1A007AFF"
-                android:endColor="#00000000"
                 android:type="radial"
-                android:gradientRadius="150%" />
+                android:centerX="0.18"
+                android:centerY="0.12"
+                android:gradientRadius="62%p"
+                android:startColor="#8C3B82F6"
+                android:centerColor="#332563EB"
+                android:endColor="#00000000" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient
-                android:angle="225"
-                android:startColor="#00000000"
-                android:centerColor="#1A34C759"
-                android:endColor="#00000000"
                 android:type="radial"
-                android:gradientRadius="150%" />
+                android:centerX="0.88"
+                android:centerY="0.18"
+                android:gradientRadius="55%p"
+                android:startColor="#7C7C3AED"
+                android:centerColor="#337C3AED"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.92"
+                android:centerY="0.86"
+                android:gradientRadius="58%p"
+                android:startColor="#6606B6D4"
+                android:centerColor="#2606B6D4"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.08"
+                android:centerY="0.82"
+                android:gradientRadius="52%p"
+                android:startColor="#59EC4899"
+                android:centerColor="#26EC4899"
+                android:endColor="#00000000" />
         </shape>
     </item>
 </layer-list>

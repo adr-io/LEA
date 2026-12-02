@@ -67,7 +67,7 @@ data class AppInfo(
 
 data class FolderInfo(
     val id: String,
-    val name: String,
+    var name: String,
     val apps: MutableList<AppInfo> = mutableListOf(),
     val position: Int = -1
 ) : Parcelable {

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="grid_size_entries">
-        <item>3 Columns</item>
-        <item>4 Columns</item>
-        <item>5 Columns</item>
-        <item>6 Columns</item>
+        <item>3 Spalten</item>
+        <item>4 Spalten</item>
+        <item>5 Spalten</item>
+        <item>6 Spalten</item>
     </string-array>
     <string-array name="grid_size_values">
         <item>3</item>
@@ -14,10 +14,10 @@
     </string-array>
     
     <string-array name="icon_size_entries">
-        <item>Small</item>
+        <item>Klein</item>
         <item>Normal</item>
-        <item>Large</item>
-        <item>Extra Large</item>
+        <item>Groß</item>
+        <item>Sehr groß</item>
     </string-array>
     <string-array name="icon_size_values">
         <item>small</item>
@@ -27,10 +27,10 @@
     </string-array>
     
     <string-array name="animation_speed_entries">
-        <item>Slow</item>
+        <item>Langsam</item>
         <item>Normal</item>
-        <item>Fast</item>
-        <item>Off</item>
+        <item>Schnell</item>
+        <item>Aus</item>
     </string-array>
     <string-array name="animation_speed_values">
         <item>slow</item>
