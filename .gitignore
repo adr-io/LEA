@@ -80,3 +80,8 @@ coverage/
 # OS generated files
 ehthumbs.db
 Desktop.ini
+# Release signing (do not publish)
+keystore.properties
+keystore/
+*.jks
+*.keystore

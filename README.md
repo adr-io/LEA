@@ -96,11 +96,23 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew assembleDebug
 
 Das APK liegt danach unter `app/build/outputs/apk/debug/app-debug.apk`.
 
-### Installieren
+Release-Builds (signiert) entstehen mit `./gradlew assembleRelease`; die
+Signaturdaten liegen lokal in `keystore.properties` (nicht im Repository).
+Zum Signieren `keystore.properties` und `keystore/ioslauncher-release.jks`
+anlegen (Format siehe unten). Das fertige Release-APK liegt unter
+`app/build/outputs/apk/release/app-release.apk`.
+
+### Installieren (offizielle Version)
+
+Die erste offizielle Version gibt es unter
+[Releases → v1.0.0](https://github.com/vgw96s56qq-bit/IOSLauncher/releases/tag/v1.0.0):
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r iOSLauncher-1.0.0-release.apk
 ```
+
+Hinweis: Die älteren Debug-Betas (v1.0-beta) sind mit einem anderen
+Schlüssel signiert und müssen vor dem Update deinstalliert werden.
 
 Zum Testen den Launcher explizit starten:
 
