@@ -710,12 +710,15 @@ class LauncherActivity : AppCompatActivity() {
         val root = FrameLayout(this).apply {
             isClickable = true
             isFocusable = true
+            clipChildren = false
+            clipToPadding = false
             setPadding(dpToPx(2f), dpToPx(4f), dpToPx(2f), dpToPx(2f))
         }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            clipChildren = false
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -725,6 +728,7 @@ class LauncherActivity : AppCompatActivity() {
         val iconSize = (64f * iconScale).toInt().coerceAtLeast(40)
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
+            clipChildren = false
             layoutParams = LinearLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat()))
         }
 
@@ -739,10 +743,10 @@ class LauncherActivity : AppCompatActivity() {
 
         val notification = TextView(this).apply {
             id = R.id.notification_badge
-            layoutParams = FrameLayout.LayoutParams(dpToPx(19f), dpToPx(19f)).apply {
-                gravity = Gravity.TOP or Gravity.START
-                topMargin = dpToPx(-4f)
-                leftMargin = dpToPx(-4f)
+            layoutParams = FrameLayout.LayoutParams(dpToPx(20f), dpToPx(20f)).apply {
+                gravity = Gravity.TOP or Gravity.END
+                topMargin = dpToPx(-3f)
+                rightMargin = dpToPx(-3f)
             }
             gravity = Gravity.CENTER
             textSize = 10f
@@ -798,12 +802,14 @@ class LauncherActivity : AppCompatActivity() {
         val root = FrameLayout(this).apply {
             isClickable = true
             isFocusable = true
+            clipChildren = false
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         }
 
         val iconSize = (62f * iconScale).toInt().coerceAtLeast(44)
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
+            clipChildren = false
             layoutParams = FrameLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat())).apply {
                 gravity = Gravity.CENTER
             }
@@ -820,10 +826,10 @@ class LauncherActivity : AppCompatActivity() {
 
         val notification = TextView(this).apply {
             id = R.id.notification_badge
-            layoutParams = FrameLayout.LayoutParams(dpToPx(17f), dpToPx(17f)).apply {
+            layoutParams = FrameLayout.LayoutParams(dpToPx(18f), dpToPx(18f)).apply {
                 gravity = Gravity.TOP or Gravity.END
-                topMargin = dpToPx(-4f)
-                rightMargin = dpToPx(-4f)
+                topMargin = dpToPx(-3f)
+                rightMargin = dpToPx(-3f)
             }
             gravity = Gravity.CENTER
             textSize = 9f
@@ -1881,6 +1887,8 @@ class LauncherActivity : AppCompatActivity() {
             suggestionsRecycler?.layoutManager =
                 LinearLayoutManager(this@LauncherActivity, RecyclerView.HORIZONTAL, false)
             suggestionsRecycler?.adapter = suggestionsAdapter
+            suggestionsRecycler?.clipChildren = false
+            suggestionsRecycler?.clipToPadding = false
 
             val suggestions = recentApps()
             suggestionsCard?.visibility = if (suggestions.isEmpty()) View.GONE else View.VISIBLE
