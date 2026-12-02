@@ -31,6 +31,13 @@
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
     </style>
     
+    <style name="Theme.IOSLauncher.Dialog" parent="Theme.IOSLauncher">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
     <!-- Preference theme -->
     <style name="PreferenceTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:background">@android:color/transparent</item>

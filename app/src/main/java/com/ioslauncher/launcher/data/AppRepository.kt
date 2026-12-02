@@ -35,7 +35,9 @@ class AppRepository(private val context: Context) {
                 .map { resolveInfo ->
                     val app = AppInfo.fromResolveInfo(resolveInfo, pm)
                     val packedIcon = iconPack?.iconFor(app.intent?.component)
-                    val icon = (packedIcon ?: app.icon)?.let { SquircleIconDrawable(it) }
+                    val glass = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                        .getString("icon_style", "classic") == "glass"
+                    val icon = (packedIcon ?: app.icon)?.let { SquircleIconDrawable(it, glass) }
                     app.copy(icon = icon)
                 }
                 .filter { it.packageName !in hidden }

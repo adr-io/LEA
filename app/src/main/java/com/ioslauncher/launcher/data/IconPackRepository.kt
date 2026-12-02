@@ -49,8 +49,10 @@ class IconPackRepository(private val context: Context) {
 
     fun loader(): IconPackLoader? {
         val packageName = selectedPackage() ?: return null
+        val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+        val preferLiquidGlass = prefs.getString(KEY_ICON_STYLE, "classic") == "glass"
         return try {
-            IconPackLoader(context, packageName)
+            IconPackLoader(context, packageName, preferLiquidGlass)
         } catch (e: Exception) {
             Log.w(TAG, "Could not load icon pack $packageName", e)
             null
@@ -61,10 +63,15 @@ class IconPackRepository(private val context: Context) {
         const val TAG = "IconPackRepository"
         const val ACTION_THEMES = "org.adw.launcher.THEMES"
         const val KEY_ICON_PACK = "icon_pack"
+        const val KEY_ICON_STYLE = "icon_style"
     }
 }
 
-class IconPackLoader(context: Context, private val packPackage: String) {
+class IconPackLoader(
+    context: Context,
+    private val packPackage: String,
+    private val preferLiquidGlass: Boolean = false
+) {
 
     private val appContext = context.applicationContext
     private val resources: Resources =
@@ -91,8 +98,9 @@ class IconPackLoader(context: Context, private val packPackage: String) {
     private fun loadDrawable(name: String): Drawable? {
         return try {
             // iOS 26 icon packs ship Liquid Glass variants next to the flat
-            // iOS 18 icons. Prefer those when available (Apple Icon Composer look).
-            val liquidGlass = liquidGlassVariant(name)
+            // iOS 18 icons. They are optional: their translucent artwork can look
+            // washed out, so the vivid classic icons stay the default.
+            val liquidGlass = if (preferLiquidGlass) liquidGlassVariant(name) else null
             val id = (liquidGlass?.let { resources.getIdentifier(it, "drawable", packPackage) } ?: 0)
                 .takeIf { it != 0 }
                 ?: resources.getIdentifier(name, "drawable", packPackage)

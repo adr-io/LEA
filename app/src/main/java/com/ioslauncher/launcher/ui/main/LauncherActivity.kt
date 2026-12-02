@@ -68,6 +68,7 @@ import com.ioslauncher.launcher.data.SavedFolder
 import com.ioslauncher.launcher.data.SavedLayout
 import com.ioslauncher.launcher.service.NotificationBadgeStore
 import com.ioslauncher.launcher.ui.settings.SettingsActivity
+import com.ioslauncher.launcher.ui.widget.WidgetPickerDialog
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.HapticFeedback
@@ -110,6 +111,7 @@ class LauncherActivity : AppCompatActivity() {
     private var showNotificationBadges = true
     private var showNotificationCount = true
     private var appliedIconPack: String? = null
+    private var appliedIconStyle: String? = null
 
     private var isEditMode = false
     private var savedLayoutApplied = false
@@ -125,7 +127,7 @@ class LauncherActivity : AppCompatActivity() {
     private var highlightedView: View? = null
 
     // Widgets
-    private val widgetViews = mutableMapOf<Int, View>()
+    private val widgetViews = mutableMapOf<Int, android.appwidget.AppWidgetHostView>()
     private var pendingWidgetId: Int = -1
 
     private var dockContainer: View? = null
@@ -212,6 +214,7 @@ class LauncherActivity : AppCompatActivity() {
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
         appliedIconPack = prefs.getString("icon_pack", "auto") ?: "auto"
+        appliedIconStyle = prefs.getString("icon_style", "classic") ?: "classic"
     }
 
     private fun loadSystemWallpaper() {
@@ -301,7 +304,9 @@ class LauncherActivity : AppCompatActivity() {
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.apply {
             enableDynamicBackground = true
             enablePressEffect = false
-            enableShadow = true
+            // The library shadow paints a large rectangle around the pill on
+            // some devices; the dock looks cleaner without it.
+            enableShadow = false
         }
 
         dockLayout?.setOnLongClickListener {
@@ -397,8 +402,9 @@ class LauncherActivity : AppCompatActivity() {
         val previousDots = showNotificationBadges
         val previousCount = showNotificationCount
         val previousIconPack = appliedIconPack
+        val previousIconStyle = appliedIconStyle
         loadPreferences()
-        if (previousIconPack != appliedIconPack) {
+        if (previousIconPack != appliedIconPack || previousIconStyle != appliedIconStyle) {
             lastAppsHash = 0
             folderItemCache.clear()
         }
@@ -443,7 +449,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun observeApps() {
         appRepository.apps.observe(this, Observer { apps ->
-            val hash = (apps.joinToString("|") { it.packageName } + "|" + appliedIconPack).hashCode()
+            val hash = (apps.joinToString("|") { it.packageName } + "|" + appliedIconPack + "|" + appliedIconStyle).hashCode()
             if (hash == lastAppsHash && savedLayoutApplied) return@Observer
             lastAppsHash = hash
 
@@ -1639,23 +1645,7 @@ class LauncherActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.widgets_not_supported, Toast.LENGTH_SHORT).show()
             return
         }
-        val labels = providers.map { provider ->
-            val widgetLabel = provider.loadLabel(packageManager).toString()
-            val appLabel = try {
-                packageManager.getApplicationLabel(
-                    packageManager.getApplicationInfo(provider.provider.packageName, 0)
-                ).toString()
-            } catch (_: Exception) {
-                provider.provider.packageName
-            }
-            if (widgetLabel.equals(appLabel, ignoreCase = true)) widgetLabel
-            else "$widgetLabel · $appLabel"
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.add_widget)
-            .setItems(labels) { _, which -> bindWidget(providers[which]) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        WidgetPickerDialog(this, providers) { provider -> bindWidget(provider) }.show()
     }
 
     private fun bindWidget(provider: android.appwidget.AppWidgetProviderInfo) {
@@ -1758,12 +1748,35 @@ class LauncherActivity : AppCompatActivity() {
                 confirmRemoveWidget(widgetId)
                 true
             }
-            container.addView(
+
+            // Widgets need real cell dimensions, otherwise RemoteViews fall
+            // back to a tiny compact layout (which looks like missing UI).
+            val info = widgetHost.providerInfo(widgetId)
+            val density = resources.displayMetrics.density
+            val widthDp = ((resources.displayMetrics.widthPixels - dpToPx(32f)) / density)
+                .toInt().coerceAtLeast(120)
+            val heightDp = (info?.minHeight ?: 0).coerceIn(48, 360)
+
+            val card = FrameLayout(this).apply {
+                setBackgroundResource(R.drawable.widget_card_bg)
+                clipToOutline = true
+                val inset = dpToPx(6f)
+                setPadding(inset, inset, inset, inset)
+            }
+            widgetView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
+            card.addView(
                 widgetView,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dpToPx(8f) }
+                )
+            )
+            container.addView(
+                card,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dpToPx(10f) }
             )
         }
     }

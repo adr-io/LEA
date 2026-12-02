@@ -36,6 +36,15 @@
             android:dialogTitle="@string/icon_pack" />
 
         <ListPreference
+            android:key="icon_style"
+            android:title="@string/icon_style"
+            android:summary="@string/icon_style_summary"
+            android:entries="@array/icon_style_entries"
+            android:entryValues="@array/icon_style_values"
+            android:defaultValue="classic"
+            android:dialogTitle="@string/icon_style" />
+
+        <ListPreference
             android:key="grid_size"
             android:title="@string/grid_size"
             android:summary="Anzahl der Spalten auf dem Startbildschirm"

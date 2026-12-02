@@ -39,7 +39,9 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 - **Einheitliche iOS-Icons**: Jedes App-Symbol wird in eine Superellipse („Squircle“) maskiert und erhält
   eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
 - **Icon-Packs**: Installierte Icon-Packs lassen sich direkt in den Einstellungen wählen. Enthält ein
-  Pack iOS-26-Varianten (`ios26_lg_*`), werden diese automatisch bevorzugt.
+  Pack iOS-26-Varianten (`ios26_lg_*`), werden diese im Stil **Liquid Glass** automatisch bevorzugt.
+- **Icon-Stil**: „Klassisch (farbig)“ zeigt die kräftigen Symbole, „Liquid Glass (iOS 26)“ die
+  transluzenten Varianten samt Glanz- und Innenschatten-Obermaterial.
 - **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
 - **Einstellungen**: Raster (3–6 Spalten), Icon-Pack, Icon-Größe, Animationsgeschwindigkeit, Layout-Sperre,
   versteckte Apps, Backup/Wiederherstellung, Hintergrundbild, „Als Standard-Launcher festlegen“.

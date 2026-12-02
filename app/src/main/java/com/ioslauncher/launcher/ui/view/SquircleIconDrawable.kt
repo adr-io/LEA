@@ -25,11 +25,14 @@ import kotlin.math.sin
  * adaptive icons are masked to the system shape (a circle on many devices).
  * Both are re-shaped here so the launcher shows one consistent iOS look.
  */
-class SquircleIconDrawable(private val source: Drawable) : Drawable() {
+class SquircleIconDrawable(
+    private val source: Drawable,
+    private val glass: Boolean = false
+) : Drawable() {
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
 
     private var cachedBitmap: Bitmap? = null
@@ -77,25 +80,39 @@ class SquircleIconDrawable(private val source: Drawable) : Drawable() {
     }
 
     /**
-     * Adds the specular highlight and inner rim that Icon Composer bakes into
-     * Liquid Glass icons. Kept subtle so flat icon packs still look natural.
+     * Classic style: only a thin rim so saturated artwork stays vivid.
+     * Glass style adds the Icon-Composer-style material — a soft specular
+     * sweep at the top and an inner shadow at the bottom, both clipped to
+     * the squircle. The edge-following rim comes from the same idea the
+     * LiquidGlassForLinux renderer uses (light follows the icon's edge
+     * normal instead of painting a full-surface gloss).
      */
     private fun drawMaterial(canvas: Canvas, width: Int, height: Int) {
         val w = width.toFloat()
         val h = height.toFloat()
 
-        glossPaint.shader = LinearGradient(
-            0f, 0f, 0f, h * 0.55f,
-            intArrayOf(0x2EFFFFFF, 0x0AFFFFFF, 0x00FFFFFF),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(0f, 0f, w, h * 0.55f, glossPaint)
+        if (glass) {
+            shadePaint.shader = LinearGradient(
+                0f, 0f, 0f, h * 0.45f,
+                intArrayOf(0x21FFFFFF, 0x08FFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, 0f, w, h * 0.45f, shadePaint)
 
-        rimPaint.strokeWidth = (w * 0.012f).coerceAtLeast(1.5f)
+            shadePaint.shader = LinearGradient(
+                0f, h * 0.55f, 0f, h,
+                intArrayOf(0x00000000, 0x26000000),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, h * 0.55f, w, h, shadePaint)
+        }
+
+        rimPaint.strokeWidth = (w * 0.011f).coerceAtLeast(1.4f)
         rimPaint.shader = LinearGradient(
             0f, 0f, 0f, h,
-            intArrayOf(0x66FFFFFF, 0x14FFFFFF, 0x0DFFFFFF, 0x33000000),
+            intArrayOf(0x4DFFFFFF, 0x10FFFFFF, 0x0AFFFFFF, 0x2E000000),
             floatArrayOf(0f, 0.35f, 0.7f, 1f),
             Shader.TileMode.CLAMP
         )
