@@ -197,6 +197,12 @@ class LauncherActivity : AppCompatActivity() {
         pageIndicator = findViewById(R.id.page_indicator)
         folderOverlay = findViewById(R.id.folder_overlay)
 
+        findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.apply {
+            enableDynamicBackground = true
+            enablePressEffect = false
+            enableShadow = true
+        }
+
         dockLayout?.setOnLongClickListener {
             showHomeMenu()
             true

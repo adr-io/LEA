@@ -12,7 +12,7 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 | App-Seite | Widget-Seite |
 |:---:|:---:|
 | ![App-Seite](screenshots/app_page.png) | ![Widget-Seite](screenshots/widget_page.png) |
-| **4×6-Raster** ohne Karten, Dock mit vier Favoriten, Seitenindikator, Ordner-Vorschau | **Suche + Vorschläge** als echtes Liquid Glass, Widget-Bereich |
+| **4×6-Raster** ohne Karten, schwebendes iOS-Glass-Dock mit vier Favoriten, Seitenindikator, Ordner-Vorschau | **Suche + Vorschläge** als echtes Liquid Glass, Widget-Bereich |
 
 | Bearbeitungsmodus | Ordner |
 |:---:|:---:|
@@ -27,7 +27,7 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 
 - **Bliss-Layout**: Widget-Seite ganz links (Position 0), danach die App-Seiten; Start auf der ersten App-Seite.
 - **Keine App-Schublade**: Jede installierte App liegt direkt auf einer Startbildschirmseite (4×6).
-- **Dock**: Vier Favoriten, ohne Glas-Pille, direkt auf dem Hintergrund; bleibt auf allen Seiten sichtbar.
+- **iOS-Dock**: Vier Favoriten auf einer schwebenden Liquid-Glass-Pille; bleibt auf allen Seiten sichtbar.
 - **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und `AppWidgetHost`-Container.
 - **Liquid Glass**: Suche und Vorschlags-Karte nutzen die [LiquidGlass-Bibliothek](https://github.com/QWEA0/Liquid-Glass-Android)
   mit Backdrop-Blur, Lichtkante und dynamischem Hintergrund.
