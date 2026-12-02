@@ -59,6 +59,10 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+            // The launcher reads every setting from "launcher_prefs"; storing
+            // them in the default file would silently disconnect the switches.
+            preferenceManager.sharedPreferencesName = "launcher_prefs"
+            preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
             findPreference<Preference>("wallpaper")?.apply {

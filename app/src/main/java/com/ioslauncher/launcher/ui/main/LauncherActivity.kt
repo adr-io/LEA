@@ -30,6 +30,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -1910,13 +1911,31 @@ class LauncherActivity : AppCompatActivity() {
             appsGrid.clipChildren = false
             appsGrid.clipToPadding = false
             appsGrid.itemAnimator = null
-            appsGrid.setOnClickListener { if (isEditMode) exitEditMode() }
-            appsGrid.setOnLongClickListener {
-                if (!isEditMode && !isLayoutLocked) {
-                    enterEditMode()
-                    true
-                } else false
-            }
+
+            // RecyclerView swallows click listeners set directly on it; detect
+            // taps and long-presses on empty grid cells through an item touch
+            // listener instead. Taps on icons are left untouched.
+            val gesture = GestureDetector(
+                this@LauncherActivity,
+                object : GestureDetector.SimpleOnGestureListener() {
+                    override fun onSingleTapUp(e: MotionEvent): Boolean {
+                        if (isEditMode) exitEditMode()
+                        return true
+                    }
+
+                    override fun onLongPress(e: MotionEvent) {
+                        if (!isEditMode && !isLayoutLocked) enterEditMode()
+                    }
+                }
+            )
+            appsGrid.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+                override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                    if (rv.findChildViewUnder(e.x, e.y) == null) {
+                        gesture.onTouchEvent(e)
+                    }
+                    return false
+                }
+            })
         }
 
         fun bind(pageIndex: Int) {
