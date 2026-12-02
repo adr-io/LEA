@@ -1313,7 +1313,7 @@ class LauncherActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.rename_group)
             .setView(input)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setPositiveButton(R.string.ok) { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isNotEmpty()) {
                     folder.name = name
@@ -1323,7 +1323,7 @@ class LauncherActivity : AppCompatActivity() {
                     openFolder(folder.id)
                 }
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -1466,7 +1466,7 @@ class LauncherActivity : AppCompatActivity() {
 
         val dialog = AlertDialog.Builder(this)
             .setView(container)
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.cancel, null)
             .create()
 
         fun update(query: String) {
@@ -1798,7 +1798,7 @@ class LauncherActivity : AppCompatActivity() {
                 prefs.edit().putStringSet(PREFS_WIDGETS, ids.map { it.toString() }.toSet()).apply()
                 pagerAdapter?.notifyDataSetChanged()
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

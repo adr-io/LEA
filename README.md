@@ -43,8 +43,9 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 - **Icon-Stil**: „Klassisch (farbig)“ zeigt die kräftigen Symbole, „Liquid Glass (iOS 26)“ die
   transluzenten Varianten samt Glanz- und Innenschatten-Obermaterial.
 - **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
-- **Einstellungen**: Raster (3–6 Spalten), Icon-Pack, Icon-Größe, Animationsgeschwindigkeit, Layout-Sperre,
-  versteckte Apps, Backup/Wiederherstellung, Hintergrundbild, „Als Standard-Launcher festlegen“.
+- **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, deutsche Abschnitte) mit Raster (3–6 Spalten),
+  Icon-Pack, Icon-Stil, Icon-Größe, Animationen, Layout-Sperre, Benachrichtigungs-Badges, versteckten
+  Apps, Backup/Wiederherstellung, Hintergrundbild und „Als Standard-Launcher festlegen“ inkl. Status.
 - **Randlose Systemleisten**: Status- und Navigationsleiste sind transparent und zeigen das Hintergrundbild.
 - **Haptisches Feedback** und iOS-artige Übergänge.
 

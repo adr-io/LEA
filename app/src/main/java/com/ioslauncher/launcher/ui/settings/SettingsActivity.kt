@@ -61,21 +61,38 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
-            findPreference<Preference>("wallpaper")?.setOnPreferenceClickListener {
-                try {
-                    wallpaperPicker.launch(arrayOf("image/*"))
-                } catch (_: Exception) {
-                    Toast.makeText(requireContext(), R.string.wallpaper_picker_missing, Toast.LENGTH_SHORT).show()
+            findPreference<Preference>("wallpaper")?.apply {
+                updateWallpaperSummary()
+                setOnPreferenceClickListener {
+                    try {
+                        wallpaperPicker.launch(arrayOf("image/*"))
+                    } catch (_: Exception) {
+                        Toast.makeText(requireContext(), R.string.wallpaper_picker_missing, Toast.LENGTH_SHORT).show()
+                    }
+                    true
                 }
-                true
+            }
+
+            findPreference<Preference>("set_default")?.apply {
+                updateDefaultLauncherSummary()
+                setOnPreferenceClickListener {
+                    try {
+                        val roleManager = requireContext()
+                            .getSystemService(android.app.role.RoleManager::class.java)
+                        if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                            startActivity(roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                        } else {
+                            startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+                        }
+                    } catch (_: Exception) {
+                        Toast.makeText(requireContext(), R.string.set_default_launcher, Toast.LENGTH_SHORT).show()
+                    }
+                    true
+                }
             }
 
             findPreference<Preference>("notification_access")?.apply {
-                summary = if (isNotificationAccessGranted(requireContext())) {
-                    getString(R.string.notification_access_enabled)
-                } else {
-                    getString(R.string.notification_access_disabled)
-                }
+                updateNotificationAccessSummary()
                 setOnPreferenceClickListener {
                     try {
                         startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
@@ -96,9 +113,19 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
 
-            findPreference<Preference>("about")?.setOnPreferenceClickListener {
-                showAboutDialog()
-                true
+            findPreference<Preference>("about")?.apply {
+                val version = try {
+                    requireContext().packageManager
+                        .getPackageInfo(requireContext().packageName, 0).versionName
+                } catch (_: Exception) {
+                    "?"
+                }
+                summary = getString(R.string.about_summary) + "\n" +
+                    getString(R.string.version).let { if (version != "?") "Version $version" else it }
+                setOnPreferenceClickListener {
+                    showAboutDialog()
+                    true
+                }
             }
 
             findPreference<ListPreference>("icon_pack")?.let { preference ->
@@ -125,6 +152,21 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
+            findPreference<ListPreference>("icon_style")?.let { preference ->
+                val entries = preference.entries ?: return@let
+                val values = preference.entryValues ?: return@let
+                fun labelFor(value: String?): String {
+                    val index = values.indexOfFirst { it == value }
+                    return if (index >= 0) entries[index].toString()
+                    else entries.first().toString()
+                }
+                preference.summary = labelFor(preference.value)
+                preference.setOnPreferenceChangeListener { pref, newValue ->
+                    pref.summary = labelFor(newValue?.toString())
+                    true
+                }
+            }
+
             // Keep the summaries of list preferences up to date.
             listOf("grid_size", "icon_size", "animation_speed").forEach { key ->
                 val preference = findPreference<ListPreference>(key) ?: return@forEach
@@ -140,6 +182,53 @@ class SettingsActivity : AppCompatActivity() {
                     true
                 }
             }
+        }
+
+        override fun onResume() {
+            super.onResume()
+            updateNotificationAccessSummary()
+            updateDefaultLauncherSummary()
+            updateWallpaperSummary()
+        }
+
+        private fun updateNotificationAccessSummary() {
+            findPreference<Preference>("notification_access")?.summary =
+                if (isNotificationAccessGranted(requireContext())) {
+                    getString(R.string.notification_access_enabled)
+                } else {
+                    getString(R.string.notification_access_disabled)
+                }
+        }
+
+        private fun updateDefaultLauncherSummary() {
+            val context = requireContext()
+            val isDefault = try {
+                val roleManager = context.getSystemService(android.app.role.RoleManager::class.java)
+                if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                    roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+                } else {
+                    context.packageManager
+                        .resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+                        ?.activityInfo?.packageName == context.packageName
+                }
+            } catch (_: Exception) {
+                false
+            }
+            findPreference<Preference>("set_default")?.summary =
+                getString(
+                    if (isDefault) R.string.set_default_done else R.string.set_default_pending
+                )
+        }
+
+        private fun updateWallpaperSummary() {
+            val prefs = requireContext()
+                .getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            findPreference<Preference>("wallpaper")?.summary =
+                if (prefs.getString("wallpaper_uri", null) != null) {
+                    getString(R.string.wallpaper_summary_custom)
+                } else {
+                    getString(R.string.wallpaper_summary_default)
+                }
         }
 
         private fun setWallpaper(uri: Uri) {
@@ -170,6 +259,7 @@ class SettingsActivity : AppCompatActivity() {
                 .edit()
                 .putString("wallpaper_uri", uri.toString())
                 .apply()
+            updateWallpaperSummary()
             Toast.makeText(context, R.string.wallpaper, Toast.LENGTH_SHORT).show()
         }
 
@@ -180,7 +270,7 @@ class SettingsActivity : AppCompatActivity() {
                     getString(R.string.version) + "\n\n" +
                         "Ein iOS-inspirierter Android-Launcher mit Liquid-Glass-Oberfläche."
                 )
-                .setPositiveButton(android.R.string.ok, null)
+                .setPositiveButton(R.string.ok, null)
                 .show()
         }
     }
@@ -349,12 +439,12 @@ class BackupRestoreActivity : AppCompatActivity() {
                 setOnPreferenceClickListener {
                     androidx.appcompat.app.AlertDialog.Builder(requireContext())
                         .setMessage(R.string.reset_layout)
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                        .setPositiveButton(R.string.ok) { _, _ ->
                             layoutRepository.clearLayout()
                             markLauncherReload()
                             Toast.makeText(requireContext(), R.string.layout_reset, Toast.LENGTH_SHORT).show()
                         }
-                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show()
                     true
                 }

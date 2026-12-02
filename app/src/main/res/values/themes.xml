@@ -28,8 +28,84 @@
     <style name="Theme.IOSLauncher.Settings" parent="Theme.IOSLauncher">
         <item name="android:windowEnterAnimation">@anim/slide_up</item>
         <item name="android:windowExitAnimation">@anim/fade_out</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+        <item name="preferenceTheme">@style/PreferenceTheme.IOSLauncher</item>
     </style>
+
+    <!-- iOS-style grouped preference lists -->
+    <style name="PreferenceTheme.IOSLauncher" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/Preference.IOS</item>
+        <item name="checkBoxPreferenceStyle">@style/Preference.CheckBox.IOS</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.Switch.IOS</item>
+        <item name="dialogPreferenceStyle">@style/Preference.Dialog.IOS</item>
+        <item name="preferenceCategoryStyle">@style/Preference.Category.IOS</item>
+        <item name="preferenceScreenStyle">@style/Preference.PreferenceScreen.IOS</item>
+        <item name="preferenceCategoryTitleTextAppearance">@style/Preference.Category.Title.IOS</item>
+        <item name="preferenceCategoryTitleTextColor">@color/on_surface_variant</item>
+    </style>
+
+    <style name="Preference.Category.Title.IOS" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.06</item>
+    </style>
+
+    <style name="Preference.IOS" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_ios_row</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.CheckBox.IOS" parent="Preference.CheckBoxPreference.Material">
+        <item name="android:layout">@layout/preference_ios_row</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.Switch.IOS" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_ios_row</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.Dialog.IOS" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/preference_ios_row</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+        <item name="iconSpaceReserved">false</item>
+        <item name="android:positiveButtonText">@string/ok</item>
+        <item name="android:negativeButtonText">@string/cancel</item>
+    </style>
+
+    <style name="Preference.Category.IOS" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/preference_ios_category</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.PreferenceScreen.IOS" parent="Preference.PreferenceScreen.Material">
+        <item name="android:layout">@layout/preference_ios_row</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="ToolbarTitle.IOS" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
     
     <style name="Theme.IOSLauncher.Dialog" parent="Theme.IOSLauncher">
         <item name="android:windowBackground">@android:color/transparent</item>

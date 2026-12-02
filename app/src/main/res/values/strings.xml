@@ -4,14 +4,15 @@
     <string name="search_hint">Apps und Web durchsuchen</string>
     <string name="app_drawer_title">App Library</string>
     <string name="settings_title">Einstellungen</string>
-    <string name="folder_name_hint">Folder Name</string>
-    <string name="add_to_home_screen">Add to Home Screen</string>
-    <string name="remove_from_home">Remove from Home Screen</string>
-    <string name="uninstall_app">Uninstall</string>
-    <string name="app_info">App Info</string>
-    <string name="edit_mode">Edit Mode</string>
+    <string name="folder_name_hint">Ordnername</string>
+    <string name="add_to_home_screen">Zum Startbildschirm</string>
+    <string name="remove_from_home">Vom Startbildschirm entfernen</string>
+    <string name="uninstall_app">Deinstallieren</string>
+    <string name="app_info">App-Info</string>
+    <string name="edit_mode">Bearbeiten</string>
     <string name="done">Fertig</string>
     <string name="cancel">Abbrechen</string>
+    <string name="ok">OK</string>
     <string name="wallpaper">Hintergrundbild</string>
     <string name="widgets">Widgets</string>
     <string name="home_settings">Startseiten-Einstellungen</string>
@@ -24,8 +25,8 @@
     <string name="about">Über</string>
     <string name="version">Version 1.0</string>
     <string name="no_apps_found">Keine Apps gefunden</string>
-    <string name="search_results">Search Results</string>
-    <string name="recently_added">Recently Added</string>
+    <string name="search_results">Suchergebnisse</string>
+    <string name="recently_added">Kürzlich hinzugefügt</string>
     <string name="suggestions">VORSCHLÄGE</string>
     <string name="hidden_apps">Ausgeblendete Apps</string>
     <string name="hide_app">App ausblenden</string>
@@ -86,4 +87,25 @@
     <string name="remove_from_group">Aus Gruppe entfernen</string>
     <string name="widget_hint">Nach rechts wischen für Apps\nWidgets über das Menü hinzufügen</string>
     <string name="set_default_launcher">Als Standard-Launcher festlegen</string>
+
+    <!-- Settings screen -->
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_behaviour">Verhalten</string>
+    <string name="settings_apps">Apps</string>
+    <string name="settings_backup">Sichern &amp; Wiederherstellen</string>
+    <string name="settings_about">Info</string>
+    <string name="wallpaper_summary_default">Hintergrundbild auswählen</string>
+    <string name="wallpaper_summary_custom">Eigenes Hintergrundbild aktiv – tippen zum Ändern</string>
+    <string name="grid_size_summary">Spalten auf den App-Seiten</string>
+    <string name="icon_size_summary">Größe der App-Icons</string>
+    <string name="animation_speed_summary">Tempo der Übergänge</string>
+    <string name="show_search_bar_summary">Suchleiste auf der Widget-Seite</string>
+    <string name="notification_badges_summary">Badges auf den App-Icons anzeigen</string>
+    <string name="notification_count_summary">Zähler im Badge anzeigen (aus = nur roter Punkt)</string>
+    <string name="layout_lock_summary">Verschieben und Entfernen von Icons sperren</string>
+    <string name="set_default_summary">Prüfen, ob iOS Launcher der Standard-Startbildschirm ist</string>
+    <string name="set_default_done">iOS Launcher ist Standard-Launcher</string>
+    <string name="set_default_pending">iOS Launcher ist nicht als Standard festgelegt</string>
+    <string name="backup_restore_summary">Layout als Text teilen, aus der Zwischenablage wiederherstellen oder zurücksetzen</string>
+    <string name="about_summary">iOS-inspirierter Android-Launcher mit Liquid-Glass-Oberfläche</string>
 </resources>
