@@ -61,6 +61,11 @@
             android:theme="@style/Theme.IOSLauncher.Settings" />
 
         <activity
+            android:name=".ui.settings.CustomIconsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IOSLauncher.Settings" />
+
+        <activity
             android:name=".ui.settings.HiddenAppsActivity"
             android:exported="false"
             android:theme="@style/Theme.IOSLauncher.Settings" />

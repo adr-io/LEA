@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.app.SearchManager
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -44,6 +47,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -55,7 +59,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Observer
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -63,6 +66,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.AppInfo
 import com.ioslauncher.launcher.data.AppRepository
+import com.ioslauncher.launcher.data.CustomIconRepository
 import com.ioslauncher.launcher.data.FolderInfo
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.data.SavedFolder
@@ -74,6 +78,7 @@ import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.widget.WidgetHost
+import com.ioslauncher.launcher.widget.WidgetLayoutRepository
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.ceil
@@ -88,6 +93,8 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var appRepository: AppRepository
     private lateinit var layoutRepository: LayoutRepository
     private lateinit var widgetHost: WidgetHost
+    private lateinit var widgetLayoutRepository: WidgetLayoutRepository
+    private lateinit var customIconRepository: CustomIconRepository
     private lateinit var prefs: SharedPreferences
 
     private var viewPager: ViewPager2? = null
@@ -130,6 +137,7 @@ class LauncherActivity : AppCompatActivity() {
     // Widgets
     private val widgetViews = mutableMapOf<Int, android.appwidget.AppWidgetHostView>()
     private var pendingWidgetId: Int = -1
+    private var pendingConfigureWidgetId: Int = -1
 
     private var dockContainer: View? = null
 
@@ -156,8 +164,8 @@ class LauncherActivity : AppCompatActivity() {
     private companion object {
         const val REQUEST_PICK_WIDGET = 201
         const val REQUEST_BIND_WIDGET = 202
+        const val REQUEST_CONFIGURE_WIDGET = 203
         const val FOLDER_PREFIX = "__folder__:"
-        const val PREFS_WIDGETS = "widget_ids"
         const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
@@ -184,6 +192,8 @@ class LauncherActivity : AppCompatActivity() {
         appRepository = AppRepository(this)
         layoutRepository = LayoutRepository(this)
         widgetHost = WidgetHost(this)
+        widgetLayoutRepository = WidgetLayoutRepository(this)
+        customIconRepository = CustomIconRepository(this)
 
         loadPreferences()
         loadSystemWallpaper()
@@ -232,6 +242,24 @@ class LauncherActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.w(TAG, "Could not load system wallpaper", e)
         }
+        applyWallpaperEffects()
+    }
+
+    /** Applies the user's dim and blur preferences to the wallpaper layer. */
+    private fun applyWallpaperEffects() {
+        val dim = prefs.getInt("wallpaper_dim", 0).coerceIn(0, 80)
+        findViewById<View>(R.id.wallpaper_dim)?.alpha = dim / 100f
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val blurDp = prefs.getInt("wallpaper_blur", 0).coerceIn(0, 30)
+            val radius = blurDp * resources.displayMetrics.density
+            val effect = if (radius > 0f) {
+                RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+            } else {
+                null
+            }
+            findViewById<ImageView>(R.id.wallpaper)?.setRenderEffect(effect)
+        }
     }
 
     private fun pickWallpaper() {
@@ -262,6 +290,7 @@ class LauncherActivity : AppCompatActivity() {
                 BitmapFactory.decodeStream(it, null, decodeOptions)
             } ?: return
             findViewById<ImageView>(R.id.wallpaper)?.setImageBitmap(bitmap)
+            applyWallpaperEffects()
             if (setAsSystemWallpaper) {
                 try {
                     WallpaperManager.getInstance(this).setBitmap(bitmap)
@@ -450,7 +479,10 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun observeApps() {
         appRepository.apps.observe(this, Observer { apps ->
-            val hash = (apps.joinToString("|") { it.packageName } + "|" + appliedIconPack + "|" + appliedIconStyle).hashCode()
+            val hash = (
+                apps.joinToString("|") { it.packageName } + "|" + appliedIconPack + "|" +
+                    appliedIconStyle + "|custom:" + customIconRepository.version()
+                ).hashCode()
             if (hash == lastAppsHash && savedLayoutApplied) return@Observer
             lastAppsHash = hash
 
@@ -1708,61 +1740,86 @@ class LauncherActivity : AppCompatActivity() {
                 }
                 pendingWidgetId = -1
             }
+            REQUEST_CONFIGURE_WIDGET -> {
+                val id = pendingConfigureWidgetId
+                if (id != -1) {
+                    // Recreate the host view so the new configuration is shown.
+                    widgetViews.remove(id)?.let { view ->
+                        (view.parent as? ViewGroup)?.removeView(view)
+                    }
+                    rebuildWidgetPage()
+                }
+                pendingConfigureWidgetId = -1
+            }
         }
     }
 
     private fun finishAddWidget(widgetId: Int) {
-        val ids = widgetIds().toMutableSet()
-        ids.add(widgetId)
-        prefs.edit().putStringSet(PREFS_WIDGETS, ids.map { it.toString() }.toSet()).apply()
+        widgetLayoutRepository.add(widgetId, defaultWidgetHeightDp(widgetHost.providerInfo(widgetId)))
         pendingWidgetId = -1
         widgetViews.remove(widgetId)
         currentPage = 0
         viewPager?.setCurrentItem(0, true)
-        pagerAdapter?.notifyDataSetChanged()
+        rebuildWidgetPage()
         Toast.makeText(this, R.string.widget_added, Toast.LENGTH_SHORT).show()
     }
 
-    private fun widgetIds(): List<Int> {
-        return prefs.getStringSet(PREFS_WIDGETS, emptySet())
-            ?.mapNotNull { it.toIntOrNull() }
-            ?.filter { widgetHost.providerInfo(it) != null }
-            ?: emptyList()
+    private fun widgetEntries(): List<WidgetLayoutRepository.Entry> =
+        widgetLayoutRepository.entries().filter { widgetHost.providerInfo(it.id) != null }
+
+    private fun defaultWidgetHeightDp(info: AppWidgetProviderInfo?): Int {
+        val min = info?.minHeight ?: 0
+        return (min + 48).coerceIn(WidgetLayoutRepository.MIN_HEIGHT_DP + 20, 420)
     }
 
-    private fun attachWidgets(container: ViewGroup) {
-        container.removeAllViews()
-        val ids = widgetIds()
+    private fun rebuildWidgetPage() {
+        pagerAdapter?.notifyDataSetChanged()
+    }
 
-        if (ids.isEmpty()) {
+    private fun attachWidgets(container: LinearLayout) {
+        container.removeAllViews()
+        val entries = widgetEntries()
+        val density = resources.displayMetrics.density
+        val widthDp = ((resources.displayMetrics.widthPixels - dpToPx(32f)) / density)
+            .toInt().coerceAtLeast(120)
+
+        if (entries.isEmpty()) {
             val placeholder = LayoutInflater.from(this)
                 .inflate(R.layout.widget_container, container, false)
             placeholder.findViewById<View>(R.id.add_widget_button)
                 ?.setOnClickListener { addWidget() }
-            placeholder.setOnClickListener { addWidget() }
             container.addView(placeholder)
             return
         }
 
-        ids.forEach { widgetId ->
-            val existing = widgetViews[widgetId]
-            val widgetView = existing ?: widgetHost.createWidgetView(widgetId)?.also {
-                widgetViews[widgetId] = it
+        entries.forEach { entry ->
+            val info = widgetHost.providerInfo(entry.id) ?: return@forEach
+            val widgetView = widgetViews[entry.id]
+                ?: widgetHost.createWidgetView(entry.id)?.also { widgetViews[entry.id] = it }
+
+            if (widgetView == null) {
+                container.addView(buildWidgetErrorCard(entry.id), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpToPx(120f)
+                ).apply { bottomMargin = dpToPx(10f) })
+                return@forEach
             }
-            if (widgetView == null) return@forEach
+
             (widgetView.parent as? ViewGroup)?.removeView(widgetView)
             widgetView.setOnLongClickListener {
-                confirmRemoveWidget(widgetId)
+                showWidgetMenu(entry.id)
                 true
             }
 
             // Widgets need real cell dimensions, otherwise RemoteViews fall
             // back to a tiny compact layout (which looks like missing UI).
-            val info = widgetHost.providerInfo(widgetId)
-            val density = resources.displayMetrics.density
-            val widthDp = ((resources.displayMetrics.widthPixels - dpToPx(32f)) / density)
-                .toInt().coerceAtLeast(120)
-            val heightDp = (info?.minHeight ?: 0).coerceIn(48, 360)
+            widgetView.updateAppWidgetSize(
+                null,
+                widthDp,
+                entry.heightDp,
+                widthDp,
+                entry.heightDp
+            )
 
             val card = FrameLayout(this).apply {
                 setBackgroundResource(R.drawable.widget_card_bg)
@@ -1770,21 +1827,170 @@ class LauncherActivity : AppCompatActivity() {
                 val inset = dpToPx(6f)
                 setPadding(inset, inset, inset, inset)
             }
-            widgetView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
             card.addView(
                 widgetView,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
+                    ViewGroup.LayoutParams.MATCH_PARENT
                 )
+            )
+
+            // Some widgets swallow touch events, so a dedicated handle keeps
+            // resize/move/configure/remove reachable at all times.
+            val handle = TextView(this).apply {
+                text = "⋯"
+                setTextColor(0xCCFFFFFF.toInt())
+                textSize = 16f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setBackgroundResource(R.drawable.widget_handle_bg)
+                contentDescription = getString(R.string.widget_options)
+                setOnClickListener { showWidgetMenu(entry.id) }
+            }
+            card.addView(
+                handle,
+                FrameLayout.LayoutParams(dpToPx(30f), dpToPx(30f)).apply {
+                    gravity = Gravity.TOP or Gravity.END
+                }
             )
             container.addView(
                 card,
-                FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
+                    dpToPx(entry.heightDp.toFloat())
                 ).apply { bottomMargin = dpToPx(10f) }
             )
+        }
+
+        // Always offer a way to add another widget directly on the page.
+        val addButton = makePillButton(getString(R.string.add_widget)) { addWidget() }
+        addButton.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dpToPx(8f)
+            bottomMargin = dpToPx(132f)
+        }
+        container.addView(addButton)
+    }
+
+    private fun buildWidgetErrorCard(widgetId: Int): View {
+        return FrameLayout(this).apply {
+            setBackgroundResource(R.drawable.widget_card_bg)
+            val message = TextView(this@LauncherActivity).apply {
+                text = getString(R.string.widget_unavailable)
+                setTextColor(0xB3FFFFFF.toInt())
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setPadding(dpToPx(16f), dpToPx(16f), dpToPx(16f), dpToPx(16f))
+            }
+            addView(message, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            setOnLongClickListener {
+                showWidgetMenu(widgetId)
+                true
+            }
+        }
+    }
+
+    private fun showWidgetMenu(widgetId: Int) {
+        val entries = widgetEntries()
+        val index = entries.indexOfFirst { it.id == widgetId }
+        val info = widgetHost.providerInfo(widgetId)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+
+        if (info?.configure != null) {
+            actions += getString(R.string.widget_configure) to { configureWidget(widgetId, info) }
+        }
+        actions += getString(R.string.widget_resize) to { showWidgetResizeDialog(widgetId) }
+        if (index > 0) {
+            actions += getString(R.string.widget_move_up) to {
+                widgetLayoutRepository.move(widgetId, -1)
+                rebuildWidgetPage()
+            }
+        }
+        if (index >= 0 && index < entries.lastIndex) {
+            actions += getString(R.string.widget_move_down) to {
+                widgetLayoutRepository.move(widgetId, 1)
+                rebuildWidgetPage()
+            }
+        }
+        actions += getString(R.string.remove) to { confirmRemoveWidget(widgetId) }
+
+        AlertDialog.Builder(this)
+            .setTitle(info?.loadLabel(packageManager) ?: getString(R.string.widgets))
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions.getOrNull(which)?.second?.invoke()
+            }
+            .show()
+    }
+
+    private fun showWidgetResizeDialog(widgetId: Int) {
+        val step = 20
+        val min = WidgetLayoutRepository.MIN_HEIGHT_DP
+        val max = WidgetLayoutRepository.MAX_HEIGHT_DP
+        val current = widgetLayoutRepository.heightFor(widgetId).coerceIn(min, max)
+
+        val seek = SeekBar(this).apply {
+            this.max = (max - min) / step
+            progress = ((current - min) / step).coerceIn(0, this.max)
+        }
+        val valueLabel = TextView(this).apply {
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 16f
+            setPadding(0, 0, 0, dpToPx(8f))
+        }
+        fun updateLabel() {
+            valueLabel.text = getString(
+                R.string.widget_height_value,
+                min + seek.progress * step
+            )
+        }
+        updateLabel()
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) =
+                updateLabel()
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(24f), dpToPx(8f), dpToPx(24f), 0)
+            addView(valueLabel)
+            addView(seek)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.widget_resize)
+            .setView(box)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val heightDp = min + seek.progress * step
+                widgetLayoutRepository.setHeight(widgetId, heightDp)
+                widgetViews.remove(widgetId)
+                rebuildWidgetPage()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun configureWidget(widgetId: Int, info: AppWidgetProviderInfo) {
+        val configure = info.configure ?: return
+        pendingConfigureWidgetId = widgetId
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+            component = configure
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        }
+        try {
+            startActivityForResult(intent, REQUEST_CONFIGURE_WIDGET)
+        } catch (e: Exception) {
+            pendingConfigureWidgetId = -1
+            Log.w(TAG, "Could not open widget configuration", e)
+            Toast.makeText(this, R.string.widgets_not_supported, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1792,12 +1998,12 @@ class LauncherActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.remove_widget)
             .setPositiveButton(R.string.remove) { _, _ ->
+                widgetViews.remove(widgetId)?.let { view ->
+                    (view.parent as? ViewGroup)?.removeView(view)
+                }
                 widgetHost.deleteWidget(widgetId)
-                widgetViews.remove(widgetId)
-                val ids = widgetIds().toMutableSet()
-                ids.remove(widgetId)
-                prefs.edit().putStringSet(PREFS_WIDGETS, ids.map { it.toString() }.toSet()).apply()
-                pagerAdapter?.notifyDataSetChanged()
+                widgetLayoutRepository.remove(widgetId)
+                rebuildWidgetPage()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -1858,7 +2064,7 @@ class LauncherActivity : AppCompatActivity() {
         private val suggestionsLabel: TextView? = view.findViewById(R.id.suggestions_label)
         private val suggestionsCard: com.example.liquidglass.LiquidGlassView? = view.findViewById(R.id.suggestions_card)
         private val suggestionsRecycler: RecyclerView? = view.findViewById(R.id.suggestions_recycler)
-        private val widgetsContainer: FrameLayout? = view.findViewById(R.id.widgets_container)
+        private val widgetsContainer: LinearLayout? = view.findViewById(R.id.widgets_container)
         private val suggestionsAdapter = SuggestionsAdapter()
 
         init {
@@ -1873,8 +2079,8 @@ class LauncherActivity : AppCompatActivity() {
 
         fun bind() {
             searchBar?.visibility = if (showSearchBar) View.VISIBLE else View.GONE
-            (searchBar?.layoutParams as? ConstraintLayout.LayoutParams)?.let { params ->
-                params.topMargin = dpToPx(if (isEditMode) 58f else 12f)
+            (searchBar?.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                params.topMargin = dpToPx(if (isEditMode) 46f else 0f)
                 searchBar.layoutParams = params
             }
             searchBar?.enableDynamicBackground = true

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,15 +30,19 @@ class AppRepository(private val context: Context) {
             val resolveInfos = pm.queryIntentActivities(intent, 0)
             val hidden = HiddenAppsRepository(context).getHiddenApps()
             val iconPack = IconPackRepository(context).loader()
+            val customIcons = CustomIconRepository(context)
 
             val appList = resolveInfos
                 .asSequence()
                 .map { resolveInfo ->
                     val app = AppInfo.fromResolveInfo(resolveInfo, pm)
+                    // A per-app image always wins over icon packs and system icons.
+                    val customIcon = customIcons.loadIcon(app.packageName)
                     val packedIcon = iconPack?.iconFor(app.intent?.component)
                     val style = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
                         .getString("icon_style", "classic") ?: "classic"
-                    val icon = (packedIcon ?: app.icon)?.let { SquircleIconDrawable(it, style) }
+                    val icon = (customIcon ?: packedIcon ?: app.icon)
+                        ?.let { SquircleIconDrawable(it, style) }
                     app.copy(icon = icon)
                 }
                 .filter { it.packageName !in hidden }
@@ -147,7 +152,7 @@ class LayoutRepository(private val context: Context) {
             folders.add(
                 SavedFolder(
                     id = folder.optString("id"),
-                    name = folder.optString("name", "Ordner"),
+                    name = localizeFolderName(folder.optString("name", "")),
                     apps = apps
                 )
             )
@@ -158,6 +163,21 @@ class LayoutRepository(private val context: Context) {
             dock = readList("dock"),
             folders = folders
         )
+    }
+
+    /**
+     * Older versions persisted the German/English placeholder as the real
+     * folder name. Treat these as "untitled" so the label follows the UI
+     * language, while user-chosen names stay untouched.
+     */
+    private fun localizeFolderName(raw: String): String {
+        val trimmed = raw.trim()
+        val placeholders = setOf("", "Untitled", "Unbenannt", "Ordner", "Folder")
+        return if (trimmed in placeholders) {
+            context.getString(R.string.untitled_group)
+        } else {
+            trimmed
+        }
     }
 
     private companion object {

@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <PreferenceCategory android:title="@string/settings_general">
+
+        <ListPreference
+            android:key="app_language"
+            android:title="@string/app_language"
+            android:summary="@string/app_language_summary"
+            android:entries="@array/language_entries"
+            android:entryValues="@array/language_values"
+            android:defaultValue="system"
+            android:dialogTitle="@string/app_language" />
+
+        <Preference
+            android:key="set_default"
+            android:title="@string/set_default_launcher"
+            android:summary="@string/set_default_summary" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/settings_appearance">
 
         <Preference
@@ -8,12 +25,20 @@
             android:title="@string/wallpaper"
             android:summary="@string/wallpaper_summary_default" />
 
-        <ListPreference
-            android:key="icon_pack"
-            android:title="@string/icon_pack"
-            android:summary="@string/icon_pack_summary"
-            android:defaultValue="auto"
-            android:dialogTitle="@string/icon_pack" />
+        <Preference
+            android:key="wallpaper_dim"
+            android:title="@string/wallpaper_dim"
+            android:summary="@string/wallpaper_dim_summary" />
+
+        <Preference
+            android:key="wallpaper_blur"
+            android:title="@string/wallpaper_blur"
+            android:summary="@string/wallpaper_blur_summary" />
+
+        <Preference
+            android:key="wallpaper_reset"
+            android:title="@string/wallpaper_reset"
+            android:summary="@string/wallpaper_reset_summary" />
 
         <ListPreference
             android:key="icon_style"
@@ -23,6 +48,13 @@
             android:entryValues="@array/icon_style_values"
             android:defaultValue="classic"
             android:dialogTitle="@string/icon_style" />
+
+        <ListPreference
+            android:key="icon_pack"
+            android:title="@string/icon_pack"
+            android:summary="@string/icon_pack_summary"
+            android:defaultValue="auto"
+            android:dialogTitle="@string/icon_pack" />
 
         <ListPreference
             android:key="grid_size"
@@ -61,6 +93,15 @@
             android:dialogTitle="@string/animation_speed" />
 
         <SwitchPreferenceCompat
+            android:key="layout_lock"
+            android:title="@string/layout_lock"
+            android:summary="@string/layout_lock_summary"
+            android:defaultValue="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/settings_notifications">
+
+        <SwitchPreferenceCompat
             android:key="notification_badges"
             android:title="@string/notification_badges"
             android:summary="@string/notification_badges_summary"
@@ -76,20 +117,14 @@
             android:key="notification_access"
             android:title="@string/notification_access"
             android:summary="@string/notification_access_summary" />
-
-        <SwitchPreferenceCompat
-            android:key="layout_lock"
-            android:title="@string/layout_lock"
-            android:summary="@string/layout_lock_summary"
-            android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_apps">
 
         <Preference
-            android:key="set_default"
-            android:title="@string/set_default_launcher"
-            android:summary="@string/set_default_summary" />
+            android:key="custom_icons"
+            android:title="@string/custom_icons"
+            android:summary="@string/custom_icons_summary" />
 
         <Preference
             android:key="hidden_apps"

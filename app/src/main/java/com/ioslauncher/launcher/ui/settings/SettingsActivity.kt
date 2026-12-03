@@ -6,14 +6,20 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.Toolbar
+import androidx.core.os.LocaleListCompat
 import androidx.preference.CheckBoxPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -107,9 +113,74 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
+            findPreference<Preference>("custom_icons")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), CustomIconsActivity::class.java))
+                true
+            }
+
             findPreference<Preference>("hidden_apps")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), HiddenAppsActivity::class.java))
                 true
+            }
+
+            findPreference<Preference>("wallpaper_dim")?.setOnPreferenceClickListener {
+                showSliderDialog(
+                    key = "wallpaper_dim",
+                    titleRes = R.string.wallpaper_dim,
+                    min = 0,
+                    max = 80,
+                    step = 10,
+                    format = { value ->
+                        if (value == 0) getString(R.string.value_off)
+                        else getString(R.string.value_percent, value)
+                    }
+                )
+                true
+            }
+
+            findPreference<Preference>("wallpaper_blur")?.setOnPreferenceClickListener {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.wallpaper_blur_unsupported,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    showSliderDialog(
+                        key = "wallpaper_blur",
+                        titleRes = R.string.wallpaper_blur,
+                        min = 0,
+                        max = 30,
+                        step = 5,
+                        format = { value ->
+                            if (value == 0) getString(R.string.value_off)
+                            else getString(R.string.value_dp, value)
+                        }
+                    )
+                }
+                true
+            }
+
+            findPreference<Preference>("wallpaper_reset")?.setOnPreferenceClickListener {
+                requireContext()
+                    .getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .remove("wallpaper_uri")
+                    .apply()
+                updateWallpaperSummary()
+                Toast.makeText(requireContext(), R.string.wallpaper_reset_done, Toast.LENGTH_SHORT).show()
+                true
+            }
+
+            findPreference<ListPreference>("app_language")?.apply {
+                summary = entry?.toString() ?: getString(R.string.language_system)
+                setOnPreferenceChangeListener { pref, newValue ->
+                    val tag = newValue?.toString() ?: "system"
+                    val index = findIndexOfValue(tag)
+                    pref.summary = if (index >= 0) entries.getOrNull(index) else getString(R.string.language_system)
+                    applyLanguage(tag)
+                    true
+                }
             }
 
             findPreference<Preference>("backup_restore")?.setOnPreferenceClickListener {
@@ -125,7 +196,7 @@ class SettingsActivity : AppCompatActivity() {
                     "?"
                 }
                 summary = getString(R.string.about_summary) + "\n" +
-                    getString(R.string.version).let { if (version != "?") "Version $version" else it }
+                    getString(R.string.version_format, version)
                 setOnPreferenceClickListener {
                     showAboutDialog()
                     true
@@ -227,12 +298,96 @@ class SettingsActivity : AppCompatActivity() {
         private fun updateWallpaperSummary() {
             val prefs = requireContext()
                 .getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            val hasCustomWallpaper = prefs.getString("wallpaper_uri", null) != null
             findPreference<Preference>("wallpaper")?.summary =
-                if (prefs.getString("wallpaper_uri", null) != null) {
+                if (hasCustomWallpaper) {
                     getString(R.string.wallpaper_summary_custom)
                 } else {
                     getString(R.string.wallpaper_summary_default)
                 }
+            findPreference<Preference>("wallpaper_reset")?.isEnabled = hasCustomWallpaper
+
+            val dim = prefs.getInt("wallpaper_dim", 0).coerceIn(0, 80)
+            findPreference<Preference>("wallpaper_dim")?.summary =
+                if (dim == 0) getString(R.string.value_off)
+                else getString(R.string.value_percent, dim)
+
+            findPreference<Preference>("wallpaper_blur")?.apply {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    isEnabled = false
+                    summary = getString(R.string.wallpaper_blur_unsupported)
+                } else {
+                    isEnabled = true
+                    val blur = prefs.getInt("wallpaper_blur", 0).coerceIn(0, 30)
+                    summary = if (blur == 0) getString(R.string.value_off)
+                    else getString(R.string.value_dp, blur)
+                }
+            }
+        }
+
+        private fun showSliderDialog(
+            key: String,
+            titleRes: Int,
+            min: Int,
+            max: Int,
+            step: Int,
+            format: (Int) -> String
+        ) {
+            val context = requireContext()
+            val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            val current = prefs.getInt(key, min).coerceIn(min, max)
+            val seek = SeekBar(context).apply {
+                this.max = (max - min) / step
+                progress = ((current - min) / step).coerceIn(0, this.max)
+            }
+            val label = TextView(context).apply {
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 16f
+                setPadding(0, 0, 0, dpToPx(8))
+            }
+            fun updateLabel() {
+                label.text = format(min + seek.progress * step)
+            }
+            updateLabel()
+            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) =
+                    updateLabel()
+
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+
+            val box = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dpToPx(24), dpToPx(8), dpToPx(24), 0)
+                addView(label)
+                addView(seek)
+            }
+
+            androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(titleRes)
+                .setView(box)
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    prefs.edit().putInt(key, min + seek.progress * step).apply()
+                    updateWallpaperSummary()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun dpToPx(dp: Int): Int =
+            (dp * resources.displayMetrics.density).toInt()
+
+        private fun applyLanguage(tag: String) {
+            val locales = if (tag == "system") {
+                LocaleListCompat.getEmptyLocaleList()
+            } else {
+                LocaleListCompat.forLanguageTags(tag)
+            }
+            AppCompatDelegate.setApplicationLocales(locales)
+            Handler(Looper.getMainLooper()).post {
+                if (isAdded) requireActivity().recreate()
+            }
         }
 
         private fun setWallpaper(uri: Uri) {
@@ -271,9 +426,8 @@ class SettingsActivity : AppCompatActivity() {
             androidx.appcompat.app.AlertDialog.Builder(requireContext())
                 .setTitle(R.string.app_name)
                 .setMessage(
-                    getString(R.string.version) + "\n\n" +
-                        "LΞA — Liquid. Elevated. Aesthetic.\n" +
-                        "Open Source (MIT) · Autor: Jonas Adrio"
+                    getString(R.string.about_summary) + "\n\n" +
+                        getString(R.string.about_author_line)
                 )
                 .setPositiveButton(R.string.ok, null)
                 .show()

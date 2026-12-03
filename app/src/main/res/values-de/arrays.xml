@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="grid_size_entries">
+        <item>3 Spalten</item>
+        <item>4 Spalten</item>
+        <item>5 Spalten</item>
+        <item>6 Spalten</item>
+    </string-array>
+    <string-array name="grid_size_values">
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+    </string-array>
+    
+    <string-array name="icon_size_entries">
+        <item>Klein</item>
+        <item>Normal</item>
+        <item>Groß</item>
+        <item>Sehr groß</item>
+    </string-array>
+    <string-array name="icon_size_values">
+        <item>small</item>
+        <item>normal</item>
+        <item>large</item>
+        <item>xlarge</item>
+    </string-array>
+    
+    <string-array name="animation_speed_entries">
+        <item>Langsam</item>
+        <item>Normal</item>
+        <item>Schnell</item>
+        <item>Aus</item>
+    </string-array>
+    <string-array name="animation_speed_values">
+        <item>slow</item>
+        <item>normal</item>
+        <item>fast</item>
+        <item>off</item>
+    </string-array>
+
+    <string-array name="language_entries">
+        <item>Systemsprache</item>
+        <item>Deutsch</item>
+        <item>English</item>
+    </string-array>
+    <string-array name="language_values">
+        <item>system</item>
+        <item>de</item>
+        <item>en</item>
+    </string-array>
+</resources>

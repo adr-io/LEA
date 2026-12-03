@@ -3,10 +3,13 @@ package com.ioslauncher.launcher.ui.view
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Matrix
 import android.graphics.SweepGradient
@@ -90,7 +93,9 @@ class SquircleIconDrawable(
      *
      *  - classic: only the thin inner rim (saturated artwork stays vivid)
      *  - glass:   rim + specular sweep + inner bottom shadow (Liquid Glass)
-     *  - gloss:   skeuomorphic sheen, like the pre-iOS 7 icon era
+     *  - frosted: desaturated artwork under a milky white pane with a cool
+     *             corner glow (inspired by frosted-glass icon packs)
+     *  - gloss:   skeuomorphic sheen with a diagonal streak (Droppy-inspired)
      */
     private fun drawMaterial(canvas: Canvas, width: Int, height: Int) {
         val w = width.toFloat()
@@ -127,6 +132,15 @@ class SquircleIconDrawable(
                 )
                 canvas.drawRect(0f, 0f, w, h * 0.5f, glossPaint)
 
+                // Diagonal specular streak (Droppy-style glossy finish).
+                glossPaint.shader = LinearGradient(
+                    w * -0.15f, h * 0.7f, w * 0.8f, h * -0.05f,
+                    intArrayOf(0x00FFFFFF, 0x2EFFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h, glossPaint)
+
                 shadePaint.shader = LinearGradient(
                     0f, h * 0.5f, 0f, h,
                     intArrayOf(0x00000000, 0x30000000),
@@ -134,6 +148,34 @@ class SquircleIconDrawable(
                     Shader.TileMode.CLAMP
                 )
                 canvas.drawRect(0f, h * 0.5f, w, h, shadePaint)
+            }
+            STYLE_FROSTED -> {
+                // Milky frosted-glass pane: soft white gradient, a cool corner
+                // glow and a gentle bottom shadow so the icon reads as a tile
+                // of glass rather than a flat sticker.
+                shadePaint.shader = LinearGradient(
+                    0f, 0f, w, h,
+                    intArrayOf(0x45FFFFFF, 0x24FFFFFF, 0x18FFFFFF),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h, shadePaint)
+
+                glossPaint.shader = RadialGradient(
+                    w * 0.24f, h * 0.16f, w * 0.8f,
+                    intArrayOf(0x3DBFD9FF.toInt(), 0x00000000),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w, h, glossPaint)
+
+                shadePaint.shader = LinearGradient(
+                    0f, h * 0.58f, 0f, h,
+                    intArrayOf(0x00000000, 0x24000000),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, h * 0.58f, w, h, shadePaint)
             }
         }
 
@@ -157,6 +199,14 @@ class SquircleIconDrawable(
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )
+            STYLE_FROSTED -> SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    0xCCFFFFFF.toInt(), 0x1FFFFFFF, 0x33000000, 0x0FFFFFFF,
+                    0x8CFFFFFF.toInt(), 0x1FFFFFFF, 0x33000000, 0x0FFFFFFF, 0xCCFFFFFF.toInt()
+                ),
+                floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
+            )
             else -> SweepGradient(
                 cx, cy,
                 intArrayOf(
@@ -170,12 +220,13 @@ class SquircleIconDrawable(
 
         rimPaint.strokeWidth = when (style) {
             STYLE_GLOSS -> (w * 0.02f).coerceAtLeast(2f)
+            STYLE_FROSTED -> (w * 0.014f).coerceAtLeast(1.6f)
             else -> (w * 0.011f).coerceAtLeast(1.4f)
         }
         canvas.drawPath(path, rimPaint)
 
         // Second, wider highlight band (Icon Composer: distance 16/1024).
-        if (style == STYLE_GLASS) {
+        if (style == STYLE_GLASS || style == STYLE_FROSTED) {
             rimPaint.strokeWidth = (w * 0.03f).coerceAtLeast(3f)
             rimPaint.shader = SweepGradient(
                 cx, cy,
@@ -191,6 +242,26 @@ class SquircleIconDrawable(
     }
 
     private fun drawSource(canvas: Canvas, width: Int, height: Int) {
+        if (style == STYLE_FROSTED) {
+            // Desaturate into an offscreen bitmap first: adaptive icon layers
+            // do not reliably inherit a color filter. The muted artwork under
+            // the milky pane is what gives frosted-glass packs their look.
+            val temp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            drawSourceDirect(Canvas(temp), width, height)
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(
+                    ColorMatrix().apply { setSaturation(0.42f) }
+                )
+                alpha = 238
+            }
+            canvas.drawBitmap(temp, 0f, 0f, paint)
+            temp.recycle()
+            return
+        }
+        drawSourceDirect(canvas, width, height)
+    }
+
+    private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {
         val target = Rect(0, 0, width, height)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source is AdaptiveIconDrawable) {
             val background = source.background
@@ -245,6 +316,7 @@ class SquircleIconDrawable(
 
         const val STYLE_CLASSIC = "classic"
         const val STYLE_GLASS = "glass"
+        const val STYLE_FROSTED = "frosted"
         const val STYLE_GLOSS = "gloss"
 
         /** Builds a superellipse (`|x|^n + |y|^n = 1`) that approximates the iOS icon shape. */

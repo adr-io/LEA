@@ -23,6 +23,11 @@ screen pages — no app drawer — with widgets on their own page on the left, c
 | ![Edit mode](screenshots/lea_edit_mode.png) | ![Folder](screenshots/lea_folder.png) |
 | **Wiggle animation**, minus badges for uninstalling, "Done" + settings | **Folder overlay** with scrim, solid card and app grid |
 
+| Settings | Custom icons |
+|:---:|:---:|
+| ![Settings](screenshots/lea_settings.png) | ![Custom icons](screenshots/lea_custom_icons.png) |
+| **Grouped iOS cards** with language, wallpaper effects, icon style and more | **Per-app images** with custom badge, ZIP import/export and reset |
+
 > Screenshots were taken on a Pixel 7a (GrapheneOS) using the launcher's built-in iOS icon set.
 
 ## Features
@@ -31,7 +36,9 @@ screen pages — no app drawer — with widgets on their own page on the left, c
   launcher starts on the first app page.
 - **No app drawer**: every installed app sits directly on a home page (4×6).
 - **iOS-style dock**: four favorites on a floating Liquid Glass pill, visible on all pages.
-- **Widget page**: search bar, suggestions (recently used apps) and an `AppWidgetHost` container.
+- **Widget page**: search bar, suggestions (recently used apps) and a scrollable area that stacks
+  **any number of widgets**; each one can be resized, moved up/down, configured and removed through
+  its `⋯` handle. Height and order persist across reboots.
 - **Liquid Glass**: search and the suggestion card use the
   [LiquidGlass library](https://github.com/QWEA0/Liquid-Glass-Android) with backdrop blur, edge
   lighting and a dynamic background.
@@ -47,14 +54,22 @@ screen pages — no app drawer — with widgets on their own page on the left, c
   with the launcher — no separate icon pack app required. Source:
   [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT license).
 - **Icon packs**: additionally, installed ADW/Nova icon packs can be selected in the settings.
-- **Icon style**: three surface materials — "Classic (colorful)" with just a thin edge, "Liquid
+- **Icon style**: four surface materials — "Classic (colorful)" with just a thin edge, "Liquid
   Glass (iOS 26)" with Icon Composer 27 edge lighting (white highlights at the top/bottom, dark
-  side edges, ported from [liquid-composer](https://github.com/frontedu/liquid-composer), MIT) and
-  "Gloss (skeuomorphic)" with a soft iOS 6 sheen.
-- **German interface**: strings, settings and arrays are German by default.
-- **Settings**: iOS-style grouped lists (rounded cards, sectioned) with grid size (3–6 columns),
-  icon pack, icon style, icon size, animations, layout lock, notification badges, hidden apps,
-  backup/restore, wallpaper and "Set as default launcher" with live status.
+  side edges, ported from [liquid-composer](https://github.com/frontedu/liquid-composer), MIT),
+  "Frosted Glass (milky)" with desaturated artwork under a translucent white pane and a cool corner
+  glow (inspired by frosted-glass icon packs), and "Gloss (skeuomorphic)" with a soft iOS 6 sheen
+  and a diagonal specular streak (Droppy-inspired).
+- **Localization**: English is the default resource language, German ships as a full translation.
+  By default the launcher follows the Android system language; a picker under
+  **Settings → Language** allows forcing German or English.
+- **Custom icon sets**: assign any image to an individual app, reset single icons, or export/import
+  a complete set as a ZIP (`<package>.png` per app). Own icons take precedence over icon packs
+  and system icons and are stored privately in the app.
+- **Settings**: iOS-style grouped lists (rounded cards, sectioned) with language, default-launcher
+  status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon style, icon pack,
+  grid size (3–6 columns), icon size, animations, layout lock, notification badges, hidden apps,
+  backup/restore and an about section with the current version.
 - **Edge-to-edge system bars**: status and navigation bars are transparent and show the wallpaper.
 - **Haptic feedback** and iOS-like transitions.
 
@@ -67,11 +82,11 @@ com.ioslauncher.launcher/   (namespace; shipped as de.jonasadrio.lea)
 ├── service/              # Notification listener + badge store
 ├── ui/
 │   ├── main/             # LauncherActivity: paging, icons, dock, folders, drag & drop
-│   ├── settings/         # Settings, hidden apps, backup/restore
+│   ├── settings/         # Settings, custom icons, hidden apps, backup/restore
 │   ├── view/             # Own LiquidGlass views (fallback/components)
 │   └── widget/           # Widget host and widget picker
 ├── util/                 # Extensions, haptics, interpolators
-└── widget/               # AppWidgetHost integration
+└── widget/               # AppWidgetHost integration + widget layout persistence
 ```
 
 ### Key components
@@ -86,6 +101,10 @@ com.ioslauncher.launcher/   (namespace; shipped as de.jonasadrio.lea)
 - **`IconPackRepository`** — reads ADW/Nova icon packs (`appfilter.xml`) and prefers Liquid Glass
   variants; also resolves the built-in set.
 - **`WidgetHost`** — binds system widgets into the widget container.
+- **`WidgetLayoutRepository`** — stores widget order and per-widget height (in dp), migrates the
+  old single-container ID list.
+- **`CustomIconRepository`** — decodes, squares and stores per-app images in `files/custom_icons/`
+  and handles ZIP import/export.
 - **`LayoutRepository`** — stores app order, dock and folders in `SharedPreferences`.
 
 ## Building
@@ -110,11 +129,11 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 
 ### Installing (official build)
 
-The first official release is available at
-[Releases → v1.1.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.1.0):
+The latest official release is available at
+[Releases → v1.2.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.0):
 
 ```bash
-adb install -r LEA-1.1.0-release.apk
+adb install -r LEA-1.2.0-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
@@ -138,6 +157,10 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 | Tap empty space / Home | Leave edit mode |
 | Tap the search bar | Open app and web search |
 | Tap a folder | Open the folder overlay |
+| Tap `⋯` on a widget | Resize, move, configure or remove that widget |
+| Swipe up/down on the widget page | Scroll through all widgets |
+| Settings → Custom icons | Assign per-app images or import/export a ZIP set |
+| Settings → Language | Follow the system language, or force German/English |
 
 ## Permissions
 
@@ -157,6 +180,11 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
   in the launcher settings.
 - Apple's **Icon Composer** is a macOS application; the launcher recreates its design principles
   (squircle, specular highlights, Liquid Glass variants) but cannot bundle the app itself.
+
+## Performance
+
+Profiling results, static hot spots and the pending S10/A02 test checklist live in
+[PERFORMANCE.md](PERFORMANCE.md).
 
 ## Credits
 

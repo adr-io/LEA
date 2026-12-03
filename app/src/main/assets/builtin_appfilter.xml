@@ -569,4 +569,16 @@
 <item component="ComponentInfo{com.motorola.ccc/com.motorola.ccc.ota.ui.UpgradeActivity}" drawable="ip_ios18_settings" />
 <item component="ComponentInfo{com.motorola.motocare/com.motorola.motocare.internal.HomeActivity}" drawable="ip_ios18_settings" />
 <item component="ComponentInfo{com.shopify.mobile/com.shopify.mobile.MainActivity}" drawable="ip_ios18_appstore" />
+
+<item component="ComponentInfo{com.android.stk/com.android.stk.StkMain}" drawable="ip_ios18_settings" />
+
+<!-- GrapheneOS / AOSP builds: replace the monochrome system icons with the
+     colorful iOS set so the home screen keeps the LEA look. -->
+<item component="ComponentInfo{app.grapheneos.apps/app.grapheneos.apps.ui.MainActivity}" drawable="ip_ios18_appstore" />
+<item component="ComponentInfo{app.grapheneos.camera/app.grapheneos.camera.ui.activities.MainActivity}" drawable="ip_ios18_camera" />
+<item component="ComponentInfo{app.grapheneos.pdfviewer/app.grapheneos.pdfviewer.PdfViewer}" drawable="ip_ios18_files" />
+<item component="ComponentInfo{app.vanadium.browser/com.google.android.apps.chrome.Main}" drawable="ip_ios18_safari" />
+<item component="ComponentInfo{com.android.gallery3d/com.android.gallery3d.app.GalleryActivity}" drawable="ip_ios18_photos" />
+<item component="ComponentInfo{com.android.messaging/com.android.messaging.ui.conversationlist.ConversationListActivity}" drawable="ip_ios18_messages" />
+<item component="ComponentInfo{com.b_lam.resplash/com.b_lam.resplash.ui.main.MainActivity}" drawable="ip_ios18_photos" />
 </resources>

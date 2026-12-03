@@ -7,6 +7,7 @@ import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.util.Log
 import android.util.Xml
+import com.ioslauncher.launcher.R
 import org.xmlpull.v1.XmlPullParser
 
 /**
@@ -21,7 +22,7 @@ class IconPackRepository(private val context: Context) {
     data class Pack(val packageName: String, val label: String)
 
     fun installedPacks(): List<Pack> {
-        val packs = mutableListOf(Pack(PACK_BUILTIN, "Eingebaut (iOS 18/26)"))
+        val packs = mutableListOf(Pack(PACK_BUILTIN, context.getString(R.string.icon_pack_builtin)))
         val intent = Intent(ACTION_THEMES)
         packs += context.packageManager.queryIntentActivities(intent, 0)
             .mapNotNull { info ->
@@ -78,8 +79,9 @@ class IconPackLoader(
 
     private val appContext = context.applicationContext
 
-    // The built-in pack ships with the launcher; empty package selects it.
-    private val builtin = packPackage.isBlank()
+    // The built-in pack ships with the launcher; both the empty package and the
+    // synthetic "builtin" id (used by the settings list) select it.
+    private val builtin = packPackage.isBlank() || packPackage == PACK_BUILTIN
     private val resources: Resources =
         if (builtin) appContext.resources
         else appContext.packageManager.getResourcesForApplication(packPackage)
@@ -104,16 +106,23 @@ class IconPackLoader(
 
     private fun loadDrawable(name: String): Drawable? {
         return try {
-            // iOS 26 icon packs ship Liquid Glass variants next to the flat
-            // iOS 18 icons. They are optional: their translucent artwork can look
-            // washed out, so the vivid classic icons stay the default.
-            val liquidGlass = if (preferLiquidGlass) liquidGlassVariant(name) else null
-            val resName = if (builtin) "ip_$name" else name
+            // The built-in appfilter already stores fully qualified names
+            // ("ip_ios18_files"); external packs use their own drawable names.
+            // iOS 26 packs additionally ship Liquid Glass variants next to the
+            // iOS 18 icons; they are optional, so the vivid classic icon stays
+            // the fallback.
+            val prefix = if (builtin) "ip_" else ""
+            val candidates = mutableListOf<String>()
+            if (preferLiquidGlass) {
+                liquidGlassVariant(name)?.let { candidates += prefix + it }
+            }
+            candidates += name
             val pkg = if (builtin) appContext.packageName else packPackage
-            val id = (liquidGlass?.let { resources.getIdentifier("ip_$it", "drawable", pkg) } ?: 0)
-                .takeIf { it != 0 }
-                ?: resources.getIdentifier(resName, "drawable", pkg)
-            if (id == 0) null else resources.getDrawable(id, appContext.theme)
+            for (candidate in candidates) {
+                val id = resources.getIdentifier(candidate, "drawable", pkg)
+                if (id != 0) return resources.getDrawable(id, appContext.theme)
+            }
+            null
         } catch (e: Exception) {
             Log.w(TAG, "Could not load drawable $name", e)
             null
@@ -121,8 +130,9 @@ class IconPackLoader(
     }
 
     private fun liquidGlassVariant(name: String): String? {
-        if (name.startsWith("ios26_lg_")) return null
-        val match = liquidGlassPattern.find(name) ?: return null
+        val baseName = name.removePrefix("ip_")
+        if (baseName.startsWith("ios26_lg_")) return null
+        val match = liquidGlassPattern.find(baseName) ?: return null
         val base = match.groupValues[1]
             .removeSuffix("_mono")
             .removeSuffix("_themed")
@@ -168,5 +178,6 @@ class IconPackLoader(
 
     private companion object {
         const val TAG = "IconPackLoader"
+        const val PACK_BUILTIN = "builtin"
     }
 }

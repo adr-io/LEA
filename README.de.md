@@ -23,6 +23,11 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 | ![Bearbeitungsmodus](screenshots/lea_edit_mode.png) | ![Ordner](screenshots/lea_folder.png) |
 | **Wackeln**, Minus-Abzeichen zum Deinstallieren, „Fertig“ + Einstellungen | **Ordner-Overlay** mit Scrim, solider Karte und App-Raster |
 
+| Einstellungen | Eigene Icons |
+|:---:|:---:|
+| ![Einstellungen](screenshots/lea_settings.png) | ![Eigene Icons](screenshots/lea_custom_icons.png) |
+| **Gruppierte iOS-Karten** mit Sprache, Wallpaper-Effekten, Icon-Stil u. a. | **Bilder pro App** mit eigenem Badge, ZIP-Import/-Export und Zurücksetzen |
+
 > Die Screenshots wurden auf einem Pixel 7a (GrapheneOS) mit dem eingebauten iOS-Icon-Satz
 > des Launchers aufgenommen.
 
@@ -31,7 +36,10 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 - **Bliss-Layout**: Widget-Seite ganz links (Position 0), danach die App-Seiten; Start auf der ersten App-Seite.
 - **Keine App-Schublade**: Jede installierte App liegt direkt auf einer Startbildschirmseite (4×6).
 - **iOS-Dock**: Vier Favoriten auf einer schwebenden Liquid-Glass-Pille; bleibt auf allen Seiten sichtbar.
-- **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und `AppWidgetHost`-Container.
+- **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und ein scrollbarer Bereich,
+  der **beliebig viele Widgets** untereinander stapelt. Jedes lässt sich über sein `⋯`-Menü in der
+  Höhe ändern, nach oben/unten verschieben, einrichten und entfernen; Reihenfolge und Höhen bleiben
+  über Neustarts erhalten.
 - **Liquid Glass**: Suche und Vorschlags-Karte nutzen die [LiquidGlass-Bibliothek](https://github.com/QWEA0/Liquid-Glass-Android)
   mit Backdrop-Blur, Lichtkante und dynamischem Hintergrund.
 - **Ordner**: Zwei Apps per Drag & Drop übereinanderziehen; Vorschau als 2×2-Kachel, Inhalt im Overlay,
@@ -45,14 +53,22 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
   sind im Launcher enthalten – keine separate Icon-Pack-App nötig. Quelle:
   [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT-Lizenz).
 - **Icon-Packs**: Zusätzlich lassen sich installierte ADW/Nova-Icon-Packs in den Einstellungen wählen.
-- **Icon-Stil**: Drei Obermaterialien – „Klassisch (farbig)“ nur mit dünner Lichtkante, „Liquid Glass
+- **Icon-Stil**: Vier Obermaterialien – „Klassisch (farbig)“ nur mit dünner Lichtkante, „Liquid Glass
   (iOS 26)“ mit Icon-Composer-27-Kantenlicht (weiße Glanzkanten oben/unten, dunkle Seitenkanten,
-  portiert aus [liquid-composer](https://github.com/frontedu/liquid-composer), MIT) und „Glanz
-  (Skeuomorph)“ mit weichem iOS-6-Glasschein.
-- **Deutsche Oberfläche**: Strings, Einstellungen und Arrays auf Deutsch.
-- **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, deutsche Abschnitte) mit Raster (3–6 Spalten),
-  Icon-Pack, Icon-Stil, Icon-Größe, Animationen, Layout-Sperre, Benachrichtigungs-Badges, versteckten
-  Apps, Backup/Wiederherstellung, Hintergrundbild und „Als Standard-Launcher festlegen“ inkl. Status.
+  portiert aus [liquid-composer](https://github.com/frontedu/liquid-composer), MIT), „Milchglas
+  (Frosted)“ mit entsättigtem Motiv unter einer transluzenten weißen Scheibe und kühlem Eckglanz
+  (inspiriert von Frosted-Glass-Icon-Packs) sowie „Glanz (Skeuomorph)“ mit weichem iOS-6-Glasschein
+  und diagonalem Lichtstreifen (Droppy-inspiriert).
+- **Lokalisierung**: Englisch ist die Standardsprache der Ressourcen, Deutsch liegt als vollständige
+  Übersetzung bei. Standardmäßig folgt der Launcher der Android-Systemsprache; unter
+  **Einstellungen → Sprache** lässt sich Deutsch oder Englisch auch fest einstellen.
+- **Eigene Icon-Sets**: Einzelnen Apps ein beliebiges Bild zuweisen, Icons zurücksetzen oder ein
+  komplettes Set als ZIP (`<Paket>.png` pro App) exportieren und importieren. Eigene Icons haben
+  Vorrang vor Icon-Packs und System-Symbolen und liegen privat im App-Speicher.
+- **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, Abschnitte) mit Sprache, Standard-Launcher-
+  Status, Hintergrundbild (Auswahl, Abdunkeln, Weichzeichnen, System-Wallpaper zurücksetzen),
+  Icon-Stil, Icon-Pack, Raster (3–6 Spalten), Icon-Größe, Animationen, Layout-Sperre,
+  Benachrichtigungs-Badges, versteckten Apps, Backup/Wiederherstellung und Info-Bereich mit Version.
 - **Randlose Systemleisten**: Status- und Navigationsleiste sind transparent und zeigen das Hintergrundbild.
 - **Haptisches Feedback** und iOS-artige Übergänge.
 
@@ -65,11 +81,11 @@ com.ioslauncher.launcher/
 ├── service/              # Notification-Listener + Badge-Store
 ├── ui/
 │   ├── main/             # LauncherActivity: Paging, Icons, Dock, Ordner, Drag & Drop
-│   ├── settings/         # Einstellungen, versteckte Apps, Backup/Restore
+│   ├── settings/         # Einstellungen, eigene Icons, versteckte Apps, Backup/Restore
 │   ├── view/             # Eigene LiquidGlass-Views (Fallback/Komponenten)
 │   └── widget/           # Widget-Host und Widget-Auswahl
 ├── util/                 # Extensions, Haptik, Interpolatoren
-└── widget/               # AppWidgetHost-Anbindung
+└── widget/               # AppWidgetHost-Anbindung + Widget-Layout-Persistenz
 ```
 
 ### Wichtige Komponenten
@@ -82,6 +98,10 @@ com.ioslauncher.launcher/
 - **`SquircleIconDrawable`** – maskiert jedes App-Icon als iOS-Squircle und zeichnet Glanzkante/Highlight.
 - **`IconPackRepository`** – liest ADW/Nova-Icon-Packs (`appfilter.xml`) und bevorzugt Liquid-Glass-Varianten.
 - **`WidgetHost`** – bindet System-Widgets in den Widget-Container ein.
+- **`WidgetLayoutRepository`** – speichert Widget-Reihenfolge und Höhe pro Widget (in dp) und
+  migriert die alte ID-Liste.
+- **`CustomIconRepository`** – dekodiert, quadriert und speichert eigene App-Bilder unter
+  `files/custom_icons/`; übernimmt ZIP-Import/-Export.
 - **`LayoutRepository`** – speichert App-Reihenfolge, Dock und Ordner in `SharedPreferences`.
 
 ## Bauen
@@ -107,11 +127,11 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 
 ### Installieren (offizielle Version)
 
-Die erste offizielle Version gibt es unter
-[Releases → v1.1.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.1.0):
+Die aktuelle offizielle Version gibt es unter
+[Releases → v1.2.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.0):
 
 ```bash
-adb install -r LEA-1.1.0-release.apk
+adb install -r LEA-1.2.0-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
@@ -135,6 +155,10 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 | Leere Stelle antippen / Home | Bearbeitungsmodus verlassen |
 | Suchleiste antippen | App- und Websuche öffnen |
 | Ordner antippen | Ordner-Overlay öffnen |
+| `⋯` am Widget antippen | Widget vergrößern/verkleinern, verschieben, einrichten, entfernen |
+| Auf der Widget-Seite nach oben/unten wischen | Durch alle Widgets scrollen |
+| Einstellungen → Eigene Icons | Bilder pro App zuweisen oder ZIP-Set importieren/exportieren |
+| Einstellungen → Sprache | Systemsprache folgen oder Deutsch/Englisch fest einstellen |
 
 ## Berechtigungen
 
@@ -155,6 +179,11 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 - Die Suche öffnet die Web-Suche; die App-Suche filtert parallel die installierten Apps.
 - Apple **Icon Composer** ist eine macOS-Anwendung; der Launcher bildet dessen Gestaltungsprinzipien
   nach (Squircle, Specular-Highlight, Liquid-Glass-Varianten), kann die App aber nicht bündeln.
+
+## Performance
+
+Profiling-Messwerte, statische Hotspots und die ausstehende S10/A02-Testcheckliste
+stehen in [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Credits
 

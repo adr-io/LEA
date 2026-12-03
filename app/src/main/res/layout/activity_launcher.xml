@@ -14,6 +14,14 @@
         android:scaleType="centerCrop"
         android:src="@drawable/default_wallpaper" />
 
+    <!-- Dim layer (adjustable in the settings) -->
+    <View
+        android:id="@+id/wallpaper_dim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:alpha="0" />
+
     <!-- Frosted glass overlay for depth -->
     <View
         android:layout_width="match_parent"
