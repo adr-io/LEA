@@ -10,3 +10,4 @@
 - [ ] Fehler bei Widgets und ihrer Bedienung beheben.
 - [ ] Performance auf dem Samsung Galaxy S10 untersuchen und verbessern.
 - [ ] Performance auf dem Samsung Galaxy A02 untersuchen und verbessern. 
+- [ ] übeersetzen auf englisch und systemsprachen
