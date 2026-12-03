@@ -1,8 +1,8 @@
 [![Deutsch](https://img.shields.io/badge/Sprache-Deutsch-blue)](README.de.md)
 
-# LΞA — Liquid. Elevated. Aesthetic.
+# LΞA — Liquid. Elevated. Aesthetic. Android Launcher
 
-**LΞA** (formerly "iOS Launcher") is a slim Android launcher: every app lives directly on the home
+**LΞA** is a slim Android launcher: every app lives directly on the home
 screen pages — no app drawer — with widgets on their own page on the left, combined with modern
 **Liquid Glass** effects for search and suggestions.
 
