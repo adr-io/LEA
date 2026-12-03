@@ -1433,18 +1433,35 @@ class LauncherActivity : AppCompatActivity() {
             setImageResource(R.drawable.ic_search)
             setColorFilter(0x99FFFFFF.toInt())
         }
-        val row = LinearLayout(this).apply {
+        val inner = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x26FFFFFF.toInt())
-                cornerRadius = dpToPx(12f).toFloat()
-            }
             setPadding(dpToPx(14f), 0, dpToPx(14f), 0)
             addView(icon, LinearLayout.LayoutParams(dpToPx(20f), dpToPx(20f)))
             addView(field, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
             ).apply { marginStart = dpToPx(10f) })
+        }
+        // Real liquid glass: blurs the wallpaper behind the field.
+        val glass = com.example.liquidglass.LiquidGlassView(this)
+        glass.cornerRadius = dpToPx(12f).toFloat()
+        glass.glassTint = 0x26FFFFFF.toInt()
+        glass.enableBackdropBlur = true
+        findViewById<View?>(R.id.wallpaper)?.let { glass.backdropSource = it }
+        glass.addView(
+            inner,
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(
+                glass,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
+                )
+            )
         }
         return row to field
     }

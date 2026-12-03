@@ -5,6 +5,12 @@
     android:layout_height="match_parent"
     >
 
+    <ImageView
+        android:id="@+id/wallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -20,17 +26,33 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
+        <com.example.liquidglass.LiquidGlassView
+            android:id="@+id/toolbar_glass"
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:layout_marginStart="14dp"
             android:layout_marginEnd="14dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/toolbar_bg"
-            android:elevation="0dp"
-            app:titleTextAppearance="@style/ToolbarTitle.IOS"
-            app:titleTextColor="@color/on_surface" />
+            app:adaptiveTint="true"
+            app:backdropSourceId="@id/wallpaper"
+            app:bevelWidth="24dp"
+            app:cornerRadius="26dp"
+            app:dispersionStrength="0.12"
+            app:glassMaterial="regular"
+            app:glassTint="#1FFFFFFF"
+            app:refractionFalloff="2"
+            app:refractionHeight="14dp"
+            app:sensorHighlight="true">
+
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:elevation="0dp"
+                app:titleTextAppearance="@style/ToolbarTitle.IOS"
+                app:titleTextColor="@color/on_surface" />
+        </com.example.liquidglass.LiquidGlassView>
     </com.google.android.material.appbar.AppBarLayout>
 
     <FrameLayout

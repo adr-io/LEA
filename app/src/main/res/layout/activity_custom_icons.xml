@@ -1,39 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
+    <ImageView
+        android:id="@+id/wallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+    <com.example.liquidglass.LiquidGlassView
+        android:id="@+id/toolbar_glass"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_marginStart="14dp"
         android:layout_marginTop="10dp"
         android:layout_marginEnd="14dp"
-        android:background="@drawable/toolbar_bg"
-        android:elevation="0dp"
-        app:titleTextAppearance="@style/ToolbarTitle.IOS"
-        app:titleTextColor="@color/on_surface" />
+        app:adaptiveTint="true"
+        app:backdropSourceId="@id/wallpaper"
+        app:bevelWidth="24dp"
+        app:cornerRadius="26dp"
+        app:dispersionStrength="0.12"
+        app:glassMaterial="regular"
+        app:glassTint="#1FFFFFFF"
+        app:refractionFalloff="2"
+        app:refractionHeight="14dp"
+        app:sensorHighlight="true">
 
-    <EditText
-        android:id="@+id/icon_search"
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:elevation="0dp"
+            app:titleTextAppearance="@style/ToolbarTitle.IOS"
+            app:titleTextColor="@color/on_surface" />
+    </com.example.liquidglass.LiquidGlassView>
+
+    <com.example.liquidglass.LiquidGlassView
+        android:id="@+id/search_glass"
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginStart="16dp"
         android:layout_marginTop="14dp"
         android:layout_marginEnd="16dp"
-        android:background="@drawable/search_field_bg"
-        android:hint="@string/custom_icons_search"
-        android:imeOptions="actionSearch"
-        android:inputType="text"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:singleLine="true"
-        android:textColor="@color/on_surface"
-        android:textColorHint="@color/on_surface_variant"
-        android:textSize="15sp" />
+        app:adaptiveTint="true"
+        app:backdropSourceId="@id/wallpaper"
+        app:bevelWidth="20dp"
+        app:cornerRadius="23dp"
+        app:dispersionStrength="0.12"
+        app:glassMaterial="regular"
+        app:glassTint="#1FFFFFFF"
+        app:refractionFalloff="2"
+        app:refractionHeight="12dp"
+        app:sensorHighlight="true">
+
+        <EditText
+            android:id="@+id/icon_search"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:hint="@string/custom_icons_search"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:textColor="@color/on_surface"
+            android:textColorHint="@color/on_surface_variant"
+            android:textSize="15sp" />
+    </com.example.liquidglass.LiquidGlassView>
 
     <HorizontalScrollView
         android:layout_width="match_parent"
@@ -76,9 +118,12 @@
             android:id="@+id/icon_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:background="@drawable/preference_row_bg"
             android:clipToPadding="false"
-            android:divider="@android:color/transparent"
-            android:dividerHeight="0dp"
+            android:divider="#1AFFFFFF"
+            android:dividerHeight="1dp"
             android:paddingBottom="24dp"
             android:scrollbars="none" />
 
@@ -92,4 +137,5 @@
             android:textColor="@color/on_surface_variant"
             android:textSize="14sp" />
     </FrameLayout>
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>

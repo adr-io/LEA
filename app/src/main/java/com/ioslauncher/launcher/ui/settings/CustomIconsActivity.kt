@@ -24,6 +24,7 @@ import androidx.appcompat.widget.Toolbar
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.CustomIconRepository
 import com.ioslauncher.launcher.util.ScreenEdges
+import com.ioslauncher.launcher.util.WallpaperPreview
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import java.util.Locale
 
@@ -129,7 +130,15 @@ class CustomIconsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_custom_icons)
-        ScreenEdges.apply(this, findViewById(R.id.toolbar), findViewById(R.id.icon_list))
+        ScreenEdges.apply(this, findViewById(R.id.toolbar_glass), findViewById(R.id.icon_list))
+        Thread {
+            val bitmap = WallpaperPreview.load(this)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                }
+            }
+        }.start()
 
         repository = CustomIconRepository(this)
 
@@ -153,6 +162,7 @@ class CustomIconsActivity : AppCompatActivity() {
 
         val list = findViewById<ListView>(R.id.icon_list)
         list.emptyView = findViewById(R.id.icon_empty)
+        list.clipToOutline = true
         adapter = IconAdapter()
         list.adapter = adapter
 

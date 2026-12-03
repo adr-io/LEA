@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -32,6 +33,7 @@ import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.service.isNotificationAccessGranted
 import com.ioslauncher.launcher.ui.IosSheets
 import com.ioslauncher.launcher.util.ScreenEdges
+import com.ioslauncher.launcher.util.WallpaperPreview
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -43,6 +45,14 @@ class SettingsActivity : AppCompatActivity() {
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
+        Thread {
+            val bitmap = WallpaperPreview.load(this)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                }
+            }
+        }.start()
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -65,6 +75,12 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     class SettingsFragment : PreferenceFragmentCompat() {
+
+        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+            super.onViewCreated(view, savedInstanceState)
+            listView?.addItemDecoration(GroupedPreferenceDecoration(requireContext()))
+        }
+
 
         private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) setWallpaper(uri)
@@ -459,6 +475,14 @@ class HiddenAppsActivity : AppCompatActivity() {
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
+        Thread {
+            val bitmap = WallpaperPreview.load(this)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                }
+            }
+        }.start()
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -481,6 +505,12 @@ class HiddenAppsActivity : AppCompatActivity() {
     }
 
     class HiddenAppsFragment : PreferenceFragmentCompat() {
+
+        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+            super.onViewCreated(view, savedInstanceState)
+            listView?.addItemDecoration(GroupedPreferenceDecoration(requireContext()))
+        }
+
 
         private val handler = Handler(Looper.getMainLooper())
 
@@ -545,6 +575,14 @@ class BackupRestoreActivity : AppCompatActivity() {
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
+        Thread {
+            val bitmap = WallpaperPreview.load(this)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                }
+            }
+        }.start()
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -567,6 +605,12 @@ class BackupRestoreActivity : AppCompatActivity() {
     }
 
     class BackupFragment : PreferenceFragmentCompat() {
+
+        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+            super.onViewCreated(view, savedInstanceState)
+            listView?.addItemDecoration(GroupedPreferenceDecoration(requireContext()))
+        }
+
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             val screen: PreferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
