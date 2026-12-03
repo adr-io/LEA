@@ -30,12 +30,19 @@ import com.ioslauncher.launcher.data.HiddenAppsRepository
 import com.ioslauncher.launcher.data.IconPackRepository
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.service.isNotificationAccessGranted
+import com.ioslauncher.launcher.ui.IosSheets
+import com.ioslauncher.launcher.util.ScreenEdges
 
 class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        ScreenEdges.apply(
+            this,
+            findViewById(R.id.app_bar),
+            findViewById(R.id.settings_container)
+        )
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -371,43 +378,19 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
             val current = prefs.getInt(key, min).coerceIn(min, max)
-            val seek = SeekBar(context).apply {
-                this.max = (max - min) / step
-                progress = ((current - min) / step).coerceIn(0, this.max)
-            }
-            val label = TextView(context).apply {
-                setTextColor(0xFFFFFFFF.toInt())
-                textSize = 16f
-                setPadding(0, 0, 0, dpToPx(8))
-            }
-            fun updateLabel() {
-                label.text = format(min + seek.progress * step)
-            }
-            updateLabel()
-            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) =
-                    updateLabel()
-
-                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-            })
-
-            val box = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dpToPx(24), dpToPx(8), dpToPx(24), 0)
-                addView(label)
-                addView(seek)
-            }
-
-            androidx.appcompat.app.AlertDialog.Builder(context)
-                .setTitle(titleRes)
-                .setView(box)
-                .setPositiveButton(R.string.ok) { _, _ ->
-                    prefs.edit().putInt(key, min + seek.progress * step).apply()
+            IosSheets.slider(
+                context,
+                context.getString(titleRes),
+                current,
+                min,
+                max,
+                step,
+                format,
+                { value ->
+                    prefs.edit().putInt(key, value).apply()
                     updateWallpaperSummary()
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            )
         }
 
         private fun dpToPx(dp: Int): Int =
@@ -471,6 +454,11 @@ class HiddenAppsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        ScreenEdges.apply(
+            this,
+            findViewById(R.id.app_bar),
+            findViewById(R.id.settings_container)
+        )
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -552,6 +540,11 @@ class BackupRestoreActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        ScreenEdges.apply(
+            this,
+            findViewById(R.id.app_bar),
+            findViewById(R.id.settings_container)
+        )
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)

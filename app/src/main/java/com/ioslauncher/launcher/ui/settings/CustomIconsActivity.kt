@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.CustomIconRepository
+import com.ioslauncher.launcher.util.ScreenEdges
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import java.util.Locale
 
@@ -128,6 +129,7 @@ class CustomIconsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_custom_icons)
+        ScreenEdges.apply(this, findViewById(R.id.toolbar), findViewById(R.id.icon_list))
 
         repository = CustomIconRepository(this)
 

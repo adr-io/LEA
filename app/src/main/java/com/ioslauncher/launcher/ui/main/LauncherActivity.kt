@@ -37,6 +37,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -66,13 +67,14 @@ import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.AppInfo
 import com.ioslauncher.launcher.data.AppRepository
 import com.ioslauncher.launcher.data.CustomIconRepository
+import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import com.ioslauncher.launcher.data.FolderInfo
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.data.SavedFolder
 import com.ioslauncher.launcher.data.SavedLayout
 import com.ioslauncher.launcher.service.NotificationBadgeStore
 import com.ioslauncher.launcher.ui.settings.SettingsActivity
-import com.ioslauncher.launcher.ui.widget.WidgetPickerDialog
+
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.HapticFeedback
@@ -586,6 +588,7 @@ class LauncherActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    sheetVisible() -> hideSheet()
                     isFolderOpen -> closeFolder()
                     isEditMode -> exitEditMode()
                     // On the home screen back must never leave the launcher
@@ -1290,6 +1293,163 @@ class LauncherActivity : AppCompatActivity() {
     // Drag & drop
     // ---------------------------------------------------------------------------------------------
 
+    // ---------------------------------------------------------------------------------------------
+    // iOS bottom sheets (rendered inside the activity, above everything)
+    // ---------------------------------------------------------------------------------------------
+
+    private fun showSheet(content: View) {
+        val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: return
+        overlay.removeCallbacks {}
+        overlay.removeAllViews()
+        overlay.addView(
+            content,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        overlay.visibility = View.VISIBLE
+        overlay.isClickable = true
+        overlay.setOnClickListener { hideSheet() }
+        if (animationsEnabled) {
+            content.alpha = 0f
+            content.translationY = dpToPxF(48f)
+            content.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(animDuration(240))
+                .setInterpolator(DecelerateInterpolator(1.5f))
+                .start()
+        } else {
+            content.alpha = 1f
+        }
+    }
+
+    private fun hideSheet(after: (() -> Unit)? = null) {
+        val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: run { after?.invoke(); return }
+        if (overlay.visibility != View.VISIBLE || overlay.childCount == 0) {
+            overlay.visibility = View.GONE
+            after?.invoke()
+            return
+        }
+        val content = overlay.getChildAt(0)
+        val finish = {
+            overlay.visibility = View.GONE
+            overlay.removeAllViews()
+            after?.invoke()
+        }
+        if (animationsEnabled && content != null) {
+            content.animate()
+                .alpha(0f)
+                .translationY(dpToPxF(36f))
+                .setDuration(animDuration(170))
+                .withEndAction { finish() }
+                .start()
+        } else {
+            finish()
+        }
+    }
+
+    private fun sheetVisible(): Boolean =
+        findViewById<FrameLayout>(R.id.sheet_overlay)?.visibility == View.VISIBLE
+
+    private fun sheetRoot(topAligned: Boolean = false): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (topAligned) Gravity.TOP else Gravity.BOTTOM
+            setPadding(
+                dpToPx(10f),
+                if (topAligned) dpToPx(12f) + (viewPager?.paddingTop ?: 0) else 0,
+                dpToPx(10f),
+                dpToPx(14f) + (viewPager?.paddingBottom ?: 0)
+            )
+        }
+    }
+
+    private fun sheetCard(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundResource(R.drawable.ios_sheet_bg)
+        setPadding(0, dpToPx(8f), 0, dpToPx(8f))
+    }
+
+    private fun sheetHairline(): View = View(this).apply {
+        setBackgroundColor(0x1AFFFFFF.toInt())
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(1f)
+        )
+    }
+
+    private fun sheetRow(
+        label: String,
+        bold: Boolean = false,
+        destructive: Boolean = false,
+        onClick: (() -> Unit)? = null
+    ): TextView = TextView(this).apply {
+        text = label
+        textSize = 17f
+        setTypeface(typeface, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        setTextColor(if (destructive) 0xFFFF453A.toInt() else 0xFFFFFFFF.toInt())
+        gravity = Gravity.CENTER
+        minHeight = dpToPx(54f)
+        setOnClickListener {
+            hideSheet()
+            onClick?.invoke()
+        }
+    }
+
+    private fun sheetTitle(label: String): TextView = TextView(this).apply {
+        text = label
+        textSize = 13f
+        setTextColor(0xFF98989E.toInt())
+        gravity = Gravity.CENTER
+        minHeight = dpToPx(42f)
+    }
+
+    private fun sheetCancel(label: String = getString(R.string.cancel)): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            minHeight = dpToPx(56f)
+            setBackgroundResource(R.drawable.ios_sheet_bg)
+            setOnClickListener { hideSheet() }
+        }
+
+    /** Rounded dark field with an icon and an input, used by search sheets. */
+    private fun sheetSearchField(hint: String): Pair<LinearLayout, EditText> {
+        val field = EditText(this).apply {
+            this.hint = hint
+            setSingleLine()
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = null
+            setPadding(dpToPx(14f), 0, dpToPx(14f), 0)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0x80FFFFFF.toInt())
+            textSize = 16f
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_search)
+            setColorFilter(0x99FFFFFF.toInt())
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x26FFFFFF.toInt())
+                cornerRadius = dpToPx(12f).toFloat()
+            }
+            setPadding(dpToPx(14f), 0, dpToPx(14f), 0)
+            addView(icon, LinearLayout.LayoutParams(dpToPx(20f), dpToPx(20f)))
+            addView(field, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
+            ).apply { marginStart = dpToPx(10f) })
+        }
+        return row to field
+    }
+
+
     private fun startDrag(view: View, app: AppInfo) {
         if (isLayoutLocked) return
         stopWiggle(view)
@@ -1780,33 +1940,32 @@ class LauncherActivity : AppCompatActivity() {
     private fun openSearch() {
         HapticFeedback.light(this)
 
-        val queryField = EditText(this).apply {
-            hint = getString(R.string.search_hint)
-            setSingleLine()
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            setPadding(dpToPx(20f), dpToPx(16f), dpToPx(20f), dpToPx(12f))
+        val listHeight = (resources.displayMetrics.heightPixels * 0.46f).toInt()
+        val (searchField, queryField) = sheetSearchField(getString(R.string.search_hint))
+
+        val card = sheetCard().apply {
+            setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(6f))
+            addView(searchField, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
+            ))
         }
 
-        val listView = ListView(this)
+        val listView = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(0x1AFFFFFF.toInt())
+            dividerHeight = dpToPx(1f)
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
         val adapter = SearchAdapter()
         listView.adapter = adapter
+        card.addView(listView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, listHeight
+        ).apply { topMargin = dpToPx(12f) })
 
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(queryField, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-            addView(listView, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dpToPx(360f)
-            ))
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setView(container)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
+        val root = sheetRoot(topAligned = true)
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
 
         fun update(query: String) {
             adapter.submit(appRepository.searchApps(query), query)
@@ -1826,7 +1985,7 @@ class LauncherActivity : AppCompatActivity() {
             if (isSearch) {
                 val query = queryField.text.toString().trim()
                 if (query.isNotEmpty()) {
-                    dialog.dismiss()
+                    hideSheet()
                     openWebSearch(query)
                 }
                 true
@@ -1835,18 +1994,12 @@ class LauncherActivity : AppCompatActivity() {
 
         listView.setOnItemClickListener { _, _, position, _ ->
             val entry = adapter.getItem(position)
-            dialog.dismiss()
+            hideSheet()
             if (entry.app != null) launchApp(entry.app) else openWebSearch(queryField.text.toString())
         }
 
         update("")
-        dialog.show()
-        dialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
         queryField.requestFocus()
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(queryField, InputMethodManager.SHOW_IMPLICIT)
     }
@@ -1873,22 +2026,28 @@ class LauncherActivity : AppCompatActivity() {
             val row = (convertView as? LinearLayout) ?: LinearLayout(this@LauncherActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dpToPx(20f), dpToPx(8f), dpToPx(20f), dpToPx(8f))
+                setPadding(dpToPx(14f), dpToPx(10f), dpToPx(14f), dpToPx(10f))
             }
             row.removeAllViews()
 
             val entry = entries[position]
+            val isWeb = entry.app == null
             val icon = ImageView(this@LauncherActivity).apply {
-                layoutParams = LinearLayout.LayoutParams(dpToPx(38f), dpToPx(38f)).apply {
-                    marginEnd = dpToPx(16f)
+                layoutParams = LinearLayout.LayoutParams(dpToPx(34f), dpToPx(34f)).apply {
+                    marginEnd = dpToPx(14f)
                 }
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setImageDrawable(entry.app?.icon)
+                if (isWeb) {
+                    setImageResource(R.drawable.ic_search)
+                    setColorFilter(0xFF0A84FF.toInt())
+                } else {
+                    setImageDrawable(entry.app?.icon)
+                }
             }
             val text = TextView(this@LauncherActivity).apply {
                 this.text = entry.title
                 textSize = 16f
-                setTextColor(0xDDFFFFFF.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
@@ -1945,81 +2104,24 @@ class LauncherActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
 
-        // iOS action sheet: a card of stacked rows, plus a separate cancel
-        // card below. Slides up from the bottom edge.
-        val dialog = Dialog(this)
-        val sheet = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(10f), 0, dpToPx(10f), dpToPx(14f))
-        }
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.ios_sheet_bg)
-        }
+        val card = sheetCard()
         actions.forEachIndexed { index, (label, action) ->
-            if (index > 0) {
-                card.addView(
-                    View(this).apply { setBackgroundColor(0x1FFFFFFF) },
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        dpToPx(1f)
-                    )
-                )
-            }
-            card.addView(
-                TextView(this).apply {
-                    text = label
-                    textSize = 17f
-                    setTextColor(0xFFFFFFFF.toInt())
-                    gravity = Gravity.CENTER
-                    minHeight = dpToPx(54f)
-                    setOnClickListener {
-                        dialog.dismiss()
-                        action()
-                    }
-                },
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
+            if (index > 0) card.addView(sheetHairline())
+            card.addView(sheetRow(label) { action() })
         }
-        sheet.addView(
-            card,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
         )
-        val cancel = TextView(this).apply {
-            text = getString(R.string.cancel)
-            textSize = 17f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(0xFFFFFFFF.toInt())
-            gravity = Gravity.CENTER
-            minHeight = dpToPx(56f)
-            setBackgroundResource(R.drawable.ios_sheet_bg)
-            setOnClickListener { dialog.dismiss() }
-        }
-        sheet.addView(
-            cancel,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dpToPx(10f) }
-        )
-
-        dialog.setContentView(sheet)
-        dialog.window?.apply {
-            setBackgroundDrawableResource(android.R.color.transparent)
-            setLayout(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            setGravity(Gravity.BOTTOM)
-            setWindowAnimations(android.R.style.Animation_Dialog)
-        }
-        dialog.show()
+        root.addView(spacer)
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
     }
 
     private fun requestDefaultLauncher() {
@@ -2059,7 +2161,154 @@ class LauncherActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.widgets_not_supported, Toast.LENGTH_SHORT).show()
             return
         }
-        WidgetPickerDialog(this, providers) { provider -> bindWidget(provider) }.show()
+        openWidgetPicker(providers)
+    }
+
+    /** iOS-style widget picker: search field plus a scrollable provider list. */
+    private fun openWidgetPicker(providers: List<android.appwidget.AppWidgetProviderInfo>) {
+        val pm = packageManager
+        data class Item(
+            val provider: android.appwidget.AppWidgetProviderInfo,
+            val title: String,
+            val appLabel: String
+        )
+        val allItems = providers.map { provider ->
+            val widgetLabel = runCatching { provider.loadLabel(pm).toString() }
+                .getOrElse { provider.provider.packageName }
+            val appLabel = runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(provider.provider.packageName, 0))
+                    .toString()
+            }.getOrElse { provider.provider.packageName }
+            Item(provider, widgetLabel, appLabel)
+        }
+
+        val (searchField, queryField) = sheetSearchField(getString(R.string.widget_picker_search))
+        val listHeight = (resources.displayMetrics.heightPixels * 0.48f).toInt()
+
+        val listView = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(0x1AFFFFFF.toInt())
+            dividerHeight = dpToPx(1f)
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val emptyView = TextView(this).apply {
+            text = getString(R.string.widget_picker_empty)
+            textSize = 14f
+            setTextColor(0xFF98989E.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dpToPx(24f), dpToPx(24f), dpToPx(24f), dpToPx(24f))
+        }
+        val shown = mutableListOf<Item>()
+        val adapter = object : BaseAdapter() {
+            override fun getCount(): Int = shown.size
+            override fun getItem(position: Int): Item = shown[position]
+            override fun getItemId(position: Int): Long = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = (convertView as? LinearLayout) ?: LinearLayout(this@LauncherActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dpToPx(10f), dpToPx(10f), dpToPx(10f), dpToPx(10f))
+                }
+                row.removeAllViews()
+                val item = shown[position]
+                val icon = ImageView(this@LauncherActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(dpToPx(40f), dpToPx(40f))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    val appIcon = runCatching { pm.getApplicationIcon(item.provider.provider.packageName) }.getOrNull()
+                    setImageDrawable(appIcon?.let { SquircleIconDrawable(it) })
+                }
+                val labels = LinearLayout(this@LauncherActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                labels.addView(TextView(this@LauncherActivity).apply {
+                    text = item.title
+                    textSize = 16f
+                    setTextColor(0xFFFFFFFF.toInt())
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                })
+                labels.addView(TextView(this@LauncherActivity).apply {
+                    text = getString(R.string.widget_picker_app, item.appLabel)
+                    textSize = 12f
+                    setTextColor(0xFF98989E.toInt())
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                })
+                row.addView(icon)
+                row.addView(labels, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dpToPx(14f) })
+                return row
+            }
+        }
+        fun applyFilter(query: String) {
+            val normalized = query.trim().lowercase()
+            shown.clear()
+            shown.addAll(allItems.filter {
+                normalized.isEmpty() ||
+                    it.title.lowercase().contains(normalized) ||
+                    it.appLabel.lowercase().contains(normalized)
+            })
+            adapter.notifyDataSetChanged()
+            emptyView.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        listView.adapter = adapter
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val item = shown.getOrNull(position) ?: return@setOnItemClickListener
+            hideSheet {
+                bindWidget(item.provider)
+            }
+        }
+
+        val card = sheetCard().apply {
+            setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(6f))
+            addView(sheetTitle(getString(R.string.add_widget)))
+            addView(TextView(this@LauncherActivity).apply {
+                text = getString(R.string.widget_picker_subtitle)
+                textSize = 12f
+                setTextColor(0x80EBEBF5.toInt())
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            addView(searchField, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
+            ).apply { topMargin = dpToPx(10f) })
+            val holder = FrameLayout(this@LauncherActivity)
+            holder.addView(listView, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, listHeight
+            ))
+            holder.addView(emptyView, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ))
+            addView(holder, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(10f) })
+        }
+
+        val root = sheetRoot(topAligned = false)
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        )
+        root.addView(spacer)
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
+        applyFilter("")
+
+        queryField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                applyFilter(s?.toString().orEmpty())
+            }
+        })
     }
 
     private fun bindWidget(provider: android.appwidget.AppWidgetProviderInfo) {
@@ -2275,32 +2524,45 @@ class LauncherActivity : AppCompatActivity() {
         val entries = widgetEntries()
         val index = entries.indexOfFirst { it.id == widgetId }
         val info = widgetHost.providerInfo(widgetId)
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        val card = sheetCard()
+        card.addView(sheetTitle(info?.loadLabel(packageManager) ?: getString(R.string.widgets)))
+        card.addView(sheetHairline())
 
+        val rows = mutableListOf<Pair<String, () -> Unit>>()
         if (info?.configure != null) {
-            actions += getString(R.string.widget_configure) to { configureWidget(widgetId, info) }
+            rows += getString(R.string.widget_configure) to { configureWidget(widgetId, info) }
         }
-        actions += getString(R.string.widget_resize) to { showWidgetResizeDialog(widgetId) }
+        rows += getString(R.string.widget_resize) to { showWidgetResizeDialog(widgetId) }
         if (index > 0) {
-            actions += getString(R.string.widget_move_up) to {
+            rows += getString(R.string.widget_move_up) to {
                 widgetLayoutRepository.move(widgetId, -1)
                 rebuildWidgetPage()
             }
         }
         if (index >= 0 && index < entries.lastIndex) {
-            actions += getString(R.string.widget_move_down) to {
+            rows += getString(R.string.widget_move_down) to {
                 widgetLayoutRepository.move(widgetId, 1)
                 rebuildWidgetPage()
             }
         }
-        actions += getString(R.string.remove) to { confirmRemoveWidget(widgetId) }
+        rows += getString(R.string.remove) to { confirmRemoveWidget(widgetId) }
+        rows.forEach { (label, action) ->
+            card.addView(sheetRow(label) { action() })
+        }
 
-        AlertDialog.Builder(this)
-            .setTitle(info?.loadLabel(packageManager) ?: getString(R.string.widgets))
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
-                actions.getOrNull(which)?.second?.invoke()
-            }
-            .show()
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        )
+        root.addView(spacer)
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
     }
 
     private fun showWidgetResizeDialog(widgetId: Int) {
@@ -2309,15 +2571,26 @@ class LauncherActivity : AppCompatActivity() {
         val max = WidgetLayoutRepository.MAX_HEIGHT_DP
         val current = widgetLayoutRepository.heightFor(widgetId).coerceIn(min, max)
 
+        val card = sheetCard()
+        card.addView(sheetTitle(getString(R.string.widget_resize)))
+        val valueLabel = TextView(this).apply {
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(0, dpToPx(8f), 0, dpToPx(10f))
+        }
+        card.addView(valueLabel, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
         val seek = SeekBar(this).apply {
             this.max = (max - min) / step
             progress = ((current - min) / step).coerceIn(0, this.max)
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFF0A84FF.toInt())
+            thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
         }
-        val valueLabel = TextView(this).apply {
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 16f
-            setPadding(0, 0, 0, dpToPx(8f))
-        }
+        card.addView(seek, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dpToPx(12f), 0, dpToPx(12f), dpToPx(10f)) })
         fun updateLabel() {
             valueLabel.text = getString(
                 R.string.widget_height_value,
@@ -2333,24 +2606,34 @@ class LauncherActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(bar: SeekBar?) = Unit
         })
 
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dpToPx(24f), dpToPx(8f), dpToPx(24f), 0)
-            addView(valueLabel)
-            addView(seek)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle(R.string.widget_resize)
-            .setView(box)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val heightDp = min + seek.progress * step
-                widgetLayoutRepository.setHeight(widgetId, heightDp)
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        )
+        root.addView(spacer)
+        val done = TextView(this).apply {
+            text = getString(R.string.done)
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            minHeight = dpToPx(56f)
+            setBackgroundResource(R.drawable.ios_sheet_bg)
+            setOnClickListener {
+                widgetLayoutRepository.setHeight(widgetId, min + seek.progress * step)
                 widgetViews.remove(widgetId)
                 rebuildWidgetPage()
+                hideSheet()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        }
+        root.addView(done, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
     }
 
     private fun configureWidget(widgetId: Int, info: AppWidgetProviderInfo) {
@@ -2370,18 +2653,30 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun confirmRemoveWidget(widgetId: Int) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.remove_widget)
-            .setPositiveButton(R.string.remove) { _, _ ->
-                widgetViews.remove(widgetId)?.let { view ->
-                    (view.parent as? ViewGroup)?.removeView(view)
-                }
-                widgetHost.deleteWidget(widgetId)
-                widgetLayoutRepository.remove(widgetId)
-                rebuildWidgetPage()
+        val card = sheetCard()
+        card.addView(sheetTitle(getString(R.string.remove_widget)))
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.remove), destructive = true) {
+            widgetViews.remove(widgetId)?.let { view ->
+                (view.parent as? ViewGroup)?.removeView(view)
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            widgetHost.deleteWidget(widgetId)
+            widgetLayoutRepository.remove(widgetId)
+            rebuildWidgetPage()
+        })
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        )
+        root.addView(spacer)
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
     }
 
     // ---------------------------------------------------------------------------------------------

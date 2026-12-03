@@ -89,4 +89,12 @@
         android:layout_height="match_parent"
         android:background="#D90A1622"
         android:visibility="gone" />
+
+    <!-- Bottom sheet overlay (home menu, search, widget picker, sliders) -->
+    <FrameLayout
+        android:id="@+id/sheet_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66000000"
+        android:visibility="gone" />
 </FrameLayout>

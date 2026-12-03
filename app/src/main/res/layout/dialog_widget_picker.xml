@@ -2,100 +2,112 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/dialog_surface"
     android:orientation="vertical"
-    android:paddingStart="18dp"
-    android:paddingTop="20dp"
-    android:paddingEnd="18dp"
-    android:paddingBottom="12dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/add_widget"
-        android:textColor="@color/on_surface"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="@string/widget_picker_subtitle"
-        android:textColor="@color/on_surface_variant"
-        android:textSize="13sp" />
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/picker_search_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layout_height="wrap_content"
+        android:background="@drawable/ios_sheet_bg"
+        android:orientation="vertical"
         android:paddingStart="14dp"
-        android:paddingEnd="14dp">
-
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:src="@drawable/ic_search"
-            android:tint="@color/on_surface_variant" />
-
-        <EditText
-            android:id="@+id/widget_search"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@null"
-            android:hint="@string/widget_picker_search"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1"
-            android:padding="0dp"
-            android:textColor="@color/on_surface"
-            android:textColorHint="#80FFFFFF"
-            android:textSize="15sp" />
-    </LinearLayout>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="330dp"
-        android:layout_marginTop="10dp">
-
-        <ListView
-            android:id="@+id/widget_list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:divider="#1AFFFFFF"
-            android:dividerHeight="1dp"
-            android:overScrollMode="never"
-            android:scrollbars="none" />
+        android:paddingTop="10dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="10dp">
 
         <TextView
-            android:id="@+id/widget_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
             android:gravity="center"
-            android:padding="24dp"
-            android:text="@string/widget_picker_empty"
-            android:textColor="@color/on_surface_variant"
-            android:textSize="14sp"
-            android:visibility="gone" />
-    </FrameLayout>
+            android:text="@string/add_widget"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:text="@string/widget_picker_subtitle"
+            android:textColor="#80EBEBF5"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/ios_search_field"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                android:tint="#99FFFFFF" />
+
+            <EditText
+                android:id="@+id/widget_search"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/widget_picker_search"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:textColor="@android:color/white"
+                android:textColorHint="#80FFFFFF"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/widget_list_holder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp">
+
+            <ListView
+                android:id="@+id/widget_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="#1AFFFFFF"
+                android:dividerHeight="1dp"
+                android:overScrollMode="never"
+                android:scrollbars="none" />
+
+            <TextView
+                android:id="@+id/widget_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="@string/widget_picker_empty"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/widget_cancel"
-        android:layout_width="wrap_content"
-        android:layout_height="44dp"
-        android:layout_gravity="end"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/ios_sheet_bg"
         android:gravity="center"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
         android:text="@string/cancel"
-        android:textColor="@color/accent_blue"
-        android:textSize="15sp"
+        android:textColor="@android:color/white"
+        android:textSize="17sp"
         android:textStyle="bold" />
 </LinearLayout>

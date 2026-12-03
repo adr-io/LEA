@@ -128,10 +128,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.2.4](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.4):
+[Releases → v1.2.5](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.5):
 
 ```bash
-adb install -r LEA-1.2.4-release.apk
+adb install -r LEA-1.2.5-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen

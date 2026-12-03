@@ -33,13 +33,16 @@
     -->
     <style name="Theme.IOSLauncher.Home" parent="Theme.IOSLauncher">
         <item name="android:windowShowWallpaper">true</item>
-        <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     
     <style name="Theme.IOSLauncher.Settings" parent="Theme.IOSLauncher">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowEnterAnimation">@anim/slide_up</item>
         <item name="android:windowExitAnimation">@anim/fade_out</item>
         <item name="preferenceTheme">@style/PreferenceTheme.IOSLauncher</item>
