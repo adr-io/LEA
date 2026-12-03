@@ -582,7 +582,10 @@ class LauncherActivity : AppCompatActivity() {
                 when {
                     isFolderOpen -> closeFolder()
                     isEditMode -> exitEditMode()
-                    else -> moveTaskToBack(true)
+                    // On the home screen back must never leave the launcher
+                    // (iOS behavior); moving the task back would surface stale
+                    // apps that were opened before.
+                    else -> Unit
                 }
             }
         })
