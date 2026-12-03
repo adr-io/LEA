@@ -18,8 +18,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -77,10 +75,12 @@ import com.ioslauncher.launcher.ui.widget.WidgetPickerDialog
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.HapticFeedback
+import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -113,7 +113,13 @@ class LauncherActivity : AppCompatActivity() {
     private var pageCount = 1
     private var gridColumns = 4
     private var iconScale = 1f
+    private var animationScale = 1f
     private var animationsEnabled = true
+    private var wallpaperSource: Bitmap? = null
+    private var wallpaperBlurred: Bitmap? = null
+    private var wallpaperBlurRadius = -1
+    private var loadedWallpaperUri: String? = null
+    private var loadedSystemWallpaperId: Int = -1
     private var isLayoutLocked = false
     private var showSearchBar = true
     private var showNotificationBadges = true
@@ -149,12 +155,13 @@ class LauncherActivity : AppCompatActivity() {
             // Some providers do not offer persistable grants; the URI stays readable for this session.
         }
         prefs.edit().putString(PREF_WALLPAPER, uri.toString()).apply()
-        applyWallpaperUri(uri, setAsSystemWallpaper = true)
+        applyWallpaperUri(uri)
     }
 
     // Groups / folder overlay
     private var isFolderOpen = false
     private var currentFolder: FolderInfo? = null
+    private var folderCard: View? = null
 
     private lateinit var packageReceiver: BroadcastReceiver
 
@@ -219,7 +226,13 @@ class LauncherActivity : AppCompatActivity() {
             "xlarge" -> 1.25f
             else -> 1f
         }
-        animationsEnabled = prefs.getString("animation_speed", "normal") != "off"
+        animationScale = when (prefs.getString("animation_speed", "normal")) {
+            "slow" -> 1.35f
+            "fast" -> 0.65f
+            "off" -> 0f
+            else -> 1f
+        }
+        animationsEnabled = animationScale > 0f
         isLayoutLocked = prefs.getBoolean("layout_lock", false)
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
@@ -228,21 +241,152 @@ class LauncherActivity : AppCompatActivity() {
         appliedIconStyle = prefs.getString("icon_style", "classic") ?: "classic"
     }
 
+    private fun animDuration(base: Long): Long =
+        if (animationScale <= 0f) 0L else (base * animationScale).toLong().coerceAtLeast(1L)
+
     private fun loadSystemWallpaper() {
         val saved = prefs.getString(PREF_WALLPAPER, null)
         if (!saved.isNullOrEmpty()) {
-            applyWallpaperUri(Uri.parse(saved), setAsSystemWallpaper = false)
+            if (saved == loadedWallpaperUri && wallpaperSource != null) {
+                applyWallpaperEffects()
+            } else {
+                applyWallpaperUri(Uri.parse(saved))
+            }
             return
         }
-        try {
-            val drawable = WallpaperManager.getInstance(this).drawable
-            if (drawable != null) {
-                findViewById<ImageView>(R.id.wallpaper)?.setImageDrawable(drawable)
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not load system wallpaper", e)
+
+        val systemId = try {
+            WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        } catch (_: Exception) {
+            -1
+        }
+        if (wallpaperSource != null && loadedWallpaperUri == null &&
+            systemId == loadedSystemWallpaperId
+        ) {
+            // The system wallpaper did not change; only the effects may have.
+            applyWallpaperEffects()
+            return
+        }
+        if (wallpaperSource == null && loadedWallpaperUri == null &&
+            systemId == loadedSystemWallpaperId && !hasWallpaperAccess()
+        ) {
+            // The transparent window already shows the system wallpaper.
+            applyWallpaperEffects()
+            return
+        }
+
+        loadedWallpaperUri = null
+        loadedSystemWallpaperId = systemId
+        invalidateBlurCache()
+        wallpaperSource = readSystemWallpaperBitmap()
+        if (wallpaperSource != null) {
+            showWallpaperBitmap(wallpaperSource, animate = true)
+        } else {
+            // No image access: let the system compositor paint the
+            // wallpaper through the transparent window.
+            showWallpaperBitmap(null, animate = false)
         }
         applyWallpaperEffects()
+
+        // Ask once for the image permission so the wallpaper (and blur) can
+        // be rendered by the launcher itself.
+        if (!hasWallpaperAccess() && !prefs.getBoolean("wallpaper_perm_asked", false)) {
+            requestWallpaperAccess()
+        }
+    }
+
+    private fun hasWallpaperAccess(): Boolean {
+        return when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+            else -> true
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        prefs.edit().putBoolean("wallpaper_perm_asked", true).apply()
+        if (requestCode == 4700 &&
+            grantResults.isNotEmpty() &&
+            grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }
+        ) {
+            // Reload the wallpaper now that image access is available.
+            loadedSystemWallpaperId = -1
+            loadSystemWallpaper()
+        }
+    }
+
+    private fun requestWallpaperAccess() {
+        val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arrayOf(
+                android.Manifest.permission.READ_MEDIA_IMAGES,
+                android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            )
+        } else {
+            arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        requestPermissions(needed, 4700)
+    }
+
+    private fun readSystemWallpaperBitmap(): Bitmap? {
+        if (!hasWallpaperAccess()) return null
+        // Prefer the cropped wallpaper file: the live drawable may be a dark
+        // fallback image on some devices.
+        try {
+            val pfd = WallpaperManager.getInstance(this)
+                .getWallpaperFile(WallpaperManager.FLAG_SYSTEM)
+            if (pfd != null) {
+                val file = BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
+                if (file != null && !file.isRecycled) {
+                    pfd.close()
+                    val metrics = resources.displayMetrics
+                    val width = metrics.widthPixels.coerceAtLeast(1)
+                    val height = metrics.heightPixels.coerceAtLeast(1)
+                    val cropped = ImageUtils.centerCrop(file, width, height)
+                    if (file != cropped) file.recycle()
+                    return cropped
+                }
+                pfd.close()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read wallpaper file", e)
+        }
+        val metrics = resources.displayMetrics
+        val width = metrics.widthPixels.coerceAtLeast(1)
+        val height = metrics.heightPixels.coerceAtLeast(1)
+        val drawable = try {
+            WallpaperManager.getInstance(this).drawable
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not load system wallpaper", e)
+            null
+        } ?: return null
+        // The drawable's bitmap may be hardware-backed, which draws as black
+        // onto a software canvas. Copy it to memory first.
+        val hardwareBitmap = (drawable as? BitmapDrawable)?.bitmap
+        hardwareBitmap?.let { hardware ->
+            try {
+                val soft = hardware.copy(Bitmap.Config.ARGB_8888, false)
+                val metrics = resources.displayMetrics
+                val cropped = ImageUtils.centerCrop(soft, metrics.widthPixels.coerceAtLeast(1), metrics.heightPixels.coerceAtLeast(1))
+                if (cropped !== soft) soft.recycle()
+                return cropped
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not copy wallpaper bitmap", e)
+            }
+        }
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, width, height)
+        drawable.draw(canvas)
+        return bitmap
     }
 
     /** Applies the user's dim and blur preferences to the wallpaper layer. */
@@ -250,15 +394,55 @@ class LauncherActivity : AppCompatActivity() {
         val dim = prefs.getInt("wallpaper_dim", 0).coerceIn(0, 80)
         findViewById<View>(R.id.wallpaper_dim)?.alpha = dim / 100f
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val blurDp = prefs.getInt("wallpaper_blur", 0).coerceIn(0, 30)
-            val radius = blurDp * resources.displayMetrics.density
-            val effect = if (radius > 0f) {
-                RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
-            } else {
-                null
-            }
-            findViewById<ImageView>(R.id.wallpaper)?.setRenderEffect(effect)
+        val image = findViewById<ImageView>(R.id.wallpaper) ?: return
+        val source = wallpaperSource
+        if (source == null) {
+            // The system wallpaper is visible through the window; it cannot be
+            // blurred without read access, but the dim layer still applies.
+            image.setImageDrawable(null)
+            return
+        }
+        val blurDp = prefs.getInt("wallpaper_blur", 0).coerceIn(0, 30)
+        if (blurDp <= 0) {
+            image.setImageBitmap(source)
+            return
+        }
+
+        // 1 dp is roughly one "step" of the blur; combining it with the
+        // display density keeps the visual strength consistent across screens.
+        val radius = (blurDp * resources.displayMetrics.density * 0.55f)
+            .toInt()
+            .coerceAtLeast(1)
+        if (wallpaperBlurred == null || wallpaperBlurRadius != radius) {
+            val metrics = resources.displayMetrics
+            val cropped = ImageUtils.centerCrop(
+                source,
+                metrics.widthPixels.coerceAtLeast(1),
+                metrics.heightPixels.coerceAtLeast(1)
+            )
+            val blurred = ImageUtils.blur(cropped, radius)
+            if (cropped !== source && cropped !== blurred) cropped.recycle()
+            wallpaperBlurred?.recycle()
+            wallpaperBlurred = blurred
+            wallpaperBlurRadius = radius
+        }
+        image.setImageBitmap(wallpaperBlurred ?: source)
+    }
+
+    private fun invalidateBlurCache() {
+        wallpaperBlurred?.recycle()
+        wallpaperBlurred = null
+        wallpaperBlurRadius = -1
+    }
+
+    private fun showWallpaperBitmap(bitmap: Bitmap?, animate: Boolean) {
+        val image = findViewById<ImageView>(R.id.wallpaper) ?: return
+        image.setImageBitmap(bitmap)
+        if (animate && animationsEnabled) {
+            image.alpha = 0f
+            image.animate().alpha(1f).setDuration(animDuration(220)).start()
+        } else {
+            image.alpha = 1f
         }
     }
 
@@ -271,7 +455,7 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyWallpaperUri(uri: Uri, setAsSystemWallpaper: Boolean) {
+    private fun applyWallpaperUri(uri: Uri) {
         try {
             val metrics = resources.displayMetrics
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -289,15 +473,14 @@ class LauncherActivity : AppCompatActivity() {
             val bitmap = contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, decodeOptions)
             } ?: return
-            findViewById<ImageView>(R.id.wallpaper)?.setImageBitmap(bitmap)
+            loadedWallpaperUri = uri.toString()
+            wallpaperSource = bitmap
+            invalidateBlurCache()
+            showWallpaperBitmap(bitmap, animate = true)
             applyWallpaperEffects()
-            if (setAsSystemWallpaper) {
-                try {
-                    WallpaperManager.getInstance(this).setBitmap(bitmap)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Could not set system wallpaper", e)
-                }
-            }
+            // Deliberately do NOT touch WallpaperManager here. A launcher
+            // wallpaper is a preview inside LEA; changing the system wallpaper
+            // made "Use system wallpaper" impossible to undo.
         } catch (e: Exception) {
             Log.w(TAG, "Could not load wallpaper $uri", e)
             Toast.makeText(this, R.string.wallpaper_load_failed, Toast.LENGTH_SHORT).show()
@@ -349,6 +532,19 @@ class LauncherActivity : AppCompatActivity() {
         viewPager?.apply {
             adapter = pagerAdapter
             offscreenPageLimit = 2
+            setPageTransformer { page, position ->
+                if (!animationsEnabled) {
+                    page.alpha = 1f
+                    page.scaleX = 1f
+                    page.scaleY = 1f
+                    return@setPageTransformer
+                }
+                val distance = abs(position).coerceAtMost(1f)
+                page.alpha = 1f - 0.22f * distance
+                val scale = 1f - 0.05f * distance
+                page.scaleX = scale
+                page.scaleY = scale
+            }
             registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     currentPage = position
@@ -722,6 +918,18 @@ class LauncherActivity : AppCompatActivity() {
                 )
             }
             indicator.addView(dot)
+            if (animationsEnabled) {
+                dot.scaleX = if (i == currentPage) 1f else 0.72f
+                dot.scaleY = dot.scaleX
+                dot.alpha = if (i == currentPage) 1f else 0.7f
+                dot.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(animDuration(200))
+                    .setStartDelay(i * 12L)
+                    .start()
+            }
         }
     }
 
@@ -912,7 +1120,7 @@ class LauncherActivity : AppCompatActivity() {
 
         view.setOnClickListener {
             if (isEditMode) return@setOnClickListener
-            if (isFolder) app.folderId?.let { openFolder(it) } else launchApp(app)
+            if (isFolder) app.folderId?.let { openFolder(it) } else launchApp(app, view)
         }
 
         view.setOnLongClickListener { v ->
@@ -937,20 +1145,27 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun startWiggle(view: View) {
-        if (view.getTag(R.id.wiggle_animator) is android.animation.ObjectAnimator) return
-        val animator = android.animation.ObjectAnimator.ofFloat(view, "rotation", -1.5f, 1.5f).apply {
-            duration = 180
-            repeatMode = android.animation.ValueAnimator.REVERSE
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            start()
+        if (view.getTag(R.id.wiggle_animator) is android.animation.Animator) return
+        val tilt = android.animation.ObjectAnimator.ofFloat(view, "rotation", -2.2f, 2.2f)
+        val bob = android.animation.ObjectAnimator.ofFloat(view, "translationY", 0f, dpToPxF(1.6f))
+        val set = android.animation.AnimatorSet().apply {
+            playTogether(tilt, bob)
+            duration = animDuration(170).coerceAtLeast(60L)
+            startDelay = (view.hashCode() % 90).toLong().coerceAtLeast(0L)
         }
-        view.setTag(R.id.wiggle_animator, animator)
+        tilt.repeatMode = android.animation.ValueAnimator.REVERSE
+        tilt.repeatCount = android.animation.ValueAnimator.INFINITE
+        bob.repeatMode = android.animation.ValueAnimator.REVERSE
+        bob.repeatCount = android.animation.ValueAnimator.INFINITE
+        set.start()
+        view.setTag(R.id.wiggle_animator, set)
     }
 
     private fun stopWiggle(view: View) {
-        (view.getTag(R.id.wiggle_animator) as? android.animation.ObjectAnimator)?.cancel()
+        (view.getTag(R.id.wiggle_animator) as? android.animation.Animator)?.cancel()
         view.setTag(R.id.wiggle_animator, null)
         view.rotation = 0f
+        view.translationY = 0f
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -998,11 +1213,46 @@ class LauncherActivity : AppCompatActivity() {
             editModeBar = bar
             findViewById<ViewGroup>(R.id.root_layout)?.addView(bar)
         }
-        editModeBar?.visibility = View.VISIBLE
+        editModeBar?.apply {
+            visibility = View.VISIBLE
+            animate().cancel()
+            if (animationsEnabled) {
+                alpha = 0f
+                translationY = -dpToPxF(12f)
+                scaleX = 0.9f
+                scaleY = 0.9f
+                animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(animDuration(220))
+                    .setInterpolator(OvershootInterpolator(1.1f))
+                    .start()
+            } else {
+                alpha = 1f
+                translationY = 0f
+                scaleX = 1f
+                scaleY = 1f
+            }
+        }
     }
 
     private fun hideEditModeBar() {
-        editModeBar?.visibility = View.GONE
+        val bar = editModeBar ?: return
+        bar.animate().cancel()
+        if (animationsEnabled) {
+            bar.animate()
+                .alpha(0f)
+                .translationY(-dpToPxF(10f))
+                .scaleX(0.94f)
+                .scaleY(0.94f)
+                .setDuration(animDuration(160))
+                .withEndAction { bar.visibility = View.GONE }
+                .start()
+        } else {
+            bar.visibility = View.GONE
+        }
     }
 
     private fun makePillButton(text: String, onClick: () -> Unit): TextView {
@@ -1027,6 +1277,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun startDrag(view: View, app: AppInfo) {
         if (isLayoutLocked) return
+        stopWiggle(view)
         draggedView = view
         draggedApp = app
         dragReferenceX = Float.NaN
@@ -1277,7 +1528,7 @@ class LauncherActivity : AppCompatActivity() {
         overlay.removeAllViews()
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
-        overlay.animate().alpha(1f).setDuration(160).start()
+        overlay.animate().alpha(1f).setDuration(animDuration(190)).start()
         overlay.setOnClickListener { closeFolder() }
 
         val card = LinearLayout(this).apply {
@@ -1287,6 +1538,7 @@ class LauncherActivity : AppCompatActivity() {
             isClickable = true
             setOnClickListener { /* consume */ }
         }
+        folderCard = card
 
         val title = TextView(this).apply {
             text = folder.name
@@ -1324,6 +1576,19 @@ class LauncherActivity : AppCompatActivity() {
                 marginEnd = dpToPx(28f)
             }
         )
+
+        if (animationsEnabled) {
+            card.scaleX = 0.86f
+            card.scaleY = 0.86f
+            card.alpha = 0f
+            card.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(animDuration(240))
+                .setInterpolator(OvershootInterpolator(1.05f))
+                .start()
+        }
     }
 
     private fun closeFolder() {
@@ -1331,7 +1596,14 @@ class LauncherActivity : AppCompatActivity() {
         isFolderOpen = false
         currentFolder = null
         val overlay = folderOverlay ?: return
-        overlay.animate().alpha(0f).setDuration(140).withEndAction {
+        folderCard?.animate()
+            ?.scaleX(0.9f)
+            ?.scaleY(0.9f)
+            ?.alpha(0f)
+            ?.setDuration(animDuration(150))
+            ?.start()
+        folderCard = null
+        overlay.animate().alpha(0f).setDuration(animDuration(190)).withEndAction {
             overlay.visibility = View.GONE
             overlay.removeAllViews()
         }.start()
@@ -1435,16 +1707,35 @@ class LauncherActivity : AppCompatActivity() {
     // Launch / search
     // ---------------------------------------------------------------------------------------------
 
-    private fun launchApp(app: AppInfo) {
+    private fun launchApp(app: AppInfo, source: View? = null) {
         HapticFeedback.light(this)
         rememberRecent(app)
-        app.intent?.let { intent ->
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to launch ${app.packageName}", e)
-                Toast.makeText(this, R.string.app_not_found, Toast.LENGTH_SHORT).show()
+        val open = {
+            app.intent?.let { intent ->
+                try {
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to launch ${app.packageName}", e)
+                    Toast.makeText(this, R.string.app_not_found, Toast.LENGTH_SHORT).show()
+                }
             }
+        }
+        if (source != null && animationsEnabled) {
+            source.animate()
+                .scaleX(0.86f)
+                .scaleY(0.86f)
+                .setDuration(animDuration(90))
+                .withEndAction {
+                    source.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(animDuration(150))
+                        .start()
+                    open()
+                }
+                .start()
+        } else {
+            open()
         }
     }
 

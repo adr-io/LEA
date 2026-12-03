@@ -24,6 +24,20 @@
         <item name="android:windowEnterAnimation">@anim/slide_up</item>
         <item name="android:windowExitAnimation">@anim/fade_out</item>
     </style>
+
+    <!--
+        The home screen can show the real system wallpaper through the window
+        without reading it (which would require All-files access). Keeping the
+        window transparent lets the system compositor paint the wallpaper
+        behind the launcher; custom wallpapers simply cover it.
+    -->
+    <style name="Theme.IOSLauncher.Home" parent="Theme.IOSLauncher">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
     
     <style name="Theme.IOSLauncher.Settings" parent="Theme.IOSLauncher">
         <item name="android:windowEnterAnimation">@anim/slide_up</item>

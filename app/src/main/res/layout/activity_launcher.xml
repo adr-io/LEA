@@ -4,15 +4,15 @@
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/launcher_background">
+    android:background="@android:color/transparent">
 
-    <!-- Wallpaper layer -->
+    <!-- Wallpaper layer: filled for custom wallpapers, empty when the system
+         wallpaper is shown through the transparent window. -->
     <ImageView
         android:id="@+id/wallpaper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="centerCrop"
-        android:src="@drawable/default_wallpaper" />
+        android:scaleType="centerCrop" />
 
     <!-- Dim layer (adjustable in the settings) -->
     <View

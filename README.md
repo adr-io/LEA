@@ -130,10 +130,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.2.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.0):
+[Releases → v1.2.1](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.1):
 
 ```bash
-adb install -r LEA-1.2.0-release.apk
+adb install -r LEA-1.2.1-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
@@ -165,6 +165,8 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 ## Permissions
 
 - `QUERY_ALL_PACKAGES` — show all installed apps
+- `READ_MEDIA_IMAGES` — dim/blur the system wallpaper (the launcher shows it even without
+  this permission; custom wallpapers never need it)
 - `BIND_APPWIDGET` — embed widgets
 - `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` — change the wallpaper
 - `RECEIVE_BOOT_COMPLETED` — handle reboots
@@ -172,8 +174,9 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 
 ## Notes
 
-- On hardened ROMs (e.g. GrapheneOS) reading the system wallpaper may be blocked without storage
-  permission. The launcher then falls back to its bundled, colorful default wallpaper.
+- The system wallpaper is shown through the transparent launcher window, so it always works —
+  no storage access needed. To blur or dim it, LΞA asks once for the photo permission; a custom
+  wallpaper can be blurred without it. LΞA never changes the system wallpaper itself.
 - The search opens web search; app search filters the installed apps in parallel.
 - The built-in icon set covers 171 popular apps; everything else keeps its system icon (masked as
   a squircle). Any ADW/Nova-compatible icon pack can be installed and selected under **Icon pack**

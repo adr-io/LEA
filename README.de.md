@@ -128,10 +128,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.2.0](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.0):
+[Releases → v1.2.1](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.1):
 
 ```bash
-adb install -r LEA-1.2.0-release.apk
+adb install -r LEA-1.2.1-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
@@ -163,6 +163,8 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 ## Berechtigungen
 
 - `QUERY_ALL_PACKAGES` – alle installierten Apps anzeigen
+- `READ_MEDIA_IMAGES` – System-Hintergrundbild abdunkeln/weichzeichnen (Angezeigt wird es auch
+  ohne diese Berechtigung; eigene Hintergrundbilder brauchen sie nie)
 - `BIND_APPWIDGET` – Widgets einbinden
 - `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` – Hintergrundbild ändern
 - `RECEIVE_BOOT_COMPLETED` – Neustart-Handling
@@ -170,9 +172,10 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 
 ## Hinweise
 
-- Auf gehärteten ROMs (z. B. GrapheneOS) kann das Lesen des System-Hintergrundbilds ohne
-  Speicherberechtigung blockiert sein. Der Launcher nutzt dann das mitgelieferte,
-  farbige Standard-Hintergrundbild.
+- Das System-Hintergrundbild wird über das transparente Launcher-Fenster angezeigt und funktioniert
+  immer – ganz ohne Speicherzugriff. Für Abdunkeln/Weichzeichnen fragt LΞA einmalig nach der
+  Foto-Berechtigung; ein eigenes Hintergrundbild geht auch ohne. LΞA ändert das System-Hintergrundbild
+  selbst nie.
 - Der eingebaute Icon-Satz deckt 171 populäre Apps ab; alle übrigen behalten ihr System-Symbol
   (als Squircle maskiert). Zusätzlich kann ein beliebiges ADW/Nova-kompatibles Icon-Pack
   installiert und in den Einstellungen unter **Icon-Pack** gewählt werden.

@@ -46,6 +46,8 @@ class AppRepository(private val context: Context) {
                     app.copy(icon = icon)
                 }
                 .filter { it.packageName !in hidden }
+                // The launcher itself is not an app for the user.
+                .filter { it.packageName != context.packageName }
                 .distinctBy { it.packageName }
                 .sortedBy { it.label.lowercase(Locale.getDefault()) }
                 .toList()
