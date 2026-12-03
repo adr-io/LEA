@@ -42,6 +42,9 @@ out/
 *.mp4
 *.mov
 
+# …but README screenshots must be in the repo
+!screenshots/*.png
+
 # CMake
 .cmake/
 CMakeFiles/
