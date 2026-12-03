@@ -12,7 +12,7 @@
             android:defaultValue="system"
             android:dialogTitle="@string/app_language" />
 
-        <Preference
+        <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="set_default"
             android:title="@string/set_default_launcher"
             android:summary="@string/set_default_summary" />
@@ -20,7 +20,7 @@
 
     <PreferenceCategory android:title="@string/settings_appearance">
 
-        <Preference
+        <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="wallpaper"
             android:title="@string/wallpaper"
             android:summary="@string/wallpaper_summary_default" />
@@ -113,7 +113,7 @@
             android:summary="@string/notification_count_summary"
             android:defaultValue="true" />
 
-        <Preference
+        <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="notification_access"
             android:title="@string/notification_access"
             android:summary="@string/notification_access_summary" />
@@ -121,12 +121,12 @@
 
     <PreferenceCategory android:title="@string/settings_apps">
 
-        <Preference
+        <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="custom_icons"
             android:title="@string/custom_icons"
             android:summary="@string/custom_icons_summary" />
 
-        <Preference
+        <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="hidden_apps"
             android:title="@string/hidden_apps"
             android:summary="@string/hidden_apps_summary" />

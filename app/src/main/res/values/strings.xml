@@ -31,7 +31,7 @@
     <string name="hidden_apps">Hidden apps</string>
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Show app</string>
-    <string name="add_widgets_hint">Swipe right for apps\nAdd widgets via the menu</string>
+    <string name="add_widgets_hint">Swipe right for apps\nAdd widgets with the button below</string>
     <string name="layout_lock">Lock layout</string>
     <string name="notification_badges">Notification dots</string>
     <string name="notification_count">Show notification count</string>
@@ -39,6 +39,8 @@
     <string name="web_search_for">Search the web for: %1$s</string>
     <string name="added_to_folder">Added to folder</string>
     <string name="add_widget">Add widget</string>
+    <string name="add_widget_button">＋ Add widget</string>
+    <string name="edit_apps">Customize apps</string>
     <string name="remove_widget">Remove widget?</string>
     <string name="remove">Remove</string>
     <string name="widget_added">Widget added</string>

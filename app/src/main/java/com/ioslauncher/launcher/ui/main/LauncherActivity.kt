@@ -1,6 +1,7 @@
 package com.ioslauncher.launcher.ui.main
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.app.SearchManager
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
@@ -1207,7 +1208,7 @@ class LauncherActivity : AppCompatActivity() {
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
-            bar.addView(makePillButton("⚙") {
+            bar.addView(makePillButton("⚙", round = true) {
                 startActivity(Intent(this, SettingsActivity::class.java))
             })
             editModeBar = bar
@@ -1255,14 +1256,20 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    private fun makePillButton(text: String, onClick: () -> Unit): TextView {
+    private fun makePillButton(text: String, round: Boolean = false, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             this.text = text
             setTextColor(0xFFFFFFFF.toInt())
-            textSize = 14f
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(dpToPx(18f), dpToPx(9f), dpToPx(18f), dpToPx(9f))
-            setBackgroundResource(R.drawable.folder_background)
+            minHeight = dpToPx(38f)
+            if (round) {
+                setPadding(dpToPx(14f), dpToPx(8f), dpToPx(14f), dpToPx(8f))
+            } else {
+                setPadding(dpToPx(18f), dpToPx(8f), dpToPx(18f), dpToPx(8f))
+            }
+            setBackgroundResource(R.drawable.ios_pill)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1904,38 +1911,107 @@ class LauncherActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------------------
 
     private fun showHomeMenu() {
-        val options = mutableListOf<String>()
-        if (!isDefaultLauncher()) options.add(getString(R.string.set_default_launcher))
-        options.add(getString(R.string.wallpaper))
-        options.add(getString(R.string.add_widget))
-        options.add(getString(R.string.settings_title))
-        options.add(
-            if (isLayoutLocked) getString(R.string.unlock_layout)
-            else getString(R.string.layout_lock)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        actions.add(getString(R.string.edit_apps) to {
+            enterEditMode()
+            viewPager?.setCurrentItem(1, false)
+        })
+        actions.add(getString(R.string.add_widget) to { addWidget() })
+        actions.add(getString(R.string.wallpaper) to { pickWallpaper() })
+        if (!isDefaultLauncher()) {
+            actions.add(getString(R.string.set_default_launcher) to { requestDefaultLauncher() })
+        }
+        actions.add(
+            (if (isLayoutLocked) getString(R.string.unlock_layout) else getString(R.string.layout_lock)) to {
+                isLayoutLocked = !isLayoutLocked
+                prefs.edit().putBoolean("layout_lock", isLayoutLocked).apply()
+                if (isLayoutLocked && isEditMode) exitEditMode()
+                Toast.makeText(
+                    this,
+                    if (isLayoutLocked) R.string.layout_locked else R.string.layout_unlocked,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
+        actions.add(getString(R.string.settings_title) to {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        })
+
+        // iOS action sheet: a card of stacked rows, plus a separate cancel
+        // card below. Slides up from the bottom edge.
+        val dialog = Dialog(this)
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(10f), 0, dpToPx(10f), dpToPx(14f))
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.ios_sheet_bg)
+        }
+        actions.forEachIndexed { index, (label, action) ->
+            if (index > 0) {
+                card.addView(
+                    View(this).apply { setBackgroundColor(0x1FFFFFFF) },
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dpToPx(1f)
+                    )
+                )
+            }
+            card.addView(
+                TextView(this).apply {
+                    text = label
+                    textSize = 17f
+                    setTextColor(0xFFFFFFFF.toInt())
+                    gravity = Gravity.CENTER
+                    minHeight = dpToPx(54f)
+                    setOnClickListener {
+                        dialog.dismiss()
+                        action()
+                    }
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        sheet.addView(
+            card,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+        val cancel = TextView(this).apply {
+            text = getString(R.string.cancel)
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            minHeight = dpToPx(56f)
+            setBackgroundResource(R.drawable.ios_sheet_bg)
+            setOnClickListener { dialog.dismiss() }
+        }
+        sheet.addView(
+            cancel,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dpToPx(10f) }
         )
 
-        AlertDialog.Builder(this)
-            .setTitle(R.string.home_settings)
-            .setItems(options.toTypedArray()) { _, which ->
-                when (options[which]) {
-                    getString(R.string.set_default_launcher) -> requestDefaultLauncher()
-                    getString(R.string.wallpaper) -> pickWallpaper()
-                    getString(R.string.add_widget) -> addWidget()
-                    getString(R.string.settings_title) ->
-                        startActivity(Intent(this, SettingsActivity::class.java))
-                    else -> {
-                        isLayoutLocked = !isLayoutLocked
-                        prefs.edit().putBoolean("layout_lock", isLayoutLocked).apply()
-                        if (isLayoutLocked && isEditMode) exitEditMode()
-                        Toast.makeText(
-                            this,
-                            if (isLayoutLocked) R.string.layout_locked else R.string.layout_unlocked,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-            .show()
+        dialog.setContentView(sheet)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setGravity(Gravity.BOTTOM)
+            setWindowAnimations(android.R.style.Animation_Dialog)
+        }
+        dialog.show()
     }
 
     private fun requestDefaultLauncher() {
@@ -2154,7 +2230,7 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         // Always offer a way to add another widget directly on the page.
-        val addButton = makePillButton(getString(R.string.add_widget)) { addWidget() }
+        val addButton = makePillButton(getString(R.string.add_widget_button)) { addWidget() }
         addButton.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
