@@ -511,6 +511,12 @@ class LauncherActivity : AppCompatActivity() {
                     indicator.layoutParams = params
                 }
             }
+            editModeBar?.let { bar ->
+                (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                    params.bottomMargin = dpToPx(146f) + bars.bottom
+                    bar.layoutParams = params
+                }
+            }
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -1205,9 +1211,8 @@ class LauncherActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    gravity = Gravity.TOP or Gravity.END
-                    topMargin = dpToPx(36f)
-                    marginEnd = dpToPx(16f)
+                    gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                    bottomMargin = dpToPx(146f)
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
@@ -1222,7 +1227,7 @@ class LauncherActivity : AppCompatActivity() {
             animate().cancel()
             if (animationsEnabled) {
                 alpha = 0f
-                translationY = -dpToPxF(12f)
+                translationY = dpToPxF(12f)
                 scaleX = 0.9f
                 scaleY = 0.9f
                 animate()
@@ -1248,7 +1253,7 @@ class LauncherActivity : AppCompatActivity() {
         if (animationsEnabled) {
             bar.animate()
                 .alpha(0f)
-                .translationY(-dpToPxF(10f))
+                .translationY(dpToPxF(10f))
                 .scaleX(0.94f)
                 .scaleY(0.94f)
                 .setDuration(animDuration(160))
