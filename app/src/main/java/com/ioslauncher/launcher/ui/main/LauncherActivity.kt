@@ -36,6 +36,7 @@ import android.view.LayoutInflater
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
@@ -702,11 +703,8 @@ class LauncherActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.root_layout)?.apply {
             setOnClickListener { if (isEditMode) exitEditMode() }
-            setOnLongClickListener {
-                if (!isEditMode && !isLayoutLocked) {
-                    enterEditMode()
-                    true
-                } else false
+            installEditHold(this) {
+                if (!isEditMode && !isLayoutLocked) enterEditMode()
             }
         }
         folderOverlay?.setOnClickListener { closeFolder() }
@@ -1238,6 +1236,53 @@ class LauncherActivity : AppCompatActivity() {
         return root
     }
 
+    /** Deliberate-hold timing for entering edit mode (system ~400 ms felt too eager). */
+    private val editHoldTimeout = 750L
+    private val editHoldSlopSq: Float by lazy {
+        val slop = ViewConfiguration.get(this).scaledTouchSlop * 1.5f
+        slop * slop
+    }
+
+    private class EditHold(val x: Float, val y: Float, val onCancel: () -> Unit)
+
+    /** Cancels/re-arms the hold state for [view] based on [event]. */
+    private fun feedEditHold(view: View, event: MotionEvent, armed: () -> Unit) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                (view.tag as? EditHold)?.let { hold -> hold.onCancel() }
+                val x = event.rawX
+                val y = event.rawY
+                val runnable = Runnable { armed() }
+                view.tag = EditHold(x, y) { view.removeCallbacks(runnable) }
+                view.postDelayed(runnable, editHoldTimeout)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                (view.tag as? EditHold)?.let { hold ->
+                    val dx = event.rawX - hold.x
+                    val dy = event.rawY - hold.y
+                    if (dx * dx + dy * dy > editHoldSlopSq) hold.onCancel()
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                (view.tag as? EditHold)?.let { hold -> hold.onCancel() }
+                view.tag = null
+            }
+        }
+    }
+
+    /**
+     * Requires a deliberate hold before [armed] runs; plain taps keep working.
+     * Replaces the system long-press, which fired too quickly for edit mode.
+     */
+    private fun installEditHold(view: View, armed: () -> Unit) {
+        view.setOnLongClickListener(null)
+        view.isLongClickable = false
+        view.setOnTouchListener { v, event ->
+            feedEditHold(v, event, armed)
+            false
+        }
+    }
+
     private fun applyBadge(view: View, app: AppInfo) {
         val notification = view.findViewById<TextView>(R.id.notification_badge) ?: return
         val count = if (showNotificationBadges) NotificationBadgeStore.countFor(app.packageName) else 0
@@ -1272,16 +1317,17 @@ class LauncherActivity : AppCompatActivity() {
             if (isFolder) app.folderId?.let { openFolder(it) } else launchApp(app, view)
         }
 
-        view.setOnLongClickListener { v ->
-            if (isLayoutLocked) return@setOnLongClickListener false
+        // A deliberate hold (750 ms) instead of the system long-press (~400 ms):
+        // edit mode kept triggering on every short rest of the finger.
+        installEditHold(view) {
+            if (isLayoutLocked) return@installEditHold
             if (!isEditMode) enterEditMode(rebuild = false)
             if (isFolder) {
                 HapticFeedback.medium(this)
                 enterEditMode(rebuild = true)
             } else {
-                startDrag(v, app)
+                startDrag(view, app)
             }
-            true
         }
 
         val showMinus = isEditMode && !isLayoutLocked && !isFolder && !app.isSystemApp
@@ -1979,10 +2025,7 @@ class LauncherActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val app = folder.apps[position]
             bindItem(holder.item, app)
-            holder.item.setOnLongClickListener {
-                removeAppFromFolder(folder, app)
-                true
-            }
+            installEditHold(holder.item) { removeAppFromFolder(folder, app) }
         }
 
         override fun getItemCount(): Int = folder.apps.size
@@ -2897,11 +2940,8 @@ class LauncherActivity : AppCompatActivity() {
 
         init {
             view.setOnClickListener { if (isEditMode) exitEditMode() }
-            view.setOnLongClickListener {
-                if (!isEditMode && !isLayoutLocked) {
-                    enterEditMode()
-                    true
-                } else false
+            installEditHold(view) {
+                if (!isEditMode && !isLayoutLocked) enterEditMode()
             }
         }
 
@@ -2961,16 +3001,16 @@ class LauncherActivity : AppCompatActivity() {
                         if (isEditMode) exitEditMode()
                         return true
                     }
-
-                    override fun onLongPress(e: MotionEvent) {
-                        if (!isEditMode && !isLayoutLocked) enterEditMode()
-                    }
                 }
             )
             appsGrid.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
                 override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
                     if (rv.findChildViewUnder(e.x, e.y) == null) {
                         gesture.onTouchEvent(e)
+                        // Empty space: deliberate hold enters edit mode.
+                        feedEditHold(rv, e) {
+                            if (!isEditMode && !isLayoutLocked) enterEditMode()
+                        }
                     }
                     return false
                 }

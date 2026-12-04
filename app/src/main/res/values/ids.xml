@@ -6,4 +6,5 @@
     <item name="notification_badge" type="id" />
     <item name="uninstall_badge" type="id" />
     <item name="wiggle_animator" type="id" />
+    <item name="edit_hold" type="id" />
 </resources>

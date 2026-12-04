@@ -61,16 +61,16 @@ object WallpaperPreview {
             bitmap
         }
         // Soften the backdrop so the translucent glass cards and the liquid
-        // glass header read as one frosted surface instead of floating boxes,
-        // and dim it slightly so white header text stays legible over the
-        // bright upper areas (HIG: control contrast).
+        // glass header read as one frosted surface. The radius stays moderate:
+        // a full wash-out made the settings page feel grey and disconnected
+        // from the launcher's colourful blurred wallpaper.
         val blurred = try {
-            ImageUtils.blur(scaled, size.y / 24)
+            ImageUtils.blur(scaled, size.y / 55)
         } catch (_: Exception) {
             scaled
         }
         val canvas = android.graphics.Canvas(blurred)
-        canvas.drawColor(0x26000000) // 15% dark scrim
+        canvas.drawColor(0x14000000) // 8% dark scrim, keeps the colours vivid
         view.setImageBitmap(blurred)
         view.visibility = View.VISIBLE
     }
