@@ -11,6 +11,26 @@ screen pages — no app drawer — with widgets on their own page on the left, c
 
 **Author:** Jonas Adrio · **License:** MIT (see [LICENSE](LICENSE)) · Open Source
 
+## The Story Behind LΞA
+
+LΞA is a personal Android launcher project shaped by curiosity, hands-on tinkering, and the desire to build something that feels right to me.
+
+I've tried a great many Android launchers over the years — and I'm still exploring and testing new ones. I enjoy discovering different ideas, layouts, design approaches, and features. Even after all that experimenting, I kept finding details I wanted to change, features I missed, and ideas I wanted to try for myself. So I started building my own launcher rather than settling on one fixed solution.
+
+My approach to technology has always been practical: repairing phones, tablets, and computers, building and troubleshooting PCs, exploring Linux and different operating systems, and learning by trying things out. I don't claim to have everything figured out. I enjoy understanding how things work, experimenting, making mistakes, fixing them, and gradually turning ideas into something real.
+
+LΞA is part of that process. It's an ongoing personal project, not a finished product or an attempt to create the perfect launcher for everyone. I'll keep testing other launchers, collecting inspiration, and experimenting with new ideas while developing the features and details I want to explore.
+
+### Why the name LΞA?
+
+The name has a personal origin. When I started the project, I didn't have a name in mind and couldn't think of one that felt right. Since my first daughter is named Lea, I eventually decided — quite spontaneously — to name the launcher after her. The meaning of the three letters came afterwards:
+
+**LΞA — Liquid. Elevated. Aesthetic.**
+
+The stylized **Ξ** is intentional: it's part of the project's visual identity, not a spelling mistake.
+
+**Built out of curiosity. Inspired by everyday ideas. Always evolving.**
+
 ## Screenshots
 
 | Home page | Widget page |
