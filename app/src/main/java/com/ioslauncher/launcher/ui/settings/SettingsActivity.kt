@@ -32,6 +32,7 @@ import com.ioslauncher.launcher.data.IconPackRepository
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.service.isNotificationAccessGranted
 import com.ioslauncher.launcher.ui.IosSheets
+import com.ioslauncher.launcher.util.GlassUi
 import com.ioslauncher.launcher.util.ScreenEdges
 import com.ioslauncher.launcher.util.WallpaperPreview
 
@@ -45,6 +46,9 @@ class SettingsActivity : AppCompatActivity() {
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
+        // The glass header must render once and stay inside its rounded shape;
+        // dynamic re-rendering made it flicker like a loose box.
+        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {
@@ -475,6 +479,9 @@ class HiddenAppsActivity : AppCompatActivity() {
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
+        // The glass header must render once and stay inside its rounded shape;
+        // dynamic re-rendering made it flicker like a loose box.
+        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {
@@ -575,6 +582,9 @@ class BackupRestoreActivity : AppCompatActivity() {
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
+        // The glass header must render once and stay inside its rounded shape;
+        // dynamic re-rendering made it flicker like a loose box.
+        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {

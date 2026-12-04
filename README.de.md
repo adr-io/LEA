@@ -73,6 +73,7 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   sind im Launcher enthalten – keine separate Icon-Pack-App nötig. Quelle:
   [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT-Lizenz).
 - **Icon-Packs**: Zusätzlich lassen sich installierte ADW/Nova-Icon-Packs in den Einstellungen wählen.
+  Außerdem ist das integrierte **PlagueSur**-Set enthalten (30 konvertierte App-Icons, GPL-3.0 — siehe Credits).
 - **Icon-Stil**: Vier Obermaterialien – „Klassisch (farbig)“ nur mit dünner Lichtkante, „Liquid Glass
   (iOS 26)“ mit Icon-Composer-27-Kantenlicht (weiße Glanzkanten oben/unten, dunkle Seitenkanten,
   portiert aus [liquid-composer](https://github.com/frontedu/liquid-composer), MIT), „Milchglas
@@ -214,6 +215,8 @@ stehen in [PERFORMANCE.md](PERFORMANCE.md).
 - Liquid-Glass-Rendering: [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) (MIT).
 - Eingebauter Icon-Satz: [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT).
 - Icon-Composer-27-Materialkonstanten: [frontedu/liquid-composer](https://github.com/frontedu/liquid-composer) (MIT).
+- Integrierte PlagueSur-Icons: [PlagaMedicum/PlagueSur-icon-theme](https://github.com/PlagaMedicum/PlagueSur-icon-theme)
+  (GPL-3.0, als PNG konvertiert; Lizenz und Autoren liegen in `app/src/main/assets/plaguesur/`).
 - Compose-Variante als Referenz: [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
 
 ## Lizenz

@@ -29,6 +29,7 @@ import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.Log
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -58,6 +59,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -67,6 +69,8 @@ import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.AppInfo
 import com.ioslauncher.launcher.data.AppRepository
 import com.ioslauncher.launcher.data.CustomIconRepository
+import com.ioslauncher.launcher.ui.view.GlassSheen
+import com.ioslauncher.launcher.ui.view.GlassSheenView
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import com.ioslauncher.launcher.data.FolderInfo
 import com.ioslauncher.launcher.data.LayoutRepository
@@ -77,13 +81,13 @@ import com.ioslauncher.launcher.ui.settings.SettingsActivity
 
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
+import com.ioslauncher.launcher.util.GlassUi
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
 import java.util.Locale
 import java.util.UUID
-import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -139,6 +143,8 @@ class LauncherActivity : AppCompatActivity() {
     private var draggedView: View? = null
     private var draggedApp: AppInfo? = null
     private var dragReferenceX = Float.NaN
+    /** Sequence guard so a closing sheet animation can't kill the next sheet. */
+    private var sheetSeq = 0
     private var dragReferenceY = Float.NaN
     private var isDragging = false
     private var highlightedView: View? = null
@@ -179,6 +185,7 @@ class LauncherActivity : AppCompatActivity() {
         const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
+        const val SHEEN_TAG = "glass_sheen"
         const val TYPE_WIDGET = 0
         const val TYPE_APPS = 1
     }
@@ -241,7 +248,7 @@ class LauncherActivity : AppCompatActivity() {
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
         appliedIconPack = prefs.getString("icon_pack", "auto") ?: "auto"
-        appliedIconStyle = prefs.getString("icon_style", "classic") ?: "classic"
+        appliedIconStyle = prefs.getString("icon_style", "glass") ?: "glass"
     }
 
     private fun animDuration(base: Long): Long =
@@ -340,7 +347,10 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun readSystemWallpaperBitmap(): Bitmap? {
-        if (!hasWallpaperAccess()) return null
+        // No media permission is needed for the system wallpaper itself, and
+        // it is the only backdrop the liquid-glass surfaces can sample. Skip
+        // it and their capture stays empty, which rendered the dock opaque
+        // (Galaxy Pixel 7a).
         // Prefer the cropped wallpaper file: the live drawable may be a dark
         // fallback image on some devices.
         try {
@@ -355,9 +365,12 @@ class LauncherActivity : AppCompatActivity() {
                     val height = metrics.heightPixels.coerceAtLeast(1)
                     val cropped = ImageUtils.centerCrop(file, width, height)
                     if (file != cropped) file.recycle()
+                    Log.i(TAG, "System wallpaper loaded from file ${cropped.width}x${cropped.height}")
                     return cropped
                 }
                 pfd.close()
+            } else {
+                Log.i(TAG, "getWallpaperFile returned null")
             }
         } catch (e: Exception) {
             Log.w(TAG, "Could not read wallpaper file", e)
@@ -370,7 +383,10 @@ class LauncherActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.w(TAG, "Could not load system wallpaper", e)
             null
-        } ?: return null
+        } ?: run {
+            Log.i(TAG, "No system wallpaper drawable available")
+            return null
+        }
         // The drawable's bitmap may be hardware-backed, which draws as black
         // onto a software canvas. Copy it to memory first.
         val hardwareBitmap = (drawable as? BitmapDrawable)?.bitmap
@@ -447,6 +463,70 @@ class LauncherActivity : AppCompatActivity() {
         } else {
             image.alpha = 1f
         }
+        refreshGlassViews()
+    }
+
+    /**
+     * On some devices (Pixel 7a) the library's own backdrop capture renders
+     * nearly invisible glass. Hand it our wallpaper bitmap directly: the
+     * region behind the glass view, cropped from the launcher wallpaper.
+     */
+    private fun installBackdropCapture(view: View) {
+        (view as? com.example.liquidglass.LiquidGlassView)
+            ?.setCustomBackdropCapture { bounds ->
+                val src = wallpaperSource ?: return@setCustomBackdropCapture null
+                val root = findViewById<View>(R.id.root_layout)
+                    ?: return@setCustomBackdropCapture null
+                val loc = IntArray(2); view.getLocationInWindow(loc)
+                val rootLoc = IntArray(2); root.getLocationInWindow(rootLoc)
+                val left = (loc[0] - rootLoc[0] + bounds.left).toInt()
+                    .coerceIn(0, (src.width - 1).coerceAtLeast(0))
+                val top = (loc[1] - rootLoc[1] + bounds.top).toInt()
+                    .coerceIn(0, (src.height - 1).coerceAtLeast(0))
+                val w = bounds.width().toInt().coerceIn(1, src.width - left)
+                val h = bounds.height().toInt().coerceIn(1, src.height - top)
+                try {
+                    Bitmap.createBitmap(src, left, top, w, h)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Backdrop crop failed", e)
+                    null
+                }
+            }
+    }
+
+    /**
+     * Android < 13 gets no rim from the liquid-glass library; put our own
+     * gliding sheen on top of the glass surface instead.
+     */
+    private fun addSheenOverlay(view: ViewGroup?, cornerRadiusDp: Float) {        if (view == null || Build.VERSION.SDK_INT >= 33) return
+        if (view.findViewWithTag<View>(SHEEN_TAG) != null) return
+        view.addView(
+            GlassSheenView(this).apply {
+                tag = SHEEN_TAG
+                setCornerRadius(dpToPx(cornerRadiusDp).toFloat())
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+        )
+    }
+
+    /**
+     * The liquid-glass surfaces cache their backdrop because the wallpaper is
+     * static. Whenever the wallpaper (or its dim/blur state) changes we have to
+     * ask them to render once more.
+     */
+    private fun refreshGlassViews() {
+        findViewById<View>(R.id.dock_background)?.invalidate()
+        // The widget page is the only page with glass surfaces. If it is
+        // currently off-screen it gets rendered when bound, but invalidating a
+        // live holder avoids a stale blur when the wallpaper changes.
+        (viewPager?.getChildAt(0) as? RecyclerView)
+            ?.findViewHolderForAdapterPosition(0)?.itemView?.let { page ->
+                page.findViewById<View>(R.id.search_bar)?.invalidate()
+                page.findViewById<View>(R.id.suggestions_card)?.invalidate()
+            }
     }
 
     private fun pickWallpaper() {
@@ -524,8 +604,52 @@ class LauncherActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(root)
 
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.apply {
-            enableDynamicBackground = true
+            // The backdrop (wallpaper) is static, so re-rendering the blur,
+            // refraction and dispersion every frame is pure waste. On the
+            // Galaxy A02s the dynamic background alone dropped the launcher to
+            // ~6 fps. Render once and only invalidate when the wallpaper
+            // changes (see refreshGlassViews()).
+            enableDynamicBackground = false
             enablePressEffect = false
+            // Slightly stronger specular rim: the glare reads better on both
+            // test devices and drives the moving lens highlight.
+            edgeHighlightOpacity = 140f
+            GlassUi.prepare(this, 40f)
+            // The lens shader pipeline barely blurs on some devices (Pixel 7a:
+            // the pill nearly vanished). The hardware-blur fallback renders a
+            // proper frost on every API level, so the dock deliberately uses it.
+            useShaderPipeline = false
+            if (Build.VERSION.SDK_INT >= 33) {
+                // On 33+ the fallback still captures too little; hand over our
+                // own wallpaper crop (one-time render, static wallpaper).
+                installBackdropCapture(this)
+            }
+            // On Android < 13 the library has no shader pipeline and paints no
+            // rim at all; add our own gliding sheen there.
+            if (Build.VERSION.SDK_INT < 33) {
+                addView(GlassSheenView(this@LauncherActivity).apply {
+                    tag = SHEEN_TAG
+                    setCornerRadius(dpToPx(40f).toFloat())
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                })
+            }
+            // Align the pill with the display's rounded corners; the fixed
+            // 40dp otherwise clashes with the screen curvature.
+            post {
+                val corner = if (Build.VERSION.SDK_INT >= 31) {
+                    rootWindowInsets
+                        ?.getRoundedCorner(android.view.RoundedCorner.POSITION_BOTTOM_RIGHT)
+                        ?.radius
+                        ?.coerceIn(dpToPx(30f), dpToPx(56f))
+                } else {
+                    null
+                } ?: dpToPx(40f)
+                cornerRadius = corner.toFloat()
+                findViewWithTag<GlassSheenView>(SHEEN_TAG)?.setCornerRadius(corner.toFloat())
+            }
             // The library shadow paints a large rectangle around the pill on
             // some devices; the dock looks cleaner without it.
             enableShadow = false
@@ -540,24 +664,28 @@ class LauncherActivity : AppCompatActivity() {
         pagerAdapter = LauncherPagerAdapter()
         viewPager?.apply {
             adapter = pagerAdapter
+            // Keep detached pages in the RecyclerView cache so returning to
+            // them reuses the existing view hierarchy (including the cached
+            // glass backdrop) instead of rebuilding it.
+            (getChildAt(0) as? RecyclerView)?.setItemViewCacheSize(3)
+            // Keep the widget page (and thus its expensive glass backdrop)
+            // attached; re-creating it on every swipe to the last app page
+            // caused multi-hundred-millisecond frames on the Galaxy A02s.
             offscreenPageLimit = 2
-            setPageTransformer { page, position ->
-                if (!animationsEnabled) {
-                    page.alpha = 1f
-                    page.scaleX = 1f
-                    page.scaleY = 1f
-                    return@setPageTransformer
-                }
-                val distance = abs(position).coerceAtMost(1f)
-                page.alpha = 1f - 0.22f * distance
-                val scale = 1f - 0.05f * distance
-                page.scaleX = scale
-                page.scaleY = scale
-            }
+            // iOS slides the pages horizontally; it does not fade or scale them.
+            // The old fade/scale transformer forced every frame to composite two
+            // full-screen layers and cost ~50 ms per frame on the Galaxy A02s.
+            setPageTransformer(null)
             registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     currentPage = position
                     updatePageIndicator()
+                }
+
+                override fun onPageScrolled(position: Int, positionOffset: Float, offsetPx: Int) {
+                    // The liquid-glass glare glides around the icons and glass
+                    // panels while the pages slide.
+                    GlassSheen.updateFromScroll(position + positionOffset)
                 }
             })
         }
@@ -1045,6 +1173,12 @@ class LauncherActivity : AppCompatActivity() {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt())
         }
+        // Long app names ("Microsoft 365 (Office)", "ESET Password Manager")
+        // used to be cut off on narrow screens. Shrink the text slightly
+        // instead, like iOS does, before falling back to an ellipsis.
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+            label, 8, 12, 1, TypedValue.COMPLEX_UNIT_SP
+        )
 
         content.addView(iconBox)
         content.addView(label)
@@ -1060,7 +1194,7 @@ class LauncherActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         }
 
-        val iconSize = (62f * iconScale).toInt().coerceAtLeast(44)
+        val iconSize = (64f * iconScale).toInt().coerceAtLeast(44)
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
@@ -1104,30 +1238,32 @@ class LauncherActivity : AppCompatActivity() {
         return root
     }
 
+    private fun applyBadge(view: View, app: AppInfo) {
+        val notification = view.findViewById<TextView>(R.id.notification_badge) ?: return
+        val count = if (showNotificationBadges) NotificationBadgeStore.countFor(app.packageName) else 0
+        if (count > 0) {
+            notification.text = if (showNotificationCount) {
+                if (count > 99) "99+" else count.toString()
+            } else {
+                ""
+            }
+            notification.visibility = View.VISIBLE
+        } else {
+            notification.visibility = View.GONE
+        }
+    }
+
     private fun bindItem(view: View, app: AppInfo, compact: Boolean = false) {
         view.tag = app
         val icon = view.findViewById<ImageView>(R.id.app_icon)
         val label = view.findViewById<TextView>(R.id.app_label)
-        val notification = view.findViewById<TextView>(R.id.notification_badge)
         val uninstall = view.findViewById<TextView>(R.id.uninstall_badge)
 
         icon?.setImageDrawable(app.icon)
         label?.text = app.label
         label?.visibility = if (compact) View.GONE else View.VISIBLE
 
-        val count = if (showNotificationBadges) NotificationBadgeStore.countFor(app.packageName) else 0
-        if (notification != null) {
-            if (count > 0) {
-                notification.text = if (showNotificationCount) {
-                    if (count > 99) "99+" else count.toString()
-                } else {
-                    ""
-                }
-                notification.visibility = View.VISIBLE
-            } else {
-                notification.visibility = View.GONE
-            }
-        }
+        applyBadge(view, app)
 
         val isFolder = app.packageName.startsWith(FOLDER_PREFIX)
 
@@ -1299,6 +1435,17 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun showSheet(content: View) {
         val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: return
+        // Invalidate the end action of a still-running close animation, or it
+        // would hide the freshly opened sheet 170 ms later ("Größe ändern"
+        // opened and instantly closed itself).
+        sheetSeq++
+        overlay.getChildAt(0)?.animate()?.cancel()
+        // The edit-mode bar is added to the root layout after the sheet
+        // overlay, so it would otherwise paint on top of the sheet.
+        editModeBar?.let { bar ->
+            if (bar.visibility == View.VISIBLE) bar.visibility = View.GONE
+        }
+        overlay.bringToFront()
         overlay.removeCallbacks {}
         overlay.removeAllViews()
         overlay.addView(
@@ -1333,10 +1480,16 @@ class LauncherActivity : AppCompatActivity() {
             return
         }
         val content = overlay.getChildAt(0)
+        // If a new sheet is opened while this one animates out, the sequence
+        // moves on and this end action must not close the new sheet.
+        val token = ++sheetSeq
         val finish = {
-            overlay.visibility = View.GONE
-            overlay.removeAllViews()
-            after?.invoke()
+            if (token == sheetSeq) {
+                overlay.visibility = View.GONE
+                overlay.removeAllViews()
+                if (isEditMode) editModeBar?.visibility = View.VISIBLE
+                after?.invoke()
+            }
         }
         if (animationsEnabled && content != null) {
             content.animate()
@@ -1538,39 +1691,20 @@ class LauncherActivity : AppCompatActivity() {
         currentGrid()?.let { grid -> for (i in 0 until grid.childCount) views.add(grid.getChildAt(i)) }
         dockLayout?.let { dock -> for (i in 0 until dock.childCount) views.add(dock.getChildAt(i)) }
 
-        var best: AppInfo? = null
-        var bestDistance = Float.MAX_VALUE
+        // Only a drop directly on another item is a folder/dock target. A
+        // nearest-item fallback made almost every drop on free space swallow
+        // the app into a folder, which made reordering impossible.
         views.forEach { child ->
             val rect = Rect()
             child.getGlobalVisibleRect(rect)
             if (rect.contains(rawX.toInt(), rawY.toInt())) {
                 val app = child.tag as? AppInfo
                 if (app != null && app.packageName != draggedApp?.packageName) {
-                    best = app
-                    bestDistance = 0f
+                    return app
                 }
             }
         }
-        if (best != null) return best
-
-        currentGrid()?.let { grid ->
-            for (i in 0 until grid.childCount) {
-                val child = grid.getChildAt(i)
-                val rect = Rect()
-                child.getGlobalVisibleRect(rect)
-                val dx = rawX - rect.centerX()
-                val dy = rawY - rect.centerY()
-                val distance = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
-                if (distance < bestDistance) {
-                    val app = child.tag as? AppInfo
-                    if (app != null && app.packageName != draggedApp?.packageName) {
-                        bestDistance = distance
-                        best = app
-                    }
-                }
-            }
-        }
-        return best
+        return null
     }
 
     private fun endDrag(view: View, rawX: Float, rawY: Float) {
@@ -1597,12 +1731,16 @@ class LauncherActivity : AppCompatActivity() {
         var handled = false
         if (app != null) {
             val target = findDropTargetItem(rawX, rawY)
+            val targetIsDockApp = target != null && dockApps.any { it.packageName == target.packageName }
             handled = when {
                 isFolderOpen && isInside(folderOverlay, rawX, rawY) -> {
                     currentFolder?.let { addAppToFolder(it.id, app) }
                     true
                 }
                 isInside(dockLayout, rawX, rawY) -> moveToDock(app)
+                // Dropping on a dock icon must not fold both apps into a
+                // folder inside the dock; treat it as a dock move.
+                targetIsDockApp -> moveToDock(app)
                 target == null -> reorderToPointer(app, rawX, rawY)
                 target.packageName.startsWith(FOLDER_PREFIX) -> {
                     target.folderId?.let { addAppToFolder(it, app) }
@@ -2095,6 +2233,9 @@ class LauncherActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------------------
 
     private fun showHomeMenu() {
+        // The menu is a normal (non-edit) surface; keeping the edit bar around
+        // made it draw over the sheet and swallow taps.
+        if (isEditMode) exitEditMode()
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         actions.add(getString(R.string.edit_apps) to {
             enterEditMode()
@@ -2770,13 +2911,18 @@ class LauncherActivity : AppCompatActivity() {
                 params.topMargin = dpToPx(if (isEditMode) 46f else 0f)
                 searchBar.layoutParams = params
             }
-            searchBar?.enableDynamicBackground = true
+            // Static wallpaper -> the glass only has to be rendered once.
+            searchBar?.enableDynamicBackground = false
             searchBar?.enableShadow = true
+            // Slightly stronger specular rim (see dock setup).
+            searchBar?.let { GlassUi.prepare(it, 26f, addSheen = true) }
             searchBar?.setOnClickListener { openSearch() }
             suggestionsCard?.apply {
-                enableDynamicBackground = true
+                enableDynamicBackground = false
                 enableShadow = true
+                edgeHighlightOpacity = 140f
             }
+            suggestionsCard?.let { GlassUi.prepare(it, 24f, addSheen = true) }
 
             suggestionsRecycler?.layoutManager =
                 LinearLayoutManager(this@LauncherActivity, RecyclerView.HORIZONTAL, false)
@@ -2835,22 +2981,47 @@ class LauncherActivity : AppCompatActivity() {
             (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
             appsGrid.setPadding(
                 dpToPx(12f),
-                dpToPx(if (isEditMode) 56f else 4f),
+                dpToPx(4f),
                 dpToPx(12f),
                 dpToPx(112f)
             )
             val items = homeItems()
             val start = pageIndex * iconsPerPage
             val end = (start + iconsPerPage).coerceAtMost(items.size)
-            adapter.setItems(if (start < items.size) items.subList(start, end) else emptyList())
+            val pageItems = if (start < items.size) items.subList(start, end) else emptyList()
+            // A cached page view is already populated; re-notifying would
+            // rebuild every icon and cost an extra frame. Badges and the
+            // edit-mode decorations still have to follow their state changes.
+            if (adapter.sameItems(pageItems) && adapter.boundEditMode == isEditMode) {
+                refreshBadges()
+                return
+            }
+            adapter.setItems(pageItems)
+            adapter.boundEditMode = isEditMode
             appsGrid.post { adapter.notifyDataSetChanged() }
+        }
+
+        /** Cheap update for the notification counts without rebinding icons. */
+        private fun refreshBadges() {
+            for (i in 0 until appsGrid.childCount) {
+                val child = appsGrid.getChildAt(i)
+                val app = child.tag as? AppInfo ?: continue
+                applyBadge(child, app)
+            }
         }
     }
 
     private inner class AppsPageAdapter : RecyclerView.Adapter<AppsPageAdapter.AppViewHolder>() {
         private val items = mutableListOf<AppInfo>()
+        /** Edit state the current item views were decorated for. */
+        var boundEditMode = false
 
         inner class AppViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
+        fun sameItems(newItems: List<AppInfo>): Boolean {
+            if (items.size != newItems.size) return false
+            return items.indices.all { items[it].packageName == newItems[it].packageName }
+        }
 
         fun setItems(newItems: List<AppInfo>) {
             items.clear()

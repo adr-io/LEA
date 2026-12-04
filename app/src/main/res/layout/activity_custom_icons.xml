@@ -22,16 +22,16 @@
         android:layout_marginStart="14dp"
         android:layout_marginTop="10dp"
         android:layout_marginEnd="14dp"
-        app:adaptiveTint="true"
+        app:adaptiveTint="false"
         app:backdropSourceId="@id/wallpaper"
         app:bevelWidth="24dp"
         app:cornerRadius="26dp"
-        app:dispersionStrength="0.12"
+        app:dispersionStrength="0.05"
         app:glassMaterial="regular"
-        app:glassTint="#1FFFFFFF"
+        app:glassTint="#2EFFFFFF"
         app:refractionFalloff="2"
-        app:refractionHeight="14dp"
-        app:sensorHighlight="true">
+        app:refractionHeight="12dp"
+        app:sensorHighlight="false">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -50,16 +50,16 @@
         android:layout_marginStart="16dp"
         android:layout_marginTop="14dp"
         android:layout_marginEnd="16dp"
-        app:adaptiveTint="true"
+        app:adaptiveTint="false"
         app:backdropSourceId="@id/wallpaper"
-        app:bevelWidth="20dp"
+        app:bevelWidth="24dp"
         app:cornerRadius="23dp"
-        app:dispersionStrength="0.12"
+        app:dispersionStrength="0.05"
         app:glassMaterial="regular"
-        app:glassTint="#1FFFFFFF"
+        app:glassTint="#2EFFFFFF"
         app:refractionFalloff="2"
         app:refractionHeight="12dp"
-        app:sensorHighlight="true">
+        app:sensorHighlight="false">
 
         <EditText
             android:id="@+id/icon_search"

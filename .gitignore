@@ -45,6 +45,9 @@ out/
 # …but README screenshots must be in the repo
 !screenshots/*.png
 
+# …and the built-in icon packs (iOS set + converted PlagueSur set)
+!app/src/main/res/drawable-nodpi/*.png
+
 # CMake
 .cmake/
 CMakeFiles/

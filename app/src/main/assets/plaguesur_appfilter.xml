@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PlagueSur icon theme (https://github.com/PlagaMedicum/PlagueSur-icon-theme,
+         GPL-3.0) converted for LEA. Package-level entries resolve every activity. -->
+    <!-- Phone / dialer -->
+    <item component="ComponentInfo{com.samsung.android.dialer/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.google.android.dialer/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.android.dialer/}" drawable="ip_plague_phone" />
+    <!-- Browsers -->
+    <item component="ComponentInfo{com.android.chrome/}" drawable="ip_plague_chrome" />
+    <item component="ComponentInfo{org.chromium.chrome/}" drawable="ip_plague_chrome" />
+    <item component="ComponentInfo{app.vanadium.browser/}" drawable="ip_plague_chromium" />
+    <item component="ComponentInfo{org.mozilla.firefox/}" drawable="ip_plague_firefox" />
+    <item component="ComponentInfo{org.mozilla.firefox_beta/}" drawable="ip_plague_firefox" />
+    <item component="ComponentInfo{org.mozilla.fenix/}" drawable="ip_plague_firefox" />
+    <!-- Google -->
+    <item component="ComponentInfo{com.google.android.gm/}" drawable="ip_plague_gmail" />
+    <item component="ComponentInfo{com.google.android.googlequicksearchbox/}" drawable="ip_plague_googleapp" />
+    <item component="ComponentInfo{com.android.vending/}" drawable="ip_plague_playstore" />
+    <item component="ComponentInfo{com.google.android.apps.photos/}" drawable="ip_plague_photos" />
+    <item component="ComponentInfo{com.google.android.youtube/}" drawable="ip_plague_youtube" />
+    <item component="ComponentInfo{com.google.android.calendar/}" drawable="ip_plague_calendar" />
+    <item component="ComponentInfo{com.google.android.deskclock/}" drawable="ip_plague_clock" />
+    <!-- Stores -->
+    <item component="ComponentInfo{com.sec.android.app.samsungapps/}" drawable="ip_plague_appstore" />
+    <item component="ComponentInfo{com.aurora.store/}" drawable="ip_plague_appstore" />
+    <item component="ComponentInfo{app.grapheneos.apps/}" drawable="ip_plague_software" />
+    <!-- Samsung -->
+    <item component="ComponentInfo{com.samsung.android.calendar/}" drawable="ip_plague_calendar" />
+    <item component="ComponentInfo{com.sec.android.app.clockpackage/}" drawable="ip_plague_clock" />
+    <item component="ComponentInfo{com.sec.android.app.camera/}" drawable="ip_plague_camera" />
+    <item component="ComponentInfo{com.samsung.android.app.contacts/}" drawable="ip_plague_contacts" />
+    <item component="ComponentInfo{com.sec.android.app.myfiles/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.sec.android.app.gallery/}" drawable="ip_plague_gallery" />
+    <!-- Settings (Pixel/Samsung share com.android.settings) -->
+    <item component="ComponentInfo{com.android.settings/}" drawable="ip_plague_settings" />
+    <!-- Generic Android -->
+    <item component="ComponentInfo{com.android.contacts/}" drawable="ip_plague_contacts" />
+    <item component="ComponentInfo{com.android.deskclock/}" drawable="ip_plague_clock" />
+    <item component="ComponentInfo{com.android.gallery3d/}" drawable="ip_plague_gallery" />
+    <item component="ComponentInfo{com.android.documentsui/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.android.calculator2/}" drawable="ip_plague_calculator" />
+    <item component="ComponentInfo{com.sec.android.app.popupcalculator/}" drawable="ip_plague_calculator" />
+    <item component="ComponentInfo{com.android.virtualization.terminal/}" drawable="ip_plague_terminal" />
+    <item component="ComponentInfo{app.grapheneos.pdfviewer/}" drawable="ip_plague_pdf" />
+    <item component="ComponentInfo{app.grapheneos.camera/}" drawable="ip_plague_camera" />
+    <!-- Third-party -->
+    <item component="ComponentInfo{org.breezyweather/}" drawable="ip_plague_weather" />
+    <item component="ComponentInfo{org.kde.kdeconnect_tp/}" drawable="ip_plague_kdeconnect" />
+    <item component="ComponentInfo{org.localsend.localsend_app/}" drawable="ip_plague_localsend" />
+    <item component="ComponentInfo{dev.patrickgold.florisboard/}" drawable="ip_plague_keyboard" />
+    <item component="ComponentInfo{com.spotify.music/}" drawable="ip_plague_spotify" />
+    <item component="ComponentInfo{com.linkedin.android/}" drawable="ip_plague_linkedin" />
+    <item component="ComponentInfo{com.netflix.mediaclient/}" drawable="ip_plague_netflix" />
+    <item component="ComponentInfo{com.microsoft.office.outlook/}" drawable="ip_plague_outlook" />
+    <item component="ComponentInfo{com.microsoft.skydrive/}" drawable="ip_plague_onedrive" />
+</resources>

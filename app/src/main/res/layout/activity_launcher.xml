@@ -41,9 +41,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="10dp">
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="14dp">
 
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
@@ -51,14 +51,15 @@
             android:layout_height="88dp"
             android:layout_gravity="bottom"
             app:cornerRadius="40dp"
-            app:glassMaterial="clear"
-            app:refractionHeight="16dp"
-            app:bevelWidth="30dp"
+            app:glassMaterial="regular"
+            app:blurAmount="0.5"
+            app:refractionHeight="14dp"
+            app:bevelWidth="24dp"
             app:refractionFalloff="2"
-            app:dispersionStrength="0.14"
-            app:sensorHighlight="true"
-            app:adaptiveTint="true"
-            app:glassTint="#26FFFFFF"
+            app:dispersionStrength="0.03"
+            app:sensorHighlight="false"
+            app:adaptiveTint="false"
+            app:glassTint="#30FFFFFF"
             app:backdropSourceId="@id/wallpaper" />
 
         <LinearLayout

@@ -73,7 +73,8 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Built-in icon set**: 171 apps in two styles (iOS 18 "classic" and iOS 26 "Liquid Glass") ship
   with the launcher — no separate icon pack app required. Source:
   [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT license).
-- **Icon packs**: additionally, installed ADW/Nova icon packs can be selected in the settings.
+- **Icon packs**: additionally, installed ADW/Nova icon packs can be selected in the settings, plus
+  the integrated **PlagueSur** set (30 converted app icons, GPL-3.0 — see Credits).
 - **Icon style**: four surface materials — "Classic (colorful)" with just a thin edge, "Liquid
   Glass (iOS 26)" with Icon Composer 27 edge lighting (white highlights at the top/bottom, dark
   side edges, ported from [liquid-composer](https://github.com/frontedu/liquid-composer), MIT),
@@ -216,6 +217,8 @@ Profiling results, static hot spots and the pending S10/A02 test checklist live 
 - Compose implementation used as reference: [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
 - Built-in icon artwork: [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT).
 - Icon Composer 27 material constants: [frontedu/liquid-composer](https://github.com/frontedu/liquid-composer) (MIT).
+- Integrated PlagueSur icons: [PlagaMedicum/PlagueSur-icon-theme](https://github.com/PlagaMedicum/PlagueSur-icon-theme)
+  (GPL-3.0, converted to PNG; license and authors ship in `app/src/main/assets/plaguesur/`).
 
 ## License
 

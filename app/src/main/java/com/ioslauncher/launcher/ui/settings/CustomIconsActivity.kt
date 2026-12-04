@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.CustomIconRepository
+import com.ioslauncher.launcher.util.GlassUi
 import com.ioslauncher.launcher.util.ScreenEdges
 import com.ioslauncher.launcher.util.WallpaperPreview
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
@@ -131,6 +132,8 @@ class CustomIconsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_custom_icons)
         ScreenEdges.apply(this, findViewById(R.id.toolbar_glass), findViewById(R.id.icon_list))
+        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
+        GlassUi.prepare(findViewById(R.id.search_glass), 24f, addSheen = true, adaptive = true)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {
@@ -203,7 +206,7 @@ class CustomIconsActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             val resolveInfos = pm.queryIntentActivities(intent, 0)
             val style = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                .getString("icon_style", "classic") ?: "classic"
+                .getString("icon_style", "glass") ?: "glass"
 
             val items = resolveInfos
                 .asSequence()

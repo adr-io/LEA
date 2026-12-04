@@ -8,6 +8,7 @@ import android.graphics.Point
 import android.net.Uri
 import android.view.View
 import android.widget.ImageView
+import com.ioslauncher.launcher.util.ImageUtils
 
 /**
  * Loads the launcher's current wallpaper (custom URI or system wallpaper) so
@@ -59,7 +60,18 @@ object WallpaperPreview {
         } else {
             bitmap
         }
-        view.setImageBitmap(scaled)
+        // Soften the backdrop so the translucent glass cards and the liquid
+        // glass header read as one frosted surface instead of floating boxes,
+        // and dim it slightly so white header text stays legible over the
+        // bright upper areas (HIG: control contrast).
+        val blurred = try {
+            ImageUtils.blur(scaled, size.y / 24)
+        } catch (_: Exception) {
+            scaled
+        }
+        val canvas = android.graphics.Canvas(blurred)
+        canvas.drawColor(0x26000000) // 15% dark scrim
+        view.setImageBitmap(blurred)
         view.visibility = View.VISIBLE
     }
 }

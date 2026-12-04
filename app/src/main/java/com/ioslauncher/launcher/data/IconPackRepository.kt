@@ -22,7 +22,10 @@ class IconPackRepository(private val context: Context) {
     data class Pack(val packageName: String, val label: String)
 
     fun installedPacks(): List<Pack> {
-        val packs = mutableListOf(Pack(PACK_BUILTIN, context.getString(R.string.icon_pack_builtin)))
+        val packs = mutableListOf(
+            Pack(PACK_BUILTIN, context.getString(R.string.icon_pack_builtin)),
+            Pack(PACK_PLAGUE, context.getString(R.string.icon_pack_plaguesur))
+        )
         val intent = Intent(ACTION_THEMES)
         packs += context.packageManager.queryIntentActivities(intent, 0)
             .mapNotNull { info ->
@@ -68,6 +71,7 @@ class IconPackRepository(private val context: Context) {
         const val KEY_ICON_PACK = "icon_pack"
         const val KEY_ICON_STYLE = "icon_style"
         const val PACK_BUILTIN = "builtin"
+        const val PACK_PLAGUE = "plaguesur"
     }
 }
 
@@ -82,8 +86,11 @@ class IconPackLoader(
     // The built-in pack ships with the launcher; both the empty package and the
     // synthetic "builtin" id (used by the settings list) select it.
     private val builtin = packPackage.isBlank() || packPackage == PACK_BUILTIN
+    // PlagueSur (GPL-3.0, converted) ships as a second built-in pack.
+    private val isBuiltin = builtin || packPackage == PACK_PLAGUE
+    private val appFilterAsset = if (packPackage == PACK_PLAGUE) "plaguesur_appfilter.xml" else "builtin_appfilter.xml"
     private val resources: Resources =
-        if (builtin) appContext.resources
+        if (isBuiltin) appContext.resources
         else appContext.packageManager.getResourcesForApplication(packPackage)
     private val byComponent = HashMap<String, String>()
     private val byPackage = HashMap<String, String>()
@@ -117,7 +124,7 @@ class IconPackLoader(
                 liquidGlassVariant(name)?.let { candidates += prefix + it }
             }
             candidates += name
-            val pkg = if (builtin) appContext.packageName else packPackage
+            val pkg = if (isBuiltin) appContext.packageName else packPackage
             for (candidate in candidates) {
                 val id = resources.getIdentifier(candidate, "drawable", pkg)
                 if (id != 0) return resources.getDrawable(id, appContext.theme)
@@ -141,8 +148,8 @@ class IconPackLoader(
 
     private fun loadAppFilter() {
         try {
-            val stream = if (builtin) {
-                appContext.assets.open("builtin_appfilter.xml")
+            val stream = if (isBuiltin) {
+                appContext.assets.open(appFilterAsset)
             } else {
                 resources.assets.open("appfilter.xml")
             }
@@ -179,5 +186,6 @@ class IconPackLoader(
     private companion object {
         const val TAG = "IconPackLoader"
         const val PACK_BUILTIN = "builtin"
+        const val PACK_PLAGUE = "plaguesur"
     }
 }

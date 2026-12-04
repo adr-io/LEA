@@ -194,24 +194,24 @@ class SquircleIconDrawable(
             STYLE_GLASS -> SweepGradient(
                 cx, cy,
                 intArrayOf(
-                    0x99FFFFFF.toInt(), 0x00FFFFFF, 0x2E000000, 0x00FFFFFF,
-                    0x8CFFFFFF.toInt(), 0x00FFFFFF, 0x2E000000, 0x00FFFFFF, 0x99FFFFFF.toInt()
+                    0xE6FFFFFF.toInt(), 0x00FFFFFF, 0x40000000, 0x00FFFFFF,
+                    0xD9FFFFFF.toInt(), 0x00FFFFFF, 0x40000000, 0x00FFFFFF, 0xE6FFFFFF.toInt()
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )
             STYLE_FROSTED -> SweepGradient(
                 cx, cy,
                 intArrayOf(
-                    0xCCFFFFFF.toInt(), 0x1FFFFFFF, 0x33000000, 0x0FFFFFFF,
-                    0x8CFFFFFF.toInt(), 0x1FFFFFFF, 0x33000000, 0x0FFFFFFF, 0xCCFFFFFF.toInt()
+                    0xFFFFFFFF.toInt(), 0x2EFFFFFF, 0x52000000, 0x1AFFFFFF,
+                    0xCCFFFFFF.toInt(), 0x2EFFFFFF, 0x52000000, 0x1AFFFFFF, 0xFFFFFFFF.toInt()
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )
             else -> SweepGradient(
                 cx, cy,
                 intArrayOf(
-                    0x66FFFFFF, 0x00FFFFFF, 0x1F000000, 0x00FFFFFF,
-                    0x59FFFFFF, 0x00FFFFFF, 0x1F000000, 0x00FFFFFF, 0x66FFFFFF
+                    0xCCFFFFFF.toInt(), 0x00FFFFFF, 0x33000000, 0x00FFFFFF,
+                    0xB3FFFFFF.toInt(), 0x00FFFFFF, 0x33000000, 0x00FFFFFF, 0xCCFFFFFF.toInt()
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )
@@ -219,20 +219,20 @@ class SquircleIconDrawable(
         rimPaint.shader?.setLocalMatrix(sweepMatrix)
 
         rimPaint.strokeWidth = when (style) {
-            STYLE_GLOSS -> (w * 0.02f).coerceAtLeast(2f)
-            STYLE_FROSTED -> (w * 0.014f).coerceAtLeast(1.6f)
-            else -> (w * 0.011f).coerceAtLeast(1.4f)
+            STYLE_GLOSS -> (w * 0.028f).coerceAtLeast(2.5f)
+            STYLE_FROSTED -> (w * 0.026f).coerceAtLeast(2.5f)
+            else -> (w * 0.024f).coerceAtLeast(2.5f)
         }
         canvas.drawPath(path, rimPaint)
 
         // Second, wider highlight band (Icon Composer: distance 16/1024).
         if (style == STYLE_GLASS || style == STYLE_FROSTED) {
-            rimPaint.strokeWidth = (w * 0.03f).coerceAtLeast(3f)
+            rimPaint.strokeWidth = (w * 0.045f).coerceAtLeast(4f)
             rimPaint.shader = SweepGradient(
                 cx, cy,
                 intArrayOf(
-                    0x3DFFFFFF, 0x00FFFFFF, 0x12000000, 0x00FFFFFF,
-                    0x30FFFFFF, 0x00FFFFFF, 0x12000000, 0x00FFFFFF, 0x3DFFFFFF
+                    0x73FFFFFF, 0x00FFFFFF, 0x22000000, 0x00FFFFFF,
+                    0x59FFFFFF, 0x00FFFFFF, 0x22000000, 0x00FFFFFF, 0x73FFFFFF
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )

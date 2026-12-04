@@ -31,7 +31,7 @@
     <string name="hidden_apps">Ausgeblendete Apps</string>
     <string name="hide_app">App ausblenden</string>
     <string name="unhide_app">App einblenden</string>
-    <string name="add_widgets_hint">Nach rechts wischen für Apps\nUnten „Widget hinzufügen" tippen</string>
+    <string name="add_widgets_hint">Nach links wischen für Apps\nUnten „Widget hinzufügen" tippen</string>
     <string name="layout_lock">Layout sperren</string>
     <string name="notification_badges">Benachrichtigungspunkte</string>
     <string name="notification_count">Benachrichtigungsanzahl anzeigen</string>
@@ -54,6 +54,7 @@
     <string name="icon_pack">Icon-Pack</string>
     <string name="icon_pack_summary">Symbole aus einem installierten Icon-Pack verwenden</string>
     <string name="icon_pack_builtin">Eingebaut (iOS 18/26)</string>
+    <string name="icon_pack_plaguesur">PlagueSur (integriert)</string>
     <string name="icon_pack_auto">Automatisch (erstes Pack)</string>
     <string name="icon_pack_system">System-Symbole</string>
     <string name="icon_style">Icon-Stil</string>
@@ -99,7 +100,7 @@
     <string name="untitled_group">Unbenannt</string>
     <string name="rename_group">Gruppe umbenennen</string>
     <string name="remove_from_group">Aus Gruppe entfernen</string>
-    <string name="widget_hint">Nach rechts wischen für Apps\nWidgets über das Menü hinzufügen</string>
+    <string name="widget_hint">Nach links wischen für Apps\nWidgets über das Menü hinzufügen</string>
     <string name="set_default_launcher">Als Standard-Launcher festlegen</string>
 
     <!-- Settings screen -->

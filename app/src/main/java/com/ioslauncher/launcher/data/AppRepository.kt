@@ -31,6 +31,8 @@ class AppRepository(private val context: Context) {
             val hidden = HiddenAppsRepository(context).getHiddenApps()
             val iconPack = IconPackRepository(context).loader()
             val customIcons = CustomIconRepository(context)
+            val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            val style = prefs.getString("icon_style", "glass") ?: "glass"
 
             val appList = resolveInfos
                 .asSequence()
@@ -39,8 +41,6 @@ class AppRepository(private val context: Context) {
                     // A per-app image always wins over icon packs and system icons.
                     val customIcon = customIcons.loadIcon(app.packageName)
                     val packedIcon = iconPack?.iconFor(app.intent?.component)
-                    val style = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                        .getString("icon_style", "classic") ?: "classic"
                     val icon = (customIcon ?: packedIcon ?: app.icon)
                         ?.let { SquircleIconDrawable(it, style) }
                     app.copy(icon = icon)

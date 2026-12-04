@@ -19,8 +19,29 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
 
     private val density = context.resources.displayMetrics.density
 
+    // Liquid-glass card: translucent dark base + white frost sheen + hairline.
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xF0161F2B.toInt()
+        color = 0x8C121A26.toInt()
+    }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Vertical sheen is set per card in onDraw (bounds-dependent).
+        shader = null
+    }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = 0x24FFFFFF.toInt()
+        strokeWidth = (1f * density)
+    }
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = (1.2f * density)
+        // Catch-light along the top edge, fading towards the sides.
+        shader = android.graphics.LinearGradient(
+            0f, 0f, 0f, 1f,
+            intArrayOf(0x59FFFFFF, 0x00FFFFFF),
+            floatArrayOf(0f, 1f),
+            android.graphics.Shader.TileMode.CLAMP
+        )
     }
     private val hairlinePaint = Paint().apply {
         color = 0x1AFFFFFF.toInt()
@@ -71,8 +92,19 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
             val first = info.index == 0
             val last = info.index == info.count - 1
             val rect = RectF(left, top, right, bottom)
+            // Frost sheen bound to this card's height (white fading downwards).
+            sheenPaint.shader = android.graphics.LinearGradient(
+                0f, top, 0f, bottom,
+                intArrayOf(0x30FFFFFF, 0x0FFFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 0.45f, 1f),
+                android.graphics.Shader.TileMode.CLAMP
+            )
             when {
-                first && last -> canvas.drawRoundRect(rect, radius, radius, cardPaint)
+                first && last -> {
+                    canvas.drawRoundRect(rect, radius, radius, cardPaint)
+                    canvas.drawRoundRect(rect, radius, radius, sheenPaint)
+                    canvas.drawRoundRect(rect, radius, radius, strokePaint)
+                }
                 else -> {
                     // Corner radii: top-left, top-right, bottom-right, bottom-left.
                     val radii = when {
@@ -83,7 +115,20 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
                     val path = android.graphics.Path()
                     path.addRoundRect(rect, radii, android.graphics.Path.Direction.CW)
                     canvas.drawPath(path, cardPaint)
+                    canvas.drawPath(path, sheenPaint)
+                    canvas.drawPath(path, strokePaint)
                 }
+            }
+            // Catch-light along the top edge of the first card of a group.
+            if (first) {
+                val rim = RectF(
+                    left + radius * 0.6f, top + 0.75f * density,
+                    right - radius * 0.6f, top + 0.75f * density + rimPaint.strokeWidth
+                )
+                canvas.save()
+                canvas.clipRect(rect)
+                canvas.drawRoundRect(rim, rimPaint.strokeWidth, rimPaint.strokeWidth, rimPaint)
+                canvas.restore()
             }
             if (!last) {
                 canvas.drawLine(
