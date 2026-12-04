@@ -32,6 +32,14 @@ Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderu
 <!-- Gute Ideen ohne unmittelbare Priorität. -->
 - [ ] 
 
+### Zukunftspläne
+
+Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umsetzungspriorität.
+
+- [ ] **Tablet-Modus:** Eine angepasste Oberfläche für größere Displays entwickeln, mit sinnvoller Nutzung des zusätzlichen Platzes und einer Bedienung, die sich auf dem Tablet natürlich anfühlt.
+- [ ] **Widgets auf dem Startbildschirm:** Das Widget-Konzept weiter ausarbeiten und ermöglichen, Widgets direkt auf dem normalen Homescreen zu platzieren – ähnlich dem Grundgedanken bei iOS, aber passend zum eigenen LΞA-Design und Bedienkonzept.
+- [ ] **Animierte App-Icons:** Optional dezente, bewegte Icon-Animationen als kleine visuelle Spielerei prüfen. Dabei auf flüssige Darstellung, Akkuverbrauch und eine Möglichkeit zum Deaktivieren achten.
+
 ## Done — erledigt
 
 <!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
