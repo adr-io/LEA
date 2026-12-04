@@ -15,7 +15,7 @@ screen pages — no app drawer — with widgets on their own page on the left, c
 
 LΞA is a personal Android launcher project shaped by curiosity, hands-on tinkering, and the desire to build something that feels right to me.
 
-I've tried a great many Android launchers over the years — and I'm still exploring and testing new ones. I enjoy discovering different ideas, layouts, design approaches, and features. Even after all that experimenting, I kept finding details I wanted to change, features I missed, and ideas I wanted to try for myself. So I started building my own launcher rather than settling on one fixed solution.
+My main phone is an iPhone, but I also use a second device running GrapheneOS and experiment with Android devices running other custom ROMs. Over the years, I've tried many Android launchers, but none quite gave me the experience I was looking for. I appreciate Apple's straightforward approach: simple to understand, easy to use, without unnecessary clutter — things should just work. With LΞA, I want to bring that same kind of clarity and simplicity to Android, while keeping it flexible enough for the way I use my devices.
 
 My approach to technology has always been practical: repairing phones, tablets, and computers, building and troubleshooting PCs, exploring Linux and different operating systems, and learning by trying things out. I don't claim to have everything figured out. I enjoy understanding how things work, experimenting, making mistakes, fixing them, and gradually turning ideas into something real.
 
