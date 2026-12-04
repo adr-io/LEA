@@ -1,20 +1,58 @@
-# To-do-Liste
+# LΞA — Development To-do
 
-## LEA Launcher
-- [x] Einstellungsseite und ihren Aufbau überarbeiten.
-- [x] Wallpaper beziehungsweise App-Hintergrund anpassen.
-- [x] Funktion ergänzen, mit der Nutzer vollständige eigene Icon-Sets erstellen können.
-- [x] Aufbau und Bedienung der Widgets weiterentwickeln.
-- [x] Widgets anpassbar und bearbeitbar machen.
-- [x] Mehrere Widgets gleichzeitig hinzufügen und verwalten können (aktuell lässt sich offenbar nur ein Widget hinterlegen).
-- [x] Fehler bei Widgets und ihrer Bedienung beheben.
-- [ ] Performance auf dem Samsung Galaxy S10 untersuchen und verbessern.
-- [ ] Performance auf dem Samsung Galaxy A02 untersuchen und verbessern.
-- [x] übeersetzen auf englisch und systemsprachen
+> Eine einfache Arbeitsliste für unterwegs und die nächste Coding-Session. Neue Einfälle zuerst in die Inbox schreiben – später sortieren.
 
-## Hinweise
-- Punkte 1–7 und 10 sind in v1.2.0 umgesetzt und auf dem Pixel 7a getestet.
-- Die S10- und A02-Geräte sind derzeit nicht verfügbar. Die statische Analyse und
-  die Profiling-Daten des Pixel 7a sowie eine reproduzierbare Testcheckliste für
-  beide Geräte stehen in [PERFORMANCE.md](PERFORMANCE.md); Punkte 8–9 bleiben
-  offen, bis die Messungen auf den Geräten möglich sind.
+## So benutze ich diese Liste
+
+1. **Unterwegs:** Neue Ideen, Wünsche und Fehler sofort unter `Inbox` ergänzen. Stichpunkte reichen völlig.
+2. **Vor dem Coden:** Ein oder zwei passende Punkte von `Inbox` nach `Next` verschieben.
+3. **Beim Arbeiten:** Den begonnenen Punkt nach `In Progress` verschieben. Möglichst nur ein Hauptthema gleichzeitig bearbeiten.
+4. **Nach Abschluss:** Erledigte Punkte mit `[x]` markieren und nach `Done` verschieben.
+5. **Später vielleicht:** Gute Ideen ohne aktuelle Priorität in `Backlog` sammeln.
+
+Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderungen unterwegs werden gespeichert, sobald du sie committest. Abends kannst du dieselbe Datei am Rechner öffnen und die Punkte abarbeiten.
+
+## Inbox — schnell notieren
+
+<!-- Neue Einfälle, Bugs und Wünsche hier ungefiltert ergänzen. -->
+- [ ] 
+
+## Next — als Nächstes
+
+<!-- Die wichtigsten Aufgaben für die nächste Coding-Session. -->
+- [ ] 
+
+## In Progress — gerade in Arbeit
+
+<!-- Aktuell bearbeitete Aufgaben; kurz notieren, woran du zuletzt warst. -->
+- [ ] 
+
+## Backlog — später / Ideen
+
+<!-- Gute Ideen ohne unmittelbare Priorität. -->
+- [ ] 
+
+## Done — erledigt
+
+<!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
+- [x] Einstellungsseite und ihren Aufbau überarbeitet.
+- [x] Wallpaper beziehungsweise App-Hintergrund angepasst.
+- [x] Funktion für vollständige eigene Icon-Sets ergänzt.
+- [x] Aufbau und Bedienung der Widgets weiterentwickelt.
+- [x] Widgets anpassbar und bearbeitbar gemacht.
+- [x] Mehrere Widgets gleichzeitig hinzufügen und verwalten.
+- [x] Fehler bei Widgets und ihrer Bedienung behoben.
+- [x] Übersetzung ins Englische und Unterstützung der Systemsprache ergänzt.
+
+## Geparkte Aufgaben — Geräte-Performance
+
+Diese beiden Tests bleiben offen, bis die Geräte für reproduzierbare Messungen verfügbar sind. Die bisherige Analyse und Testhinweise stehen in [PERFORMANCE.md](PERFORMANCE.md).
+- [ ] Performance auf dem Samsung Galaxy S10 messen und verbessern.
+- [ ] Performance auf dem Samsung Galaxy A02 messen und verbessern.
+
+## Arbeitsnotizen
+
+<!-- Optional: letzter Stand, Testgerät, betroffener Bereich oder nächster konkreter Schritt. -->
+- Letzter Stand:
+- Nächster Schritt:
+- Testgerät / Android-Version:

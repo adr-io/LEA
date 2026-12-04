@@ -11,6 +11,26 @@ modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 
 **Autor:** Jonas Adrio · **Lizenz:** MIT (siehe [LICENSE](LICENSE)) · Open Source
 
+## Die Geschichte hinter LΞA
+
+LΞA ist ein persönliches Android-Launcher-Projekt – entstanden aus Neugier, praktischer Tüftelei und dem Wunsch, etwas zu entwickeln, das sich für mich richtig anfühlt.
+
+Im Laufe der Zeit habe ich sehr viele Android-Launcher ausprobiert – und ich teste auch weiterhin gerne neue. Mich interessieren unterschiedliche Ideen, Layouts, Bedienkonzepte, Designs und Funktionen. Trotz der vielen ausprobierten Lösungen sind mir immer wieder Details aufgefallen, die ich anders machen wollte, Funktionen, die mir gefehlt haben, oder Ideen, die ich selbst ausprobieren wollte. Also habe ich angefangen, meinen eigenen Launcher zu entwickeln, statt mich auf eine fertige Lösung festzulegen.
+
+Mein Zugang zu Technik ist schon immer praktisch geprägt: Ich repariere Smartphones, Tablets und Computer, baue und repariere PCs, probiere Linux und verschiedene Betriebssysteme aus und lerne am liebsten, indem ich Dinge selbst teste. Ich behaupte nicht, schon alles zu können oder zu wissen. Mir macht es Spaß, herauszufinden, wie etwas funktioniert, zu experimentieren, Fehler zu machen, sie zu beheben und Ideen Schritt für Schritt umzusetzen.
+
+Genau dafür steht LΞA. Es ist ein fortlaufendes persönliches Projekt und kein fertiges Produkt mit dem Anspruch, für jeden der perfekte Launcher zu sein. Ich möchte weiterhin andere Launcher testen, Inspiration sammeln und neue Ansätze ausprobieren – während ich die Funktionen und Details entwickle, die ich selbst spannend finde.
+
+### Warum der Name LΞA?
+
+Der Name hat einen persönlichen Ursprung. Als ich mit dem Projekt angefangen habe, hatte ich noch keinen Namen und mir wollte einfach nichts Passendes einfallen. Da meine erste Tochter Lea heißt, habe ich mich irgendwann spontan dazu entschieden, den Launcher nach ihr zu benennen. Die Bedeutung der drei Buchstaben kam erst danach:
+
+**LΞA — Liquid. Elevated. Aesthetic.**
+
+Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Projekts und ist kein Schreibfehler.
+
+**Aus Neugier entstanden. Von eigenen Ideen geprägt. Immer in Entwicklung.**
+
 ## Screenshots
 
 | App-Seite | Widget-Seite |
