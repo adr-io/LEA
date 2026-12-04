@@ -52,13 +52,12 @@
             android:layout_gravity="bottom"
             app:cornerRadius="40dp"
             app:glassMaterial="regular"
-            app:blurAmount="0.5"
+            app:blurAmount="0.35"
             app:refractionHeight="14dp"
             app:bevelWidth="24dp"
             app:refractionFalloff="2"
             app:dispersionStrength="0.03"
-            app:sensorHighlight="false"
-            app:adaptiveTint="false"
+            app:adaptiveTint="true"
             app:glassTint="#30FFFFFF"
             app:backdropSourceId="@id/wallpaper" />
 
