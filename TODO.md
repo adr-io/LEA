@@ -29,7 +29,7 @@ Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderu
 
 ## Backlog — später / Ideen
 
-<!-- Gute Ideen ohne unmittelbare Priorität. -->
+<!-- Gute Ideen ohne aktuelle Priorität. -->
 - [ ] 
 
 ### Zukunftspläne
@@ -39,6 +39,7 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 - [ ] **Tablet-Modus:** Eine angepasste Oberfläche für größere Displays entwickeln, mit sinnvoller Nutzung des zusätzlichen Platzes und einer Bedienung, die sich auf dem Tablet natürlich anfühlt.
 - [ ] **Widgets auf dem Startbildschirm:** Das Widget-Konzept weiter ausarbeiten und ermöglichen, Widgets direkt auf dem normalen Homescreen zu platzieren – ähnlich dem Grundgedanken bei iOS, aber passend zum eigenen LΞA-Design und Bedienkonzept.
 - [ ] **Animierte App-Icons:** Optional dezente, bewegte Icon-Animationen als kleine visuelle Spielerei prüfen. Dabei auf flüssige Darstellung, Akkuverbrauch und eine Möglichkeit zum Deaktivieren achten.
+- [ ] **Eigenes Icon-Pack:** Eine vollständige, eigenständige Icon-Familie für LΞA entwickeln. Die visuelle Richtung verbindet Skeuomorphismus aus der iOS-4-bis-iOS-6-Ära (realistische Materialien und Texturen wie Leder, Papier, Glas und Metall) mit modernen Gestaltungselementen wie subtilen Glaseffekten, Reflexionen und Licht. Plexur dient vorerst als Inspiration bzw. Übergangslösung; langfristig sollen die Icons individuell gestaltet oder erstellt werden und optisch perfekt zu LΞA passen.
 
 ## Done — erledigt
 
