@@ -131,7 +131,7 @@ class CustomIconsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_custom_icons)
-        ScreenEdges.apply(this, findViewById(R.id.toolbar_glass), findViewById(R.id.icon_list))
+        ScreenEdges.apply(this, findViewById(R.id.content_column), findViewById(R.id.icon_list))
         GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
         GlassUi.prepare(findViewById(R.id.search_glass), 24f, addSheen = true, adaptive = true)
         Thread {
