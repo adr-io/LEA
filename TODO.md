@@ -48,6 +48,7 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 - [x] v1.3.3: Android-13+-Hintergrundbild-Zugriff sauber abgefangen; Blur-Hinweis für eigene Wallpaper ergänzt.
 - [x] v1.3.3: Verwaiste App-Widget-Bindungen werden automatisch entfernt.
 - [x] v1.3.4: Dock-Icon lässt sich ohne Duplikat auf die App-Seiten ziehen und wieder andocken.
+- [x] v1.3.4: Backup & Restore vollständig geprüft (Teilen, Kopieren, Wiederherstellen, Fehlerfall, Zurücksetzen).
 - [x] Einstellungsseite und ihren Aufbau überarbeitet.
 - [x] Wallpaper beziehungsweise App-Hintergrund angepasst.
 - [x] Funktion für vollständige eigene Icon-Sets ergänzt.
