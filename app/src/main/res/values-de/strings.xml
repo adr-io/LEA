@@ -121,9 +121,12 @@
     <string name="wallpaper_reset_summary">Eigenes Hintergrundbild entfernen</string>
     <string name="wallpaper_reset_done">Eigenes Hintergrundbild entfernt</string>
     <string name="wallpaper_blur_unsupported">Erst ab Android 12 verfügbar</string>
-    <string name="wallpaper_access_summary">Foto-Zugriff erlauben, um das System-Hintergrundbild weichzuzeichnen</string>
-    <string name="wallpaper_access_explanation">Android erlaubt das Weichzeichnen des System-Hintergrundbilds nur, wenn die App es lesen darf. LΞA braucht dafür die Foto-Berechtigung – das Bild wird nur lokal gelesen, nichts wird hochgeladen. Eigene Hintergrundbilder funktionieren auch ohne diese Berechtigung.</string>
+    <string name="wallpaper_access_summary">Medien-Zugriff erlauben, um das System-Hintergrundbild weichzuzeichnen</string>
+    <string name="wallpaper_access_explanation">Android erlaubt das Weichzeichnen des System-Hintergrundbilds nur, wenn die App es lesen darf. LΞA braucht dafür die Speicher-Berechtigung – das Bild wird nur lokal gelesen, nichts wird hochgeladen. Eigene Hintergrundbilder funktionieren auch ohne diese Berechtigung.</string>
     <string name="wallpaper_access_open">Erlauben</string>
+    <string name="wallpaper_blur_custom_only_summary">Nur mit eigenem Hintergrundbild verfügbar</string>
+    <string name="wallpaper_blur_custom_only_explanation">Android 13 und neuer erlaubt Launchern nicht mehr, das System-Hintergrundbild zu lesen. Wähle ein eigenes Hintergrundbild, um den Weichzeichner zu nutzen. Abdunkeln und alle anderen Glas-Effekte funktionieren weiterhin.</string>
+    <string name="wallpaper_blur_custom_only_action">Hintergrundbild wählen</string>
     <string name="value_off">Aus</string>
     <string name="value_percent">%1$d %%</string>
     <string name="value_dp">%1$d dp</string>

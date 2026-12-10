@@ -156,6 +156,7 @@ class LauncherActivity : AppCompatActivity() {
     private var pendingConfigureWidgetId: Int = -1
 
     private var dockContainer: View? = null
+    private var systemBarBottom = 0
 
     private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -271,6 +272,21 @@ class LauncherActivity : AppCompatActivity() {
         } catch (_: Exception) {
             -1
         }
+        // Android 13+ no longer grants READ_EXTERNAL_STORAGE, which is the
+        // permission WallpaperManager verifies for getWallpaperFile(). Do not
+        // attempt the read (and spam the log with SecurityExceptions); the
+        // transparent window already shows the system wallpaper.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasWallpaperAccess()) {
+            loadedWallpaperUri = null
+            loadedSystemWallpaperId = systemId
+            if (wallpaperSource != null) {
+                wallpaperSource = null
+                invalidateBlurCache()
+                showWallpaperBitmap(null, animate = false)
+            }
+            applyWallpaperEffects()
+            return
+        }
         if (wallpaperSource != null && loadedWallpaperUri == null &&
             systemId == loadedSystemWallpaperId
         ) {
@@ -307,15 +323,11 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun hasWallpaperAccess(): Boolean {
-        return when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) ==
-                    android.content.pm.PackageManager.PERMISSION_GRANTED
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
-                checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                    android.content.pm.PackageManager.PERMISSION_GRANTED
-            else -> true
-        }
+        // WallpaperManager still checks READ_EXTERNAL_STORAGE on Android 13+;
+        // READ_MEDIA_IMAGES alone is not enough for getWallpaperFile().
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
     override fun onRequestPermissionsResult(
@@ -336,15 +348,12 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun requestWallpaperAccess() {
-        val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arrayOf(
-                android.Manifest.permission.READ_MEDIA_IMAGES,
-                android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-            )
-        } else {
-            arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-        requestPermissions(needed, 4700)
+        // Only reached before Android 13, where READ_EXTERNAL_STORAGE is the
+        // permission WallpaperManager verifies.
+        requestPermissions(
+            arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE),
+            4700
+        )
     }
 
     private fun readSystemWallpaperBitmap(): Bitmap? {
@@ -581,6 +590,7 @@ class LauncherActivity : AppCompatActivity() {
         val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            systemBarBottom = bars.bottom
             viewPager?.setPadding(0, bars.top, 0, 0)
             dockContainer?.let { dock ->
                 (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
@@ -1292,6 +1302,9 @@ class LauncherActivity : AppCompatActivity() {
         icon?.setImageDrawable(app.icon)
         label?.text = app.label
         label?.visibility = if (compact) View.GONE else View.VISIBLE
+        // Dock items have no visible label, so expose the app name to
+        // TalkBack on the icon itself.
+        if (compact) view.contentDescription = app.label
 
         applyBadge(view, app)
 
@@ -1489,6 +1502,9 @@ class LauncherActivity : AppCompatActivity() {
         overlay.visibility = View.VISIBLE
         overlay.isClickable = true
         overlay.setOnClickListener { hideSheet() }
+        // The sheet card would otherwise reveal the dock through its
+        // translucent edges (and through the gap above "Cancel").
+        setHomeChromeVisible(false)
         if (animationsEnabled) {
             content.alpha = 0f
             content.translationY = dpToPxF(48f)
@@ -1507,6 +1523,7 @@ class LauncherActivity : AppCompatActivity() {
         val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: run { after?.invoke(); return }
         if (overlay.visibility != View.VISIBLE || overlay.childCount == 0) {
             overlay.visibility = View.GONE
+            setHomeChromeVisible(true)
             after?.invoke()
             return
         }
@@ -1519,6 +1536,7 @@ class LauncherActivity : AppCompatActivity() {
                 overlay.visibility = View.GONE
                 overlay.removeAllViews()
                 if (isEditMode) editModeBar?.visibility = View.VISIBLE
+                setHomeChromeVisible(true)
                 after?.invoke()
             }
         }
@@ -1537,6 +1555,13 @@ class LauncherActivity : AppCompatActivity() {
     private fun sheetVisible(): Boolean =
         findViewById<FrameLayout>(R.id.sheet_overlay)?.visibility == View.VISIBLE
 
+    /** Hides home-screen chrome that would show through or overlap a sheet. */
+    private fun setHomeChromeVisible(visible: Boolean) {
+        val state = if (visible) View.VISIBLE else View.INVISIBLE
+        dockContainer?.visibility = state
+        pageIndicator?.visibility = state
+    }
+
     private fun sheetRoot(topAligned: Boolean = false): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1545,7 +1570,7 @@ class LauncherActivity : AppCompatActivity() {
                 dpToPx(10f),
                 if (topAligned) dpToPx(12f) + (viewPager?.paddingTop ?: 0) else 0,
                 dpToPx(10f),
-                dpToPx(14f) + (viewPager?.paddingBottom ?: 0)
+                dpToPx(14f) + systemBarBottom
             )
         }
     }
@@ -2574,8 +2599,23 @@ class LauncherActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.widget_added, Toast.LENGTH_SHORT).show()
     }
 
-    private fun widgetEntries(): List<WidgetLayoutRepository.Entry> =
-        widgetLayoutRepository.entries().filter { widgetHost.providerInfo(it.id) != null }
+    private fun widgetEntries(): List<WidgetLayoutRepository.Entry> {
+        val valid = mutableListOf<WidgetLayoutRepository.Entry>()
+        widgetLayoutRepository.entries().forEach { entry ->
+            if (widgetHost.providerInfo(entry.id) != null) {
+                valid += entry
+            } else {
+                // The provider was uninstalled. Drop the dead binding instead
+                // of querying AppWidgetManager for it on every activity start.
+                widgetHost.deleteWidget(entry.id)
+                widgetLayoutRepository.remove(entry.id)
+                widgetViews.remove(entry.id)?.let { view ->
+                    (view.parent as? ViewGroup)?.removeView(view)
+                }
+            }
+        }
+        return valid
+    }
 
     private fun defaultWidgetHeightDp(info: AppWidgetProviderInfo?): Int {
         val min = info?.minHeight ?: 0

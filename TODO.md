@@ -44,6 +44,9 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 ## Done — erledigt
 
 <!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
+- [x] v1.3.3: Home-Menü, Sheets, Dock, Ordner, Suche, Widget-Seite und Einstellungs-Unterseiten auf dem Pixel 7a geprüft.
+- [x] v1.3.3: Android-13+-Hintergrundbild-Zugriff sauber abgefangen; Blur-Hinweis für eigene Wallpaper ergänzt.
+- [x] v1.3.3: Verwaiste App-Widget-Bindungen werden automatisch entfernt.
 - [x] Einstellungsseite und ihren Aufbau überarbeitet.
 - [x] Wallpaper beziehungsweise App-Hintergrund angepasst.
 - [x] Funktion für vollständige eigene Icon-Sets ergänzt.

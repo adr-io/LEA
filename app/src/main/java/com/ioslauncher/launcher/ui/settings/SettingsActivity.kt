@@ -170,7 +170,11 @@ class SettingsActivity : AppCompatActivity() {
                     .getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
                 val hasCustomWallpaper = prefs.getString("wallpaper_uri", null) != null
                 if (!hasCustomWallpaper && !hasWallpaperAccess()) {
-                    showWallpaperAccessDialog()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        showCustomWallpaperBlurDialog()
+                    } else {
+                        showWallpaperAccessDialog()
+                    }
                 } else {
                     showSliderDialog(
                         key = "wallpaper_blur",
@@ -347,7 +351,11 @@ class SettingsActivity : AppCompatActivity() {
                 isEnabled = true
                 val hasCustomWallpaper = prefs.getString("wallpaper_uri", null) != null
                 if (!hasCustomWallpaper && !hasWallpaperAccess()) {
-                    summary = getString(R.string.wallpaper_access_summary)
+                    summary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        getString(R.string.wallpaper_blur_custom_only_summary)
+                    } else {
+                        getString(R.string.wallpaper_access_summary)
+                    }
                 } else {
                     val blur = prefs.getInt("wallpaper_blur", 0).coerceIn(0, 30)
                     summary = if (blur == 0) getString(R.string.value_off)
@@ -357,15 +365,10 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         private fun hasWallpaperAccess(): Boolean {
-            return when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                    requireContext().checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) ==
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
-                    requireContext().checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                else -> true
-            }
+            // WallpaperManager checks READ_EXTERNAL_STORAGE even on Android 13+.
+            return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                requireContext().checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
         }
 
         private fun showWallpaperAccessDialog() {
@@ -374,15 +377,29 @@ class SettingsActivity : AppCompatActivity() {
                 .setMessage(R.string.wallpaper_access_explanation)
                 .setPositiveButton(R.string.wallpaper_access_open) { _, _ ->
                     val activity = activity as? android.app.Activity ?: return@setPositiveButton
-                    val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        arrayOf(
-                            android.Manifest.permission.READ_MEDIA_IMAGES,
-                            android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-                        )
-                    } else {
-                        arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                    activity.requestPermissions(
+                        arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE),
+                        4701
+                    )
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun showCustomWallpaperBlurDialog() {
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.wallpaper_blur)
+                .setMessage(R.string.wallpaper_blur_custom_only_explanation)
+                .setPositiveButton(R.string.wallpaper_blur_custom_only_action) { _, _ ->
+                    try {
+                        wallpaperPicker.launch(arrayOf("image/*"))
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            requireContext(),
+                            R.string.wallpaper_picker_missing,
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
-                    activity.requestPermissions(perms, 4701)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()

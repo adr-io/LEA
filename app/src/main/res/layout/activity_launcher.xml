@@ -60,12 +60,6 @@
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="bottom"
-            android:background="@drawable/dock_tint" />
-
-        <View
-            android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_gravity="top"
             android:background="#26FFFFFF" />
@@ -75,6 +69,7 @@
             android:layout_width="match_parent"
             android:layout_height="96dp"
             android:layout_gravity="bottom"
+            android:background="@drawable/dock_tint"
             android:orientation="horizontal"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
@@ -104,6 +99,6 @@
         android:id="@+id/sheet_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#66000000"
+        android:background="#80000000"
         android:visibility="gone" />
 </FrameLayout>

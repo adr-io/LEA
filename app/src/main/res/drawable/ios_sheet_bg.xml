@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- iOS dark action-sheet card -->
+<!-- iOS dark action-sheet card. Nearly opaque: the launcher's home icons and
+     dock sit directly behind the sheet, and a more transparent surface let
+     them bleed through the text rows. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#CC14141C" />
+    <solid android:color="#FF14141C" />
     <corners android:radius="16dp" />
 </shape>

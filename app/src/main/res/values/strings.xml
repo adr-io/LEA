@@ -121,9 +121,12 @@
     <string name="wallpaper_reset_summary">Remove the custom wallpaper</string>
     <string name="wallpaper_reset_done">Custom wallpaper removed</string>
     <string name="wallpaper_blur_unsupported">Available on Android 12 and newer</string>
-    <string name="wallpaper_access_summary">Allow photo access to blur the system wallpaper</string>
-    <string name="wallpaper_access_explanation">Android only lets apps blur the system wallpaper when they can read it. LEA therefore needs the photos permission – the wallpaper is read locally and nothing is uploaded. Custom wallpapers work without this permission.</string>
+    <string name="wallpaper_access_summary">Allow media access to blur the system wallpaper</string>
+    <string name="wallpaper_access_explanation">Android only lets apps blur the system wallpaper when they can read it. LEA therefore needs the storage permission – the wallpaper is read locally and nothing is uploaded. Custom wallpapers work without this permission.</string>
     <string name="wallpaper_access_open">Allow</string>
+    <string name="wallpaper_blur_custom_only_summary">Choose a custom wallpaper to use blur</string>
+    <string name="wallpaper_blur_custom_only_explanation">Android 13 and newer no longer let launchers read the system wallpaper. Choose your own wallpaper to use the blur effect. Dimming and all other glass effects keep working without it.</string>
+    <string name="wallpaper_blur_custom_only_action">Choose wallpaper</string>
     <string name="value_off">Off</string>
     <string name="value_percent">%1$d %%</string>
     <string name="value_dp">%1$d dp</string>
