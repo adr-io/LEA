@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.preference.CheckBoxPreference
 import androidx.preference.ListPreference
@@ -535,16 +536,17 @@ class HiddenAppsActivity : AppCompatActivity() {
                 val hidden = hiddenRepo.getHiddenApps()
 
                 val entries = resolveInfos
-                    .map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
+                    .map { Triple(it.loadLabel(pm).toString(), it.activityInfo.packageName, it.loadIcon(pm)) }
                     .distinctBy { it.second }
                     .sortedBy { it.first.lowercase() }
 
                 handler.post {
                     if (!isAdded) return@post
-                    entries.forEach { (label, packageName) ->
+                    entries.forEach { (label, packageName, appIcon) ->
                         val checkBox = CheckBoxPreference(context).apply {
                             title = label
                             summary = packageName
+                            icon = appIcon
                             isChecked = packageName in hidden
                             setOnPreferenceChangeListener { _, newValue ->
                                 if (newValue as Boolean) hiddenRepo.hideApp(packageName)
@@ -630,6 +632,7 @@ class BackupRestoreActivity : AppCompatActivity() {
 
             screen.addPreference(Preference(requireContext()).apply {
                 key = "backup_share"
+                icon = ContextCompat.getDrawable(requireContext(), R.drawable.settings_ic_share)
                 title = getString(R.string.backup_share)
                 summary = getString(R.string.backup_restore)
                 setOnPreferenceClickListener {
@@ -649,6 +652,7 @@ class BackupRestoreActivity : AppCompatActivity() {
 
             screen.addPreference(Preference(requireContext()).apply {
                 key = "backup_restore_clipboard"
+                icon = ContextCompat.getDrawable(requireContext(), R.drawable.settings_ic_restore)
                 title = getString(R.string.backup_restore_clipboard)
                 setOnPreferenceClickListener {
                     val clipboard = requireContext()
@@ -671,6 +675,7 @@ class BackupRestoreActivity : AppCompatActivity() {
 
             screen.addPreference(Preference(requireContext()).apply {
                 key = "reset_layout"
+                icon = ContextCompat.getDrawable(requireContext(), R.drawable.settings_ic_reset_layout)
                 title = getString(R.string.reset_layout)
                 setOnPreferenceClickListener {
                     androidx.appcompat.app.AlertDialog.Builder(requireContext())

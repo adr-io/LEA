@@ -5,6 +5,7 @@
 
         <ListPreference
             android:key="app_language"
+            android:icon="@drawable/settings_ic_language"
             android:title="@string/app_language"
             android:summary="@string/app_language_summary"
             android:entries="@array/language_entries"
@@ -14,6 +15,7 @@
 
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="set_default"
+            android:icon="@drawable/settings_ic_launcher"
             android:title="@string/set_default_launcher"
             android:summary="@string/set_default_summary" />
     </PreferenceCategory>
@@ -22,26 +24,31 @@
 
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="wallpaper"
+            android:icon="@drawable/settings_ic_wallpaper"
             android:title="@string/wallpaper"
             android:summary="@string/wallpaper_summary_default" />
 
         <Preference
             android:key="wallpaper_dim"
+            android:icon="@drawable/settings_ic_dim"
             android:title="@string/wallpaper_dim"
             android:summary="@string/wallpaper_dim_summary" />
 
         <Preference
             android:key="wallpaper_blur"
+            android:icon="@drawable/settings_ic_blur"
             android:title="@string/wallpaper_blur"
             android:summary="@string/wallpaper_blur_summary" />
 
         <Preference
             android:key="wallpaper_reset"
+            android:icon="@drawable/settings_ic_reset_wallpaper"
             android:title="@string/wallpaper_reset"
             android:summary="@string/wallpaper_reset_summary" />
 
         <ListPreference
             android:key="icon_style"
+            android:icon="@drawable/settings_ic_icon_style"
             android:title="@string/icon_style"
             android:summary="@string/icon_style_summary"
             android:entries="@array/icon_style_entries"
@@ -51,6 +58,7 @@
 
         <ListPreference
             android:key="icon_pack"
+            android:icon="@drawable/settings_ic_icon_pack"
             android:title="@string/icon_pack"
             android:summary="@string/icon_pack_summary"
             android:defaultValue="auto"
@@ -58,6 +66,7 @@
 
         <ListPreference
             android:key="grid_size"
+            android:icon="@drawable/settings_ic_grid"
             android:title="@string/grid_size"
             android:summary="@string/grid_size_summary"
             android:entries="@array/grid_size_entries"
@@ -67,6 +76,7 @@
 
         <ListPreference
             android:key="icon_size"
+            android:icon="@drawable/settings_ic_icon_size"
             android:title="@string/icon_size"
             android:summary="@string/icon_size_summary"
             android:entries="@array/icon_size_entries"
@@ -76,6 +86,7 @@
 
         <SwitchPreferenceCompat
             android:key="show_search_bar"
+            android:icon="@drawable/settings_ic_search_bar"
             android:title="@string/show_search_bar"
             android:summary="@string/show_search_bar_summary"
             android:defaultValue="true" />
@@ -85,6 +96,7 @@
 
         <ListPreference
             android:key="animation_speed"
+            android:icon="@drawable/settings_ic_speed"
             android:title="@string/animation_speed"
             android:summary="@string/animation_speed_summary"
             android:entries="@array/animation_speed_entries"
@@ -94,6 +106,7 @@
 
         <SwitchPreferenceCompat
             android:key="layout_lock"
+            android:icon="@drawable/settings_ic_lock"
             android:title="@string/layout_lock"
             android:summary="@string/layout_lock_summary"
             android:defaultValue="false" />
@@ -103,18 +116,21 @@
 
         <SwitchPreferenceCompat
             android:key="notification_badges"
+            android:icon="@drawable/settings_ic_badges"
             android:title="@string/notification_badges"
             android:summary="@string/notification_badges_summary"
             android:defaultValue="true" />
 
         <SwitchPreferenceCompat
             android:key="notification_count"
+            android:icon="@drawable/settings_ic_count"
             android:title="@string/notification_count"
             android:summary="@string/notification_count_summary"
             android:defaultValue="true" />
 
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="notification_access"
+            android:icon="@drawable/settings_ic_notif_access"
             android:title="@string/notification_access"
             android:summary="@string/notification_access_summary" />
     </PreferenceCategory>
@@ -123,11 +139,13 @@
 
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="custom_icons"
+            android:icon="@drawable/settings_ic_custom_icons"
             android:title="@string/custom_icons"
             android:summary="@string/custom_icons_summary" />
 
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="hidden_apps"
+            android:icon="@drawable/settings_ic_hidden_apps"
             android:title="@string/hidden_apps"
             android:summary="@string/hidden_apps_summary" />
     </PreferenceCategory>
@@ -136,6 +154,7 @@
 
         <Preference
             android:key="backup_restore"
+            android:icon="@drawable/settings_ic_backup"
             android:title="@string/backup_restore"
             android:summary="@string/backup_restore_summary" />
     </PreferenceCategory>
@@ -144,6 +163,7 @@
 
         <Preference
             android:key="about"
+            android:icon="@drawable/settings_ic_about"
             android:title="@string/app_name"
             android:summary="@string/about_summary" />
     </PreferenceCategory>

@@ -149,10 +149,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.2.6](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.2.6):
+[Releases → v1.3.1](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.3.1):
 
 ```bash
-adb install -r LEA-1.2.6-release.apk
+adb install -r LEA-1.3.1-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
@@ -218,6 +218,8 @@ stehen in [PERFORMANCE.md](PERFORMANCE.md).
 - Integrierte PlagueSur-Icons: [PlagaMedicum/PlagueSur-icon-theme](https://github.com/PlagaMedicum/PlagueSur-icon-theme)
   (GPL-3.0, als PNG konvertiert; Lizenz und Autoren liegen in `app/src/main/assets/plaguesur/`).
 - Compose-Variante als Referenz: [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
+
+- Settings-Zeilen-Icons: [Google Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0).
 
 ## Lizenz
 
