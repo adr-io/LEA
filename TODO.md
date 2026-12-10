@@ -58,6 +58,8 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 Diese beiden Tests bleiben offen, bis die Geräte für reproduzierbare Messungen verfügbar sind. Die bisherige Analyse und Testhinweise stehen in [PERFORMANCE.md](PERFORMANCE.md).
 - [ ] Performance auf dem Samsung Galaxy S10 messen und verbessern.
 - [ ] Performance auf dem Samsung Galaxy A02 messen und verbessern.
+- [ ] https://github.com/MedTahiri/ai-launcher-android anschauen
+- [ ] einstellungs layout? https://github.com/babstrap/babstrap_settings_screen
 
 ## Arbeitsnotizen
 
@@ -65,4 +67,4 @@ Diese beiden Tests bleiben offen, bis die Geräte für reproduzierbare Messungen
 - Letzter Stand:
 - Nächster Schritt:
 - Testgerät / Android-Version:
-- https://github.com/MedTahiri/ai-launcher-android anschauen
+
