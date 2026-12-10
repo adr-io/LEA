@@ -87,10 +87,11 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Custom icon sets**: assign any image to an individual app, reset single icons, or export/import
   a complete set as a ZIP (`<package>.png` per app). Own icons take precedence over icon packs
   and system icons and are stored privately in the app.
-- **Settings**: iOS-style grouped lists on the blurred wallpaper — large bold section headers, rounded dark liquid-glass cards, hairline separators and colored icon chips — with language, default-launcher
-  status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon style, icon pack,
-  grid size (3–6 columns), icon size, animations, layout lock, notification badges, hidden apps,
-  backup/restore and an about section with the current version.
+- **Settings**: iOS-style grouped lists on the blurred wallpaper — large bold section headers,
+  rounded dark liquid-glass cards, hairline separators and colored icon chips — with language,
+  default-launcher status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon
+  style, icon pack, grid size (3–6 columns), icon size, animations, layout lock, notification
+  badges, hidden apps, backup/restore and an about section with the current version.
 - **Edge-to-edge system bars**: status and navigation bars are transparent and show the wallpaper.
 - **Haptic feedback** and iOS-like transitions.
 
@@ -151,10 +152,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.3.1](https://github.com/vgw96s56qq-bit/LEA/releases/tag/v1.3.1):
+[Releases → v1.3.2](https://github.com/adr-io/LEA/releases/tag/v1.3.2):
 
 ```bash
-adb install -r LEA-1.3.1-release.apk
+adb install -r LEA-1.3.2-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
