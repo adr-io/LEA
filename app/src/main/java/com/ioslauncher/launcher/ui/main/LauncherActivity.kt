@@ -1788,12 +1788,18 @@ class LauncherActivity : AppCompatActivity() {
         if (app != null) {
             val target = findDropTargetItem(rawX, rawY)
             val targetIsDockApp = target != null && dockApps.any { it.packageName == target.packageName }
+            val droppedInDock = isInside(dockLayout, rawX, rawY)
+            // Dragging a dock icon onto the pages must remove it from the dock,
+            // otherwise it would exist both in the dock and in the app grid.
+            if (!droppedInDock) {
+                dockApps.removeAll { it.packageName == app.packageName }
+            }
             handled = when {
                 isFolderOpen && isInside(folderOverlay, rawX, rawY) -> {
                     currentFolder?.let { addAppToFolder(it.id, app) }
                     true
                 }
-                isInside(dockLayout, rawX, rawY) -> moveToDock(app)
+                droppedInDock -> moveToDock(app)
                 // Dropping on a dock icon must not fold both apps into a
                 // folder inside the dock; treat it as a dock move.
                 targetIsDockApp -> moveToDock(app)
