@@ -65,3 +65,4 @@ Diese beiden Tests bleiben offen, bis die Geräte für reproduzierbare Messungen
 - Letzter Stand:
 - Nächster Schritt:
 - Testgerät / Android-Version:
+- https://github.com/MedTahiri/ai-launcher-android anschauen
