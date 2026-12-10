@@ -59,7 +59,8 @@ Diese beiden Tests bleiben offen, bis die Geräte für reproduzierbare Messungen
 - [ ] Performance auf dem Samsung Galaxy S10 messen und verbessern.
 - [ ] Performance auf dem Samsung Galaxy A02 messen und verbessern.
 - [x] https://github.com/MedTahiri/ai-launcher-android anschauen — Ideen: Rechner/Shortcuts in der Suche, Fokus-Regeln, Profile.
-- [x] einstellungs layout? https://github.com/babstrap/babstrap_settings_screen — farbige Icon-Chips pro Zeile übernommen.
+- [x] einstellungs layout? https://github.com/babstrap/babstrap_settings_screen — farbige Icon-Chips, große Abschnittstitel und Gruppenkarten übernommen; Karten als dunkles Liquid Glass transparent.
+- [x] Dock nach iOS 7–10: volle Breite, bündig unten, dunkles transparentes Liquid Glass über dem Wallpaper.
 
 ## Arbeitsnotizen
 

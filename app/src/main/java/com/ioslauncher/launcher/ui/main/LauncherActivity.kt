@@ -584,9 +584,19 @@ class LauncherActivity : AppCompatActivity() {
             viewPager?.setPadding(0, bars.top, 0, 0)
             dockContainer?.let { dock ->
                 (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(10f) + bars.bottom
+                    params.bottomMargin = 0
                     dock.layoutParams = params
                 }
+            }
+            // The classic dock is flush with the bottom edge; the icons sit
+            // in the 96dp shelf above the navigation inset.
+            val dockHeight = dpToPx(96f) + bars.bottom
+            findViewById<View>(R.id.dock_background)?.let { glass ->
+                glass.layoutParams = glass.layoutParams.apply { height = dockHeight }
+            }
+            dockLayout?.let { layout ->
+                layout.layoutParams = layout.layoutParams.apply { height = dockHeight }
+                layout.setPadding(dpToPx(8f), 0, dpToPx(8f), bars.bottom)
             }
             pageIndicator?.let { indicator ->
                 (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
@@ -615,7 +625,8 @@ class LauncherActivity : AppCompatActivity() {
             // Slightly stronger specular rim: the glare reads better on both
             // test devices and drives the moving lens highlight.
             edgeHighlightOpacity = 140f
-            GlassUi.prepare(this, 40f)
+            // Classic iOS 7-10 shelf: a flat, full-width frosted strip.
+            GlassUi.prepare(this, 0f)
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
             // the pill nearly vanished). The hardware-blur fallback renders a
             // proper frost on every API level, so the dock deliberately uses it.
@@ -625,34 +636,8 @@ class LauncherActivity : AppCompatActivity() {
                 // own wallpaper crop (one-time render, static wallpaper).
                 installBackdropCapture(this)
             }
-            // On Android < 13 the library has no shader pipeline and paints no
-            // rim at all; add our own gliding sheen there.
-            if (Build.VERSION.SDK_INT < 33) {
-                addView(GlassSheenView(this@LauncherActivity).apply {
-                    tag = SHEEN_TAG
-                    setCornerRadius(dpToPx(40f).toFloat())
-                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT
-                    )
-                })
-            }
-            // Align the pill with the display's rounded corners; the fixed
-            // 40dp otherwise clashes with the screen curvature.
-            post {
-                val corner = if (Build.VERSION.SDK_INT >= 31) {
-                    rootWindowInsets
-                        ?.getRoundedCorner(android.view.RoundedCorner.POSITION_BOTTOM_RIGHT)
-                        ?.radius
-                        ?.coerceIn(dpToPx(30f), dpToPx(56f))
-                } else {
-                    null
-                } ?: dpToPx(40f)
-                cornerRadius = corner.toFloat()
-                findViewWithTag<GlassSheenView>(SHEEN_TAG)?.setCornerRadius(corner.toFloat())
-            }
-            // The library shadow paints a large rectangle around the pill on
-            // some devices; the dock looks cleaner without it.
+            // The library shadow paints a large rectangle around the dock on
+            // some devices; the classic shelf looks cleaner without it.
             enableShadow = false
         }
 

@@ -36,7 +36,7 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 | Home page | Widget page |
 |:---:|:---:|
 | ![Home page](screenshots/lea_home.png) | ![Widget page](screenshots/lea_widgets.png) |
-| **4×6 grid** without cards, floating glass dock with four favorites, page indicator, folder preview | **Search + suggestions** as real Liquid Glass, widget area |
+| **4×6 grid** without cards, full-width smoked-glass dock with four favorites, page indicator, folder preview | **Search + suggestions** as real Liquid Glass, widget area |
 
 | Edit mode | Folder |
 |:---:|:---:|
@@ -46,7 +46,7 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 | Settings | Custom icons |
 |:---:|:---:|
 | ![Settings](screenshots/lea_settings.png) | ![Custom icons](screenshots/lea_custom_icons.png) |
-| **Grouped iOS cards** with language, wallpaper effects, icon style and more | **Per-app images** with custom badge, ZIP import/export and reset |
+| **iOS grouped cards** on the blurred wallpaper: large section headers, dark liquid-glass rows and colored icon chips | **Per-app images** with custom badge, ZIP import/export and reset |
 
 > Screenshots were taken on a Pixel 7a (GrapheneOS) using the launcher's built-in iOS icon set.
 
@@ -55,7 +55,7 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Bliss-style layout**: widget page at the far left (position 0), followed by the app pages; the
   launcher starts on the first app page.
 - **No app drawer**: every installed app sits directly on a home page (4×6).
-- **iOS-style dock**: four favorites on a floating Liquid Glass pill, visible on all pages.
+- **iOS-style dock**: four favorites in a full-width, dark translucent Liquid Glass shelf flush with the bottom edge — inspired by iOS 7–10 — visible on all pages.
 - **Widget page**: search bar, suggestions (recently used apps) and a scrollable area that stacks
   **any number of widgets**; each one can be resized, moved up/down, configured and removed through
   its `⋯` handle. Height and order persist across reboots.
@@ -87,7 +87,7 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Custom icon sets**: assign any image to an individual app, reset single icons, or export/import
   a complete set as a ZIP (`<package>.png` per app). Own icons take precedence over icon packs
   and system icons and are stored privately in the app.
-- **Settings**: iOS-style grouped lists (rounded cards, sectioned) with language, default-launcher
+- **Settings**: iOS-style grouped lists on the blurred wallpaper — large bold section headers, rounded dark liquid-glass cards, hairline separators and colored icon chips — with language, default-launcher
   status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon style, icon pack,
   grid size (3–6 columns), icon size, animations, layout lock, notification badges, hidden apps,
   backup/restore and an about section with the current version.

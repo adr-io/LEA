@@ -4,11 +4,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingStart="30dp"
-    android:paddingTop="20dp"
+    android:paddingTop="24dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="8dp"
-    android:textAllCaps="true"
-    android:textColor="@color/on_surface_variant"
-    android:textSize="13sp"
+    android:paddingBottom="9dp"
+    android:textAllCaps="false"
+    android:textColor="@color/on_surface"
+    android:textSize="20sp"
     android:textStyle="bold"
-    android:letterSpacing="0.06" />
+    android:letterSpacing="0.0" />

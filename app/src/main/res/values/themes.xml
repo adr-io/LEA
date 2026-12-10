@@ -61,11 +61,11 @@
     </style>
 
     <style name="Preference.Category.Title.IOS" parent="TextAppearance.AppCompat.Body2">
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/on_surface_variant</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.06</item>
+        <item name="android:letterSpacing">0.0</item>
     </style>
 
     <style name="Preference.IOS" parent="Preference.Material">

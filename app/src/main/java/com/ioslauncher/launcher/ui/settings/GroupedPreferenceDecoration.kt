@@ -21,7 +21,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
 
     // Liquid-glass card: translucent dark base + white frost sheen + hairline.
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x8C121A26.toInt()
+        color = 0x66121A26.toInt()
     }
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // Vertical sheen is set per card in onDraw (bounds-dependent).
@@ -47,7 +47,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
         color = 0x1AFFFFFF.toInt()
         strokeWidth = (1f * density)
     }
-    private val radius = 18f * density
+    private val radius = 15f * density
     private val groupGap = (12f * density).toInt()
     private val hairlineInset = 16f * density
 
