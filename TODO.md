@@ -30,6 +30,7 @@ Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderu
 ## Backlog — später / Ideen
 
 <!-- Gute Ideen ohne aktuelle Priorität. -->
+- [ ] **Liquid Glass UI als Design- und Technikreferenz prüfen:** https://liquidglass.onemorethink.dev/ – passende Effekte und Interaktionen (Refraction, Rim-Light, Glasmaterialien, animierte Controls) analysieren. Nicht die React-Komponenten übernehmen: LEA bleibt nativ Android/Kotlin. Shader-/Rendering-Ansätze auf Android übertragen und Performance, Akkuverbrauch sowie Reduced Motion testen.
 - [ ] 
 
 ### Zukunftspläne
