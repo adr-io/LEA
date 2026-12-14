@@ -339,18 +339,31 @@ class SquircleIconDrawable(
         val temp = Bitmap.createBitmap(contentW, contentH, Bitmap.Config.ARGB_8888)
         try {
             drawSourceDirect(Canvas(temp), contentW, contentH)
+            if (alphaCoverage(temp) < 0.6f) {
+                // Sparse glyph on transparency (e.g. the PhoneBox robot):
+                // a desaturated wash would leave it washed out on the dark
+                // container, so tint the silhouette itself instead.
+                val tintPaint =
+                    Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                        colorFilter = PorterDuffColorFilter(
+                            0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN
+                        )
+                    }
+                canvas.drawBitmap(temp, inset.toFloat(), inset.toFloat(), tintPaint)
+                return
+            }
             val muted = Bitmap.createBitmap(contentW, contentH, Bitmap.Config.ARGB_8888)
             try {
                 val mutedCanvas = Canvas(muted)
                 val satPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
                     colorFilter = ColorMatrixColorFilter(
-                        ColorMatrix().apply { setSaturation(0.32f) }
+                        ColorMatrix().apply { setSaturation(0.5f) }
                     )
                 }
                 mutedCanvas.drawBitmap(temp, 0f, 0f, satPaint)
                 val wash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = 0xFFA8C7FA.toInt()
-                    alpha = 96
+                    alpha = 56
                     xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
                 }
                 mutedCanvas.drawRect(0f, 0f, contentW.toFloat(), contentH.toFloat(), wash)
@@ -361,6 +374,27 @@ class SquircleIconDrawable(
         } finally {
             temp.recycle()
         }
+    }
+
+    /** Fraction of sampled pixels that are (mostly) opaque. */
+    private fun alphaCoverage(bitmap: Bitmap): Float {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return 0f
+        val step = maxOf(1, minOf(w, h) / 24)
+        var opaque = 0
+        var total = 0
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                total++
+                if (android.graphics.Color.alpha(bitmap.getPixel(x, y)) >= 128) opaque++
+                x += step
+            }
+            y += step
+        }
+        return if (total == 0) 0f else opaque.toFloat() / total.toFloat()
     }
 
     /**
