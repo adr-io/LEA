@@ -627,7 +627,8 @@ class LauncherActivity : AppCompatActivity() {
             }
             dockLayout?.let { layout ->
                 layout.layoutParams = layout.layoutParams.apply { height = dockHeight }
-                layout.setPadding(dpToPx(8f), 0, dpToPx(8f), bars.bottom)
+                val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
+                layout.setPadding(side, 0, side, bars.bottom)
             }
             pageIndicator?.let { indicator ->
                 (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
@@ -958,9 +959,17 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun mergeApps(apps: List<AppInfo>) {
         val fresh = apps.associateBy { it.packageName }
-        val newOrder = allApps.mapNotNull { fresh[it.packageName] }.toMutableList()
+        val dockPackages = dockApps.map { it.packageName }.toSet()
+        val newOrder = allApps
+            .filter { it.packageName !in dockPackages }
+            .mapNotNull { fresh[it.packageName] }
+            .toMutableList()
         apps.forEach { app ->
-            if (newOrder.none { it.packageName == app.packageName }) newOrder.add(app)
+            if (app.packageName !in dockPackages &&
+                newOrder.none { it.packageName == app.packageName }
+            ) {
+                newOrder.add(app)
+            }
         }
 
         folders.forEach { folder -> folder.apps.removeAll { fresh[it.packageName] == null } }
@@ -971,8 +980,11 @@ class LauncherActivity : AppCompatActivity() {
         dockApps.removeAll { fresh[it.packageName] == null }
 
         val folderPackages = folders.flatMap { it.apps }.map { it.packageName }.toSet()
+        val dockPackagesNow = dockApps.map { it.packageName }.toSet()
         allApps.clear()
-        allApps.addAll(newOrder.filter { it.packageName !in folderPackages })
+        allApps.addAll(newOrder.filter {
+            it.packageName !in folderPackages && it.packageName !in dockPackagesNow
+        })
 
         if (dockApps.isEmpty()) buildDefaultDock()
         folderItemCache.clear()
