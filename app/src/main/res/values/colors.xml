@@ -28,6 +28,14 @@
     <color name="accent_red">#FF3B30</color>
     <color name="accent_orange">#FF9500</color>
     
+    <!-- KDE Plasma "traum" (BreezeDark-based, kdeglobals values) -->
+    <color name="kde_accent">#9983A6</color>
+    <color name="kde_accent_dark">#71407B</color>
+    <color name="kde_surface">#292C30</color>
+    <color name="kde_surface_alt">#202326</color>
+    <color name="kde_on_surface">#FCFCFC</color>
+    <color name="kde_on_surface_variant">#A1A9B1</color>
+
     <color name="folder_background">#1AFFFFFF</color>
     <color name="folder_border">#33FFFFFF</color>
     

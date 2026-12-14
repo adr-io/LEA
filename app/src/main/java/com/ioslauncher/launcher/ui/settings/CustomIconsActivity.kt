@@ -24,6 +24,9 @@ import androidx.appcompat.widget.Toolbar
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.CustomIconRepository
 import com.ioslauncher.launcher.util.GlassUi
+import com.ioslauncher.launcher.util.LauncherTheme
+import com.ioslauncher.launcher.util.LauncherThemeId
+import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.ScreenEdges
 import com.ioslauncher.launcher.util.WallpaperPreview
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
@@ -130,10 +133,26 @@ class CustomIconsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        }
         setContentView(R.layout.activity_custom_icons)
         ScreenEdges.apply(this, findViewById(R.id.content_column), findViewById(R.id.icon_list))
-        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
-        GlassUi.prepare(findViewById(R.id.search_glass), 24f, addSheen = true, adaptive = true)
+        val themePalette = LauncherTheme.palette(this)
+        GlassUi.prepare(
+            findViewById(R.id.toolbar_glass),
+            themePalette.toolbarRadiusDp,
+            addSheen = true, adaptive = true, tintColor = themePalette.glassTint
+        )
+        GlassUi.prepare(
+            findViewById(R.id.search_glass),
+            themePalette.suggestionsRadiusDp,
+            addSheen = true, adaptive = true, tintColor = themePalette.glassTint
+        )
+        // Tablets: centre the list and headers within 680dp.
+        ResponsiveLayout.applyCenteredPadding(findViewById(R.id.icon_list), 680, 0f)
+        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
+        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.search_glass), 680, 14f)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {

@@ -34,6 +34,9 @@ import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.service.isNotificationAccessGranted
 import com.ioslauncher.launcher.ui.IosSheets
 import com.ioslauncher.launcher.util.GlassUi
+import com.ioslauncher.launcher.util.LauncherTheme
+import com.ioslauncher.launcher.util.LauncherThemeId
+import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.ScreenEdges
 import com.ioslauncher.launcher.util.WallpaperPreview
 
@@ -41,6 +44,11 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The KDE theme carries its own Material accent/preference palette;
+        // the iOS styling stays untouched and remains the default.
+        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
             this,
@@ -49,7 +57,18 @@ class SettingsActivity : AppCompatActivity() {
         )
         // The glass header must render once and stay inside its rounded shape;
         // dynamic re-rendering made it flicker like a loose box.
-        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
+        val themePalette = LauncherTheme.palette(this)
+        GlassUi.prepare(
+            findViewById(R.id.toolbar_glass),
+            themePalette.toolbarRadiusDp,
+            addSheen = true,
+            adaptive = true,
+            tintColor = themePalette.glassTint
+        )
+        // Tablets: centre the settings column and header instead of
+        // stretching the cards across the whole width.
+        ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
+        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {
@@ -114,10 +133,14 @@ class SettingsActivity : AppCompatActivity() {
                 updateDefaultLauncherSummary()
                 setOnPreferenceClickListener {
                     try {
-                        val roleManager = requireContext()
-                            .getSystemService(android.app.role.RoleManager::class.java)
-                        if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
-                            startActivity(roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            val roleManager = requireContext()
+                                .getSystemService(android.app.role.RoleManager::class.java)
+                            if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                                startActivity(roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                            } else {
+                                startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+                            }
                         } else {
                             startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
                         }
@@ -215,6 +238,26 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
+            findPreference<ListPreference>("launcher_theme")?.let { preference ->
+                fun labelFor(value: String?): String {
+                    val index = preference.entryValues.indexOfFirst { it.toString() == value }
+                    return if (index >= 0) preference.entries.getOrNull(index)?.toString().orEmpty()
+                    else getString(R.string.launcher_theme_summary)
+                }
+                preference.summary = labelFor(preference.value)
+                preference.setOnPreferenceChangeListener { pref, newValue ->
+                    pref.summary = labelFor(newValue?.toString())
+                    // Recreate so the KDE activity theme, toolbar glass and
+                    // grouped-card decoration pick the new palette up at
+                    // once. The launcher re-reads the preference in
+                    // onResume and re-skins its own chrome.
+                    Handler(Looper.getMainLooper()).post {
+                        if (isAdded) requireActivity().recreate()
+                    }
+                    true
+                }
+            }
+
             findPreference<Preference>("backup_restore")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), BackupRestoreActivity::class.java))
                 true
@@ -274,8 +317,28 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
+            findPreference<ListPreference>("grid_size")?.let { preference ->
+                fun labelFor(value: String?): String {
+                    val preferred = (value ?: "4").toIntOrNull() ?: 4
+                    val effective = ResponsiveLayout.effectiveColumns(requireContext(), preferred)
+                    val index = preference.entryValues.indexOfFirst {
+                        it.toString() == effective.toString()
+                    }
+                    return if (index >= 0) {
+                        preference.entries.getOrNull(index)?.toString().orEmpty()
+                    } else {
+                        effective.toString()
+                    }
+                }
+                preference.summary = labelFor(preference.value)
+                preference.setOnPreferenceChangeListener { pref, newValue ->
+                    pref.summary = labelFor(newValue?.toString())
+                    true
+                }
+            }
+
             // Keep the summaries of list preferences up to date.
-            listOf("grid_size", "icon_size", "animation_speed").forEach { key ->
+            listOf("icon_size", "animation_speed").forEach { key ->
                 val preference = findPreference<ListPreference>(key) ?: return@forEach
                 preference.summary = preference.entry?.toString().orEmpty()
                 preference.setOnPreferenceChangeListener { pref, newValue ->
@@ -310,7 +373,11 @@ class SettingsActivity : AppCompatActivity() {
         private fun updateDefaultLauncherSummary() {
             val context = requireContext()
             val isDefault = try {
-                val roleManager = context.getSystemService(android.app.role.RoleManager::class.java)
+                val roleManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    context.getSystemService(android.app.role.RoleManager::class.java)
+                } else {
+                    null
+                }
                 if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
                     roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
                 } else {
@@ -491,6 +558,11 @@ class HiddenAppsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The KDE theme carries its own Material accent/preference palette;
+        // the iOS styling stays untouched and remains the default.
+        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
             this,
@@ -499,7 +571,18 @@ class HiddenAppsActivity : AppCompatActivity() {
         )
         // The glass header must render once and stay inside its rounded shape;
         // dynamic re-rendering made it flicker like a loose box.
-        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
+        val themePalette = LauncherTheme.palette(this)
+        GlassUi.prepare(
+            findViewById(R.id.toolbar_glass),
+            themePalette.toolbarRadiusDp,
+            addSheen = true,
+            adaptive = true,
+            tintColor = themePalette.glassTint
+        )
+        // Tablets: centre the settings column and header instead of
+        // stretching the cards across the whole width.
+        ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
+        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {
@@ -595,6 +678,11 @@ class BackupRestoreActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The KDE theme carries its own Material accent/preference palette;
+        // the iOS styling stays untouched and remains the default.
+        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
             this,
@@ -603,7 +691,18 @@ class BackupRestoreActivity : AppCompatActivity() {
         )
         // The glass header must render once and stay inside its rounded shape;
         // dynamic re-rendering made it flicker like a loose box.
-        GlassUi.prepare(findViewById(R.id.toolbar_glass), 26f, addSheen = true, adaptive = true)
+        val themePalette = LauncherTheme.palette(this)
+        GlassUi.prepare(
+            findViewById(R.id.toolbar_glass),
+            themePalette.toolbarRadiusDp,
+            addSheen = true,
+            adaptive = true,
+            tintColor = themePalette.glassTint
+        )
+        // Tablets: centre the settings column and header instead of
+        // stretching the cards across the whole width.
+        ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
+        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {

@@ -56,7 +56,7 @@
         android:paddingEnd="8dp"
         android:paddingBottom="3dp"
         android:text="@string/custom_icon_custom_badge"
-        android:textColor="@color/accent_blue"
+        android:textColor="?attr/colorPrimary"
         android:textSize="11sp"
         android:textStyle="bold"
         android:visibility="gone" />

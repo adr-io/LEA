@@ -111,6 +111,8 @@
     <string name="settings_apps">Apps</string>
     <string name="settings_backup">Sichern &amp; Wiederherstellen</string>
     <string name="settings_about">Info</string>
+    <string name="launcher_theme">Design</string>
+    <string name="launcher_theme_summary">iOS Liquid Glass oder KDE Plasma (traum)</string>
     <string name="wallpaper_summary_default">System-Hintergrundbild aktiv – eigenes auswählen</string>
     <string name="wallpaper_summary_custom">Eigenes Hintergrundbild aktiv – tippen zum Ändern</string>
     <string name="wallpaper_dim">Hintergrund abdunkeln</string>

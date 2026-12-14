@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -83,6 +84,9 @@ import com.ioslauncher.launcher.ui.settings.SettingsActivity
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.GlassUi
+import com.ioslauncher.launcher.util.LauncherTheme
+import com.ioslauncher.launcher.util.LauncherThemeId
+import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.widget.WidgetHost
@@ -120,6 +124,8 @@ class LauncherActivity : AppCompatActivity() {
     private var currentPage = 1
     private var pageCount = 1
     private var gridColumns = 4
+    private var gridRows = 6
+    private var appliedTheme = LauncherThemeId.IOS
     private var iconScale = 1f
     private var animationScale = 1f
     private var animationsEnabled = true
@@ -177,7 +183,7 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var packageReceiver: BroadcastReceiver
 
     private val iconsPerPage: Int
-        get() = gridColumns * 6
+        get() = gridColumns * gridRows
 
     private companion object {
         const val REQUEST_PICK_WIDGET = 201
@@ -205,6 +211,16 @@ class LauncherActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
+        // KDE theme: overlay the purple-accent home theme before inflating.
+        // The iOS theme remains the untouched default.
+        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
+            setTheme(R.style.Theme_IOSLauncher_Home_KDE)
+        }
+        // Phones stay portrait-locked (the old manifest behaviour); tablets
+        // may rotate freely and re-flow their grid on configuration change.
+        if (!ResponsiveLayout.isTablet(this)) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         setContentView(R.layout.activity_launcher)
 
         prefs = getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
@@ -231,7 +247,12 @@ class LauncherActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------------------
 
     private fun loadPreferences() {
-        gridColumns = prefs.getString("grid_size", "4")?.toIntOrNull()?.coerceIn(3, 6) ?: 4
+        val preferredColumns = prefs.getString("grid_size", "4")?.toIntOrNull()?.coerceIn(3, 8) ?: 4
+        gridColumns = ResponsiveLayout.effectiveColumns(this, preferredColumns)
+        gridRows = ResponsiveLayout.effectiveRows(this)
+        appliedTheme = LauncherThemeId.fromPref(
+            prefs.getString(LauncherTheme.PREF_THEME, LauncherThemeId.IOS.prefValue)
+        )
         iconScale = when (prefs.getString("icon_size", "normal")) {
             "small" -> 0.88f
             "large" -> 1.12f
@@ -636,7 +657,11 @@ class LauncherActivity : AppCompatActivity() {
             // test devices and drives the moving lens highlight.
             edgeHighlightOpacity = 140f
             // Classic iOS 7-10 shelf: a flat, full-width frosted strip.
-            GlassUi.prepare(this, 0f)
+            // The KDE theme swaps in its dark Plasma panel tint.
+            GlassUi.prepare(
+                this, 0f,
+                tintColor = LauncherTheme.palette(this@LauncherActivity).dockGlassTint
+            )
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
             // the pill nearly vanished). The hardware-blur fallback renders a
             // proper frost on every API level, so the dock deliberately uses it.
@@ -685,6 +710,32 @@ class LauncherActivity : AppCompatActivity() {
                 }
             })
         }
+        applyThemeChrome()
+    }
+
+    /**
+     * Re-skins the always-visible chrome (dock shelf, folder scrim, edit
+     * pills, page dots) for the active theme. Pages, widgets and sheets are
+     * (re)built by refreshAll()/bind() and read the palette at creation
+     * time, so a theme switch only needs this plus a refreshAll().
+     */
+    private fun applyThemeChrome() {
+        val palette = LauncherTheme.palette(this)
+        dockLayout?.background = LauncherTheme.dockBackground(this)
+        folderOverlay?.setBackgroundColor(palette.folderOverlay)
+        findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.let {
+            GlassUi.prepare(it, 0f, tintColor = palette.dockGlassTint)
+        }
+        // Existing edit-mode pills keep their old look until recreated.
+        editModeBar?.let { bar ->
+            for (i in 0 until bar.childCount) {
+                (bar.getChildAt(i) as? TextView)?.apply {
+                    background = LauncherTheme.pillBackground(this@LauncherActivity)
+                    setTextColor(palette.textPrimary)
+                }
+            }
+        }
+        updatePageIndicator()
     }
 
     private fun setupGestures() {
@@ -756,6 +807,8 @@ class LauncherActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         val previousGrid = gridColumns
+        val previousRows = gridRows
+        val previousTheme = appliedTheme
         val previousIcon = iconScale
         val previousAnimations = animationsEnabled
         val previousSearch = showSearchBar
@@ -764,6 +817,9 @@ class LauncherActivity : AppCompatActivity() {
         val previousIconPack = appliedIconPack
         val previousIconStyle = appliedIconStyle
         loadPreferences()
+        if (previousTheme != appliedTheme) {
+            applyThemeChrome()
+        }
         if (previousIconPack != appliedIconPack || previousIconStyle != appliedIconStyle) {
             lastAppsHash = 0
             folderItemCache.clear()
@@ -783,7 +839,8 @@ class LauncherActivity : AppCompatActivity() {
             refreshAll()
         }
 
-        if (previousGrid != gridColumns || previousIcon != iconScale ||
+        if (previousGrid != gridColumns || previousRows != gridRows ||
+            previousTheme != appliedTheme || previousIcon != iconScale ||
             previousAnimations != animationsEnabled || previousSearch != showSearchBar ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
@@ -791,6 +848,19 @@ class LauncherActivity : AppCompatActivity() {
         }
         loadSystemWallpaper()
         appRepository.loadApps()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Tablets rotate in place (handled config changes): recompute the
+        // grid for the new size and rebuild the pages. Open sheets were
+        // padded for the old width, so dismiss them instead of leaving a
+        // stale layout behind.
+        if (sheetVisible()) hideSheet()
+        loadPreferences()
+        applyThemeChrome()
+        refreshAll()
+        viewPager?.setCurrentItem(currentPage, false)
     }
 
     override fun onDestroy() {
@@ -1046,9 +1116,8 @@ class LauncherActivity : AppCompatActivity() {
                     marginStart = dpToPx(4f)
                     marginEnd = dpToPx(4f)
                 }
-                setBackgroundResource(
-                    if (i == currentPage) R.drawable.page_indicator_active
-                    else R.drawable.page_indicator_inactive
+                background = LauncherTheme.dotBackground(
+                    this@LauncherActivity, i == currentPage
                 )
             }
             indicator.addView(dot)
@@ -1069,6 +1138,11 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun updateDock() {
         val dock = dockLayout ?: return
+        // Tablets: cluster the four icons in the middle (max ~480dp) like
+        // the iPad dock instead of spreading them across the full width.
+        // Phones keep the classic edge-to-edge distribution.
+        val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
+        dock.setPadding(side, dock.paddingTop, side, dock.paddingBottom)
         dock.removeAllViews()
         dockApps.forEach { app ->
             val item = createDockItem()
@@ -1450,7 +1524,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun makePillButton(text: String, round: Boolean = false, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             this.text = text
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -1460,7 +1534,7 @@ class LauncherActivity : AppCompatActivity() {
             } else {
                 setPadding(dpToPx(18f), dpToPx(8f), dpToPx(18f), dpToPx(8f))
             }
-            setBackgroundResource(R.drawable.ios_pill)
+            background = LauncherTheme.pillBackground(this@LauncherActivity)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1566,10 +1640,12 @@ class LauncherActivity : AppCompatActivity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = if (topAligned) Gravity.TOP else Gravity.BOTTOM
+            // Tablets centre the sheet card within 560dp; phones keep 10dp.
+            val side = ResponsiveLayout.centeredSidePaddingPx(this@LauncherActivity, 560, 10f)
             setPadding(
-                dpToPx(10f),
+                side,
                 if (topAligned) dpToPx(12f) + (viewPager?.paddingTop ?: 0) else 0,
-                dpToPx(10f),
+                side,
                 dpToPx(14f) + systemBarBottom
             )
         }
@@ -1577,12 +1653,12 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun sheetCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundResource(R.drawable.ios_sheet_bg)
+        background = LauncherTheme.sheetBackground(this@LauncherActivity)
         setPadding(0, dpToPx(8f), 0, dpToPx(8f))
     }
 
     private fun sheetHairline(): View = View(this).apply {
-        setBackgroundColor(0x1AFFFFFF.toInt())
+        setBackgroundColor(LauncherTheme.palette(this@LauncherActivity).hairline)
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(1f)
         )
@@ -1597,7 +1673,8 @@ class LauncherActivity : AppCompatActivity() {
         text = label
         textSize = 17f
         setTypeface(typeface, if (bold) Typeface.BOLD else Typeface.NORMAL)
-        setTextColor(if (destructive) 0xFFFF453A.toInt() else 0xFFFFFFFF.toInt())
+        val palette = LauncherTheme.palette(this@LauncherActivity)
+        setTextColor(if (destructive) palette.destructive else palette.textPrimary)
         gravity = Gravity.CENTER
         minHeight = dpToPx(54f)
         setOnClickListener {
@@ -1609,7 +1686,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun sheetTitle(label: String): TextView = TextView(this).apply {
         text = label
         textSize = 13f
-        setTextColor(0xFF98989E.toInt())
+        setTextColor(LauncherTheme.palette(this@LauncherActivity).textSecondary)
         gravity = Gravity.CENTER
         minHeight = dpToPx(42f)
     }
@@ -1619,10 +1696,10 @@ class LauncherActivity : AppCompatActivity() {
             text = label
             textSize = 17f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
             gravity = Gravity.CENTER
             minHeight = dpToPx(56f)
-            setBackgroundResource(R.drawable.ios_sheet_bg)
+            background = LauncherTheme.sheetBackground(this@LauncherActivity)
             setOnClickListener { hideSheet() }
         }
 
@@ -1634,13 +1711,14 @@ class LauncherActivity : AppCompatActivity() {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             background = null
             setPadding(dpToPx(14f), 0, dpToPx(14f), 0)
-            setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0x80FFFFFF.toInt())
+            val palette = LauncherTheme.palette(this@LauncherActivity)
+            setTextColor(palette.textPrimary)
+            setHintTextColor(palette.textHint)
             textSize = 16f
         }
         val icon = ImageView(this).apply {
             setImageResource(R.drawable.ic_search)
-            setColorFilter(0x99FFFFFF.toInt())
+            setColorFilter(LauncherTheme.palette(this@LauncherActivity).textSecondary)
         }
         val inner = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1653,8 +1731,9 @@ class LauncherActivity : AppCompatActivity() {
         }
         // Real liquid glass: blurs the wallpaper behind the field.
         val glass = com.example.liquidglass.LiquidGlassView(this)
-        glass.cornerRadius = dpToPx(12f).toFloat()
-        glass.glassTint = 0x26FFFFFF.toInt()
+        val fieldPalette = LauncherTheme.palette(this)
+        glass.cornerRadius = dpToPx(fieldPalette.searchFieldRadiusDp).toFloat()
+        glass.glassTint = fieldPalette.searchFieldTint
         glass.enableBackdropBlur = true
         findViewById<View?>(R.id.wallpaper)?.let { glass.backdropSource = it }
         glass.addView(
@@ -1926,7 +2005,7 @@ class LauncherActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpToPx(18f), dpToPx(18f), dpToPx(18f), dpToPx(14f))
-            setBackgroundResource(R.drawable.folder_background)
+            background = LauncherTheme.folderBackground(this@LauncherActivity)
             isClickable = true
             setOnClickListener { /* consume */ }
         }
@@ -1934,7 +2013,7 @@ class LauncherActivity : AppCompatActivity() {
 
         val title = TextView(this).apply {
             text = folder.name
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
             textSize = 22f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER
@@ -1964,8 +2043,10 @@ class LauncherActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
                 gravity = Gravity.CENTER
-                marginStart = dpToPx(28f)
-                marginEnd = dpToPx(28f)
+                // Tablets: keep the folder card within 560dp centred.
+                val side = ResponsiveLayout.centeredSidePaddingPx(this@LauncherActivity, 560, 28f)
+                marginStart = side
+                marginEnd = side
             }
         )
 
@@ -2253,7 +2334,7 @@ class LauncherActivity : AppCompatActivity() {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 if (isWeb) {
                     setImageResource(R.drawable.ic_search)
-                    setColorFilter(0xFF0A84FF.toInt())
+                    setColorFilter(LauncherTheme.palette(this@LauncherActivity).accent)
                 } else {
                     setImageDrawable(entry.app?.icon)
                 }
@@ -2678,7 +2759,7 @@ class LauncherActivity : AppCompatActivity() {
             )
 
             val card = FrameLayout(this).apply {
-                setBackgroundResource(R.drawable.widget_card_bg)
+                background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
                 clipToOutline = true
                 val inset = dpToPx(6f)
                 setPadding(inset, inset, inset, inset)
@@ -2733,7 +2814,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun buildWidgetErrorCard(widgetId: Int): View {
         return FrameLayout(this).apply {
-            setBackgroundResource(R.drawable.widget_card_bg)
+            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
             val message = TextView(this@LauncherActivity).apply {
                 text = getString(R.string.widget_unavailable)
                 setTextColor(0xB3FFFFFF.toInt())
@@ -2806,7 +2887,7 @@ class LauncherActivity : AppCompatActivity() {
         val card = sheetCard()
         card.addView(sheetTitle(getString(R.string.widget_resize)))
         val valueLabel = TextView(this).apply {
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
             textSize = 15f
             gravity = Gravity.CENTER
             setPadding(0, dpToPx(8f), 0, dpToPx(10f))
@@ -2817,8 +2898,10 @@ class LauncherActivity : AppCompatActivity() {
         val seek = SeekBar(this).apply {
             this.max = (max - min) / step
             progress = ((current - min) / step).coerceIn(0, this.max)
-            progressTintList = android.content.res.ColorStateList.valueOf(0xFF0A84FF.toInt())
-            thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            val resizePalette = LauncherTheme.palette(this@LauncherActivity)
+            progressTintList = android.content.res.ColorStateList.valueOf(resizePalette.accent)
+            thumbTintList = android.content.res.ColorStateList.valueOf(resizePalette.textPrimary)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(resizePalette.sliderTrack)
         }
         card.addView(seek, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2851,10 +2934,10 @@ class LauncherActivity : AppCompatActivity() {
             text = getString(R.string.done)
             textSize = 17f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
             gravity = Gravity.CENTER
             minHeight = dpToPx(56f)
-            setBackgroundResource(R.drawable.ios_sheet_bg)
+            background = LauncherTheme.sheetBackground(this@LauncherActivity)
             setOnClickListener {
                 widgetLayoutRepository.setHeight(widgetId, min + seek.progress * step)
                 widgetViews.remove(widgetId)
@@ -2986,14 +3069,28 @@ class LauncherActivity : AppCompatActivity() {
             searchBar?.enableDynamicBackground = false
             searchBar?.enableShadow = true
             // Slightly stronger specular rim (see dock setup).
-            searchBar?.let { GlassUi.prepare(it, 26f, addSheen = true) }
+            val palette = LauncherTheme.palette(this@LauncherActivity)
+            searchBar?.let {
+                GlassUi.prepare(
+                    it, palette.searchRadiusDp,
+                    addSheen = true, tintColor = palette.glassTint
+                )
+            }
             searchBar?.setOnClickListener { openSearch() }
             suggestionsCard?.apply {
                 enableDynamicBackground = false
                 enableShadow = true
                 edgeHighlightOpacity = 140f
             }
-            suggestionsCard?.let { GlassUi.prepare(it, 24f, addSheen = true) }
+            suggestionsCard?.let {
+                GlassUi.prepare(
+                    it, palette.suggestionsRadiusDp,
+                    addSheen = true, tintColor = palette.glassTint
+                )
+            }
+            // Tablets: centre the widget page column within 760dp instead of
+            // stretching search bar and cards across the whole width.
+            ResponsiveLayout.applyCenteredPadding(itemView, 760, 16f)
 
             suggestionsRecycler?.layoutManager =
                 LinearLayoutManager(this@LauncherActivity, RecyclerView.HORIZONTAL, false)

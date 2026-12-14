@@ -22,6 +22,16 @@
 
     <PreferenceCategory android:title="@string/settings_appearance">
 
+        <ListPreference
+            android:key="launcher_theme"
+            android:icon="@drawable/settings_ic_theme"
+            android:title="@string/launcher_theme"
+            android:summary="@string/launcher_theme_summary"
+            android:entries="@array/launcher_theme_entries"
+            android:entryValues="@array/launcher_theme_values"
+            android:defaultValue="ios"
+            android:dialogTitle="@string/launcher_theme" />
+
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="wallpaper"
             android:icon="@drawable/settings_ic_wallpaper"

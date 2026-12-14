@@ -24,7 +24,13 @@ object GlassUi {
 
     const val SHEEN_TAG = "glass_sheen"
 
-    fun prepare(view: View, cornerRadiusDp: Float, addSheen: Boolean = false, adaptive: Boolean = false) {
+    fun prepare(
+        view: View,
+        cornerRadiusDp: Float,
+        addSheen: Boolean = false,
+        adaptive: Boolean = false,
+        tintColor: Int? = null
+    ) {
         val radius = view.resources.displayMetrics.density * cornerRadiusDp
         view.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
@@ -33,6 +39,10 @@ object GlassUi {
         }
         view.clipToOutline = true
         (view as? LiquidGlassView)?.apply {
+            // Keep the shader's own corner in sync so re-preparing a surface
+            // after a theme switch (iOS 26dp <-> KDE 6dp) reshapes it.
+            cornerRadius = radius
+            if (tintColor != null) this.glassTint = tintColor
             enableDynamicBackground = false
             // Slightly stronger specular rim (drives the lens highlight on
             // Android 13+ and the fallback edge highlight below).
@@ -42,7 +52,8 @@ object GlassUi {
             if (adaptive) enableAdaptiveTint = true
         }
         if (addSheen && view is ViewGroup && Build.VERSION.SDK_INT < 33) {
-            if (view.findViewWithTag<View>(SHEEN_TAG) == null) {
+            val existing = view.findViewWithTag<View>(SHEEN_TAG)
+            if (existing == null) {
                 view.addView(
                     GlassSheenView(view.context).apply {
                         tag = SHEEN_TAG
@@ -53,6 +64,8 @@ object GlassUi {
                         )
                     }
                 )
+            } else {
+                (existing as? GlassSheenView)?.setCornerRadius(radius)
             }
         }
     }

@@ -5,12 +5,25 @@
         <item>4 columns</item>
         <item>5 columns</item>
         <item>6 columns</item>
+        <item>7 columns</item>
+        <item>8 columns</item>
     </string-array>
     <string-array name="grid_size_values">
         <item>3</item>
         <item>4</item>
         <item>5</item>
         <item>6</item>
+        <item>7</item>
+        <item>8</item>
+    </string-array>
+
+    <string-array name="launcher_theme_entries">
+        <item>iOS Liquid Glass</item>
+        <item>KDE Plasma (traum)</item>
+    </string-array>
+    <string-array name="launcher_theme_values">
+        <item>ios</item>
+        <item>kde</item>
     </string-array>
     
     <string-array name="icon_size_entries">

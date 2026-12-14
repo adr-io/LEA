@@ -13,14 +13,14 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import com.ioslauncher.launcher.R
+import com.ioslauncher.launcher.util.LauncherTheme
+import com.ioslauncher.launcher.util.ResponsiveLayout
 
 /**
  * Helpers that build iOS-style bottom sheets: a rounded dark card with
  * centered rows and hairline separators, plus a separate cancel card.
  */
 object IosSheets {
-
-    private val CARD_BG = R.drawable.ios_sheet_bg
 
     private fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
@@ -47,18 +47,21 @@ object IosSheets {
     /** Root container: horizontal margins plus bottom spacing. */
     fun root(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(context, 10), 0, dp(context, 10), dp(context, 14))
+        // On tablets the card is centred within 560dp instead of stretching
+        // across the whole width; phones keep the 10dp margins.
+        val side = ResponsiveLayout.centeredSidePaddingPx(context, 560, 10f)
+        setPadding(side, 0, side, dp(context, 14))
     }
 
     /** The main rounded card that holds the rows. */
     fun card(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundResource(CARD_BG)
+        background = LauncherTheme.sheetBackground(context)
         setPadding(0, dp(context, 8), 0, dp(context, 8))
     }
 
     fun hairline(context: Context): View = View(context).apply {
-        setBackgroundColor(0x1AFFFFFF.toInt())
+        setBackgroundColor(LauncherTheme.palette(context).hairline)
     }
 
     fun spacer(context: Context, heightDp: Int = 10): View = View(context).apply {
@@ -75,7 +78,8 @@ object IosSheets {
         text = label
         textSize = 17f
         setTypeface(typeface, if (bold) Typeface.BOLD else Typeface.NORMAL)
-        setTextColor(if (destructive) 0xFFFF453A.toInt() else Color.WHITE)
+        val palette = LauncherTheme.palette(context)
+        setTextColor(if (destructive) palette.destructive else palette.textPrimary)
         gravity = Gravity.CENTER
         minHeight = dp(context, 54)
         maxHeight = dp(context, 54)
@@ -86,7 +90,7 @@ object IosSheets {
     fun title(context: Context, label: String): TextView = TextView(context).apply {
         text = label
         textSize = 13f
-        setTextColor(0xFF98989E.toInt())
+        setTextColor(LauncherTheme.palette(context).textSecondary)
         gravity = Gravity.CENTER
         minHeight = dp(context, 42)
         maxHeight = dp(context, 42)
@@ -105,7 +109,7 @@ object IosSheets {
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
         minHeight = dp(context, 56)
-        setBackgroundResource(CARD_BG)
+        background = LauncherTheme.sheetBackground(context)
         setOnClickListener { onClick?.invoke() }
     }
 
@@ -178,7 +182,7 @@ object IosSheets {
 
         val label = TextView(context).apply {
             textSize = 15f
-            setTextColor(Color.WHITE)
+            setTextColor(LauncherTheme.palette(context).textPrimary)
             gravity = Gravity.CENTER
             setPadding(dp(context, 20), dp(context, 8), dp(context, 20), dp(context, 12))
             text = format(initial)
@@ -188,9 +192,10 @@ object IosSheets {
         val seek = SeekBar(context).apply {
             this.max = ((max - min) / step).coerceAtLeast(1)
             progress = ((initial - min) / step).coerceIn(0, this.max)
-            progressTintList = ColorStateList.valueOf(0xFF0A84FF.toInt())
-            thumbTintList = ColorStateList.valueOf(Color.WHITE)
-            backgroundTintList = ColorStateList.valueOf(0x33FFFFFF)
+            val palette = LauncherTheme.palette(context)
+            progressTintList = ColorStateList.valueOf(palette.accent)
+            thumbTintList = ColorStateList.valueOf(palette.textPrimary)
+            backgroundTintList = ColorStateList.valueOf(palette.sliderTrack)
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {

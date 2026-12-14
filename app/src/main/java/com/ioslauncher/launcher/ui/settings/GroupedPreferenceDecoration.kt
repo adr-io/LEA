@@ -9,6 +9,7 @@ import android.view.View
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.ioslauncher.launcher.util.LauncherTheme
 
 /**
  * iOS grouped-list look for preference screens: all rows of one category are
@@ -19,9 +20,14 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
 
     private val density = context.resources.displayMetrics.density
 
+    // Theme-aware paints: iOS liquid glass (default) or KDE Plasma panels.
+    // The activity is recreated on a theme switch, so reading the palette
+    // once here is enough.
+    private val palette = LauncherTheme.palette(context)
+
     // Liquid-glass card: translucent dark base + white frost sheen + hairline.
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x66121A26.toInt()
+        color = palette.settingsCardFill
     }
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // Vertical sheen is set per card in onDraw (bounds-dependent).
@@ -29,7 +35,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
     }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0x24FFFFFF.toInt()
+        color = palette.cardStroke
         strokeWidth = (1f * density)
     }
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -38,16 +44,16 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
         // Catch-light along the top edge, fading towards the sides.
         shader = android.graphics.LinearGradient(
             0f, 0f, 0f, 1f,
-            intArrayOf(0x59FFFFFF, 0x00FFFFFF),
+            intArrayOf(palette.settingsRimTop, 0x00FFFFFF),
             floatArrayOf(0f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
     }
     private val hairlinePaint = Paint().apply {
-        color = 0x1AFFFFFF.toInt()
+        color = palette.hairline
         strokeWidth = (1f * density)
     }
-    private val radius = 15f * density
+    private val radius = palette.settingsCardRadiusDp * density
     private val groupGap = (12f * density).toInt()
     private val hairlineInset = 16f * density
 
@@ -95,7 +101,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
             // Frost sheen bound to this card's height (white fading downwards).
             sheenPaint.shader = android.graphics.LinearGradient(
                 0f, top, 0f, bottom,
-                intArrayOf(0x30FFFFFF, 0x0FFFFFFF, 0x00FFFFFF),
+                intArrayOf(palette.settingsSheenTop, palette.settingsSheenMid, 0x00FFFFFF),
                 floatArrayOf(0f, 0.45f, 1f),
                 android.graphics.Shader.TileMode.CLAMP
             )
