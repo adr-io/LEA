@@ -3230,6 +3230,15 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
+            // Recycled holders keep the row height of the orientation they
+            // were created in; re-apply it on every bind so the five iPad
+            // rows redistribute after a rotation.
+            val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
+                ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
+            } else {
+                112f
+            }
+            holder.item.layoutParams?.height = dpToPx(rowHeightDp)
             if (position < items.size) bindItem(holder.item, items[position])
         }
 
