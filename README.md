@@ -92,9 +92,11 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
   default-launcher status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon
   style, icon pack, grid size (3–8 columns), icon size, animations, layout lock, notification
   badges, hidden apps, backup/restore and an about section with the current version.
-- **Themes**: the default iOS Liquid Glass look, plus an optional **KDE Plasma** theme modelled on
-  a Plasma 6 desktop ("traum" on BreezeDark): flat slate panels (#292C30), purple accent (#9983A6),
-  selection purple (#71407B), near-square corners — switchable under **Settings → Appearance → Theme**.
+- **Themes**: the default iOS Liquid Glass look, plus an optional **Material U** theme (Google's
+  Material You, dark tonal palette: primary #A8C7FA on deep blue-grey surfaces, large rounded
+  corners, pill buttons) — switchable under **Settings → Appearance → Theme**. The Material U
+  theme pairs with its own flat icon style (tonal container tiles, no glass gloss), also
+  selectable independently under **Icon style → Material U (flat)**.
 - **Tablet layout** (smallest width ≥ 600dp): the classic iPad home-screen grid — fixed 6×5
   (30 icons per page) in both orientations, so icons keep their positions when rotating — with
   larger iPad-sized icons (76dp). Sheets, settings, folders and the widget page are centred
@@ -160,10 +162,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.3.4](https://github.com/adr-io/LEA/releases/tag/v1.3.4):
+[Releases → v1.3.5](https://github.com/adr-io/LEA/releases/tag/v1.3.5):
 
 ```bash
-adb install -r LEA-1.3.4-release.apk
+adb install -r LEA-1.3.5-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled

@@ -90,10 +90,11 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   Status, Hintergrundbild (Auswahl, Abdunkeln, Weichzeichnen, System-Wallpaper zurücksetzen),
   Icon-Stil, Icon-Pack, Raster (3–8 Spalten), Icon-Größe, Animationen, Layout-Sperre,
   Benachrichtigungs-Badges, versteckten Apps, Backup/Wiederherstellung und Info-Bereich mit Version.
-- **Designs**: der Standard-Look iOS Liquid Glass, plus ein optionales **KDE-Plasma**-Design nach
-  Vorbild eines Plasma-6-Desktops („traum“ auf BreezeDark): flache Schiefer-Panels (#292C30),
-  lila Akzent (#9983A6), Auswahl-Lila (#71407B), fast eckige Ecken — umschaltbar unter
-  **Einstellungen → Darstellung → Design**.
+- **Designs**: der Standard-Look iOS Liquid Glass, plus ein optionales **Material-U**-Design
+  (Googles Material You, dunkle Tonale-Palette: Primärfarbe #A8C7FA auf tiefem Blaugrau,
+  große Rundungen, Pillen-Buttons) — umschaltbar unter **Einstellungen → Darstellung → Design**.
+  Das Material-U-Design bringt seinen eigenen flachen Icon-Stil mit (tonale Container-Kacheln
+  ohne Glasglanz), der sich auch unabhängig unter **Icon-Stil → Material U (flach)** wählen lässt.
 - **Tablet-Layout** (kleinste Breite ≥ 600dp): Das klassische iPad-Startbildschirm-Raster —
   fest 6×5 (30 Icons pro Seite) in beiden Ausrichtungen, sodass die Icons beim Drehen ihre
   Positionen behalten — mit größeren iPad-Icons (76dp). Sheets, Einstellungen, Ordner und
@@ -158,10 +159,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.3.4](https://github.com/adr-io/LEA/releases/tag/v1.3.4):
+[Releases → v1.3.5](https://github.com/adr-io/LEA/releases/tag/v1.3.5):
 
 ```bash
-adb install -r LEA-1.3.4-release.apk
+adb install -r LEA-1.3.5-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
