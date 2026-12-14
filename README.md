@@ -95,8 +95,9 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Themes**: the default iOS Liquid Glass look, plus an optional **KDE Plasma** theme modelled on
   a Plasma 6 desktop ("traum" on BreezeDark): flat slate panels (#292C30), purple accent (#9983A6),
   selection purple (#71407B), near-square corners — switchable under **Settings → Appearance → Theme**.
-- **Tablet layout** (smallest width ≥ 600dp): the app grid grows with the current orientation
-  (roughly 140dp cells, up to 8 columns), sheets, settings, folders and the widget page are centred
+- **Tablet layout** (smallest width ≥ 600dp): the classic iPad home-screen grid — fixed 6×5
+  (30 icons per page) in both orientations, so icons keep their positions when rotating — with
+  larger iPad-sized icons (76dp). Sheets, settings, folders and the widget page are centred
   within a maximum width, the dock icons cluster in the middle, and tablets may rotate freely
   (phones stay portrait-locked).
 - **Edge-to-edge system bars**: status and navigation bars are transparent and show the wallpaper.

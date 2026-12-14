@@ -94,10 +94,11 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   Vorbild eines Plasma-6-Desktops („traum“ auf BreezeDark): flache Schiefer-Panels (#292C30),
   lila Akzent (#9983A6), Auswahl-Lila (#71407B), fast eckige Ecken — umschaltbar unter
   **Einstellungen → Darstellung → Design**.
-- **Tablet-Layout** (kleinste Breite ≥ 600dp): Das App-Raster wächst mit der Ausrichtung
-  (etwa 140dp-Zellen, bis 8 Spalten), Sheets, Einstellungen, Ordner und Widget-Seite werden
-  innerhalb einer Maximalbreite zentriert, die Dock-Icons sitzen mittig als Cluster, und Tablets
-  dürfen frei rotieren (Handys bleiben im Hochformat gesperrt).
+- **Tablet-Layout** (kleinste Breite ≥ 600dp): Das klassische iPad-Startbildschirm-Raster —
+  fest 6×5 (30 Icons pro Seite) in beiden Ausrichtungen, sodass die Icons beim Drehen ihre
+  Positionen behalten — mit größeren iPad-Icons (76dp). Sheets, Einstellungen, Ordner und
+  Widget-Seite werden innerhalb einer Maximalbreite zentriert, die Dock-Icons sitzen mittig
+  als Cluster, und Tablets dürfen frei rotieren (Handys bleiben im Hochformat gesperrt).
 - **Randlose Systemleisten**: Status- und Navigationsleiste sind transparent und zeigen das Hintergrundbild.
 - **Haptisches Feedback** und iOS-artige Übergänge.
 
