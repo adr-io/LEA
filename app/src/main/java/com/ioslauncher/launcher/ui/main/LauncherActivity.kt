@@ -2735,8 +2735,12 @@ class LauncherActivity : AppCompatActivity() {
         if (entries.isEmpty()) {
             val placeholder = LayoutInflater.from(this)
                 .inflate(R.layout.widget_container, container, false)
-            placeholder.findViewById<View>(R.id.add_widget_button)
-                ?.setOnClickListener { addWidget() }
+            placeholder.findViewById<TextView>(R.id.add_widget_button)?.apply {
+                // Match the active theme (square KDE button vs iOS pill).
+                background = LauncherTheme.pillBackground(this@LauncherActivity)
+                setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
+                setOnClickListener { addWidget() }
+            }
             container.addView(placeholder)
             return
         }
