@@ -3186,14 +3186,14 @@ class LauncherActivity : AppCompatActivity() {
             // rebuild every icon and cost an extra frame. Badges and the
             // edit-mode decorations still have to follow their state changes.
             if (adapter.sameItems(pageItems) && adapter.boundEditMode == isEditMode &&
-                adapter.boundIconStyle == appliedIconStyle
+                adapter.boundIcons == pageItems.map { it.icon }
             ) {
                 refreshBadges()
                 return
             }
             adapter.setItems(pageItems)
             adapter.boundEditMode = isEditMode
-            adapter.boundIconStyle = appliedIconStyle
+            adapter.boundIcons = pageItems.map { it.icon }
             appsGrid.post { adapter.notifyDataSetChanged() }
         }
 
@@ -3212,10 +3212,12 @@ class LauncherActivity : AppCompatActivity() {
         /** Edit state the current item views were decorated for. */
         var boundEditMode = false
 
-        /** Icon style the current item views were rendered with. A theme
-         *  switch changes the effective style (Material U icons) without
-         *  changing package names, so the cache check must include it. */
-        var boundIconStyle: String? = null
+        /** Icon drawable instances the current item views were rendered
+         *  with. A theme switch changes the effective icon style (Material
+         *  U icons) without changing package names, and the intermediate
+         *  refresh runs before the fresh icons arrive — comparing the
+         *  instances themselves keeps the cache honest in both cases. */
+        var boundIcons: List<android.graphics.drawable.Drawable?> = emptyList()
 
         inner class AppViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
 
