@@ -133,8 +133,8 @@ class CustomIconsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
         }
         setContentView(R.layout.activity_custom_icons)
         ScreenEdges.apply(this, findViewById(R.id.content_column), findViewById(R.id.icon_list))
@@ -224,8 +224,12 @@ class CustomIconsActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             @Suppress("DEPRECATION")
             val resolveInfos = pm.queryIntentActivities(intent, 0)
-            val style = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                .getString("icon_style", "glass") ?: "glass"
+                        val style = if (LauncherTheme.current(context) == LauncherThemeId.MATERIAL) {
+                SquircleIconDrawable.STYLE_MATERIAL
+            } else {
+                context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+                    .getString("icon_style", "glass") ?: "glass"
+            }
 
             val items = resolveInfos
                 .asSequence()

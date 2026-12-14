@@ -96,6 +96,8 @@ class SquircleIconDrawable(
      *  - frosted: desaturated artwork under a milky white pane with a cool
      *             corner glow (inspired by frosted-glass icon packs)
      *  - gloss:   skeuomorphic sheen with a diagonal streak (Droppy-inspired)
+     *  - material: flat Material U look — tonal container tile, icon glyph
+     *              inset, thin outline rim, no gloss at all
      */
     private fun drawMaterial(canvas: Canvas, width: Int, height: Int) {
         val w = width.toFloat()
@@ -207,6 +209,9 @@ class SquircleIconDrawable(
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )
+            STYLE_MATERIAL -> SweepGradient(
+                cx, cy, 0x4D44474F.toInt(), 0x4D44474F.toInt()
+            )
             else -> SweepGradient(
                 cx, cy,
                 intArrayOf(
@@ -219,6 +224,7 @@ class SquircleIconDrawable(
         rimPaint.shader?.setLocalMatrix(sweepMatrix)
 
         rimPaint.strokeWidth = when (style) {
+            STYLE_MATERIAL -> (w * 0.02f).coerceAtLeast(2f)
             STYLE_GLOSS -> (w * 0.028f).coerceAtLeast(2.5f)
             STYLE_FROSTED -> (w * 0.026f).coerceAtLeast(2.5f)
             else -> (w * 0.024f).coerceAtLeast(2.5f)
@@ -242,6 +248,13 @@ class SquircleIconDrawable(
     }
 
     private fun drawSource(canvas: Canvas, width: Int, height: Int) {
+        if (style == STYLE_MATERIAL) {
+            // Tonal M3 container tile behind the glyph (surfaceContainerHigh).
+            val container = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF232632.toInt() }
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), container)
+            drawSourceDirect(canvas, width, height)
+            return
+        }
         if (style == STYLE_FROSTED) {
             // Desaturate into an offscreen bitmap first: adaptive icon layers
             // do not reliably inherit a color filter. The muted artwork under
@@ -262,7 +275,9 @@ class SquircleIconDrawable(
     }
 
     private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {
-        val target = Rect(0, 0, width, height)
+        // Material U themed icons keep a margin of container around the glyph.
+        val inset = if (style == STYLE_MATERIAL) (width * 0.06f).toInt() else 0
+        val target = Rect(inset, inset, width - inset, height - inset)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source is AdaptiveIconDrawable) {
             val background = source.background
             val foreground = source.foreground
@@ -310,7 +325,7 @@ class SquircleIconDrawable(
         source.jumpToCurrentState()
     }
 
-    private companion object {
+    companion object {
         const val STEPS = 96
         const val EXPONENT = 5f
 
@@ -318,6 +333,7 @@ class SquircleIconDrawable(
         const val STYLE_GLASS = "glass"
         const val STYLE_FROSTED = "frosted"
         const val STYLE_GLOSS = "gloss"
+        const val STYLE_MATERIAL = "material"
 
         /** Builds a superellipse (`|x|^n + |y|^n = 1`) that approximates the iOS icon shape. */
         fun buildSquircle(path: Path, width: Float, height: Float) {

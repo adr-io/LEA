@@ -44,10 +44,10 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The KDE theme carries its own Material accent/preference palette;
+        // The Material U theme carries its own Material accent/preference palette;
         // the iOS styling stays untouched and remains the default.
-        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
         }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
@@ -247,7 +247,7 @@ class SettingsActivity : AppCompatActivity() {
                 preference.summary = labelFor(preference.value)
                 preference.setOnPreferenceChangeListener { pref, newValue ->
                     pref.summary = labelFor(newValue?.toString())
-                    // Recreate so the KDE activity theme, toolbar glass and
+                    // Recreate so the Material U activity theme, toolbar glass and
                     // grouped-card decoration pick the new palette up at
                     // once. The launcher re-reads the preference in
                     // onResume and re-skins its own chrome.
@@ -558,10 +558,10 @@ class HiddenAppsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The KDE theme carries its own Material accent/preference palette;
+        // The Material U theme carries its own Material accent/preference palette;
         // the iOS styling stays untouched and remains the default.
-        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
         }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
@@ -678,10 +678,10 @@ class BackupRestoreActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The KDE theme carries its own Material accent/preference palette;
+        // The Material U theme carries its own Material accent/preference palette;
         // the iOS styling stays untouched and remains the default.
-        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_KDE)
+        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
+            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
         }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KDE plasma purple chip (#71407B selection) for the theme preference -->
+<!-- Material U blue chip (#0B57D0 primary) for the theme preference -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="28dp"
     android:height="28dp"
     android:viewportWidth="28"
     android:viewportHeight="28">
     <path
-        android:fillColor="#FF71407B"
+        android:fillColor="#FF0B57D0"
         android:pathData="M7,0 H21 A7,7 0 0 1 28,7 V21 A7,7 0 0 1 21,28 H7 A7,7 0 0 1 0,21 V7 A7,7 0 0 1 7,0 Z" />
     <group
         android:scaleX="0.6667"

@@ -58,18 +58,20 @@
     <string name="icon_pack_auto">Automatic (first pack)</string>
     <string name="icon_pack_system">System icons</string>
     <string name="icon_style">Icon style</string>
-    <string name="icon_style_summary">Colorful, Liquid Glass, frosted glass or glossy icons</string>
+    <string name="icon_style_summary">Colorful, Liquid Glass, frosted glass, glossy or Material U icons</string>
     <string-array name="icon_style_entries">
         <item>Classic (colorful)</item>
         <item>Liquid Glass (iOS 26)</item>
         <item>Frosted Glass (milky)</item>
         <item>Gloss (skeuomorphic)</item>
+        <item>Material U (flat)</item>
     </string-array>
     <string-array name="icon_style_values">
         <item>classic</item>
         <item>glass</item>
         <item>frosted</item>
         <item>gloss</item>
+        <item>material</item>
     </string-array>
     <string name="wallpaper_picker_missing">No image picker available</string>
     <string name="wallpaper_load_failed">Could not load wallpaper</string>
@@ -112,7 +114,7 @@
     <string name="settings_backup">Backup &amp; restore</string>
     <string name="settings_about">About</string>
     <string name="launcher_theme">Theme</string>
-    <string name="launcher_theme_summary">iOS Liquid Glass or KDE Plasma (traum)</string>
+    <string name="launcher_theme_summary">iOS Liquid Glass or Material U (Material You)</string>
     <string name="wallpaper_summary_default">System wallpaper active – tap to choose your own</string>
     <string name="wallpaper_summary_custom">Custom wallpaper active – tap to change</string>
     <string name="wallpaper_dim">Dim wallpaper</string>

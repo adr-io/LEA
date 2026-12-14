@@ -7,6 +7,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
+import com.ioslauncher.launcher.util.LauncherTheme
+import com.ioslauncher.launcher.util.LauncherThemeId
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -32,7 +34,12 @@ class AppRepository(private val context: Context) {
             val iconPack = IconPackRepository(context).loader()
             val customIcons = CustomIconRepository(context)
             val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-            val style = prefs.getString("icon_style", "glass") ?: "glass"
+                        // The Material U theme pairs with flat Material U icons.
+            val style = if (LauncherTheme.current(context) == LauncherThemeId.MATERIAL) {
+                SquircleIconDrawable.STYLE_MATERIAL
+            } else {
+                prefs.getString("icon_style", "glass") ?: "glass"
+            }
 
             val appList = resolveInfos
                 .asSequence()

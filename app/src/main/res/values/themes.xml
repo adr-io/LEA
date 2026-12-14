@@ -48,51 +48,51 @@
         <item name="preferenceTheme">@style/PreferenceTheme.IOSLauncher</item>
     </style>
 
-    <!-- KDE Plasma variant: same base, purple accent + slate surfaces.
-         Applied at runtime when the KDE theme is selected; the iOS theme
+    <!-- Material U variant: same base, M3 tonal palette.
+         Applied at runtime when the Material U theme is selected; the iOS theme
          above stays the default and is unchanged. -->
-    <style name="Theme.IOSLauncher.KDE" parent="Theme.IOSLauncher">
-        <item name="colorPrimary">@color/kde_accent</item>
-        <item name="colorPrimaryVariant">@color/kde_accent_dark</item>
-        <item name="colorAccent">@color/kde_accent</item>
+    <style name="Theme.IOSLauncher.Material" parent="Theme.IOSLauncher">
+        <item name="colorPrimary">@color/material_primary</item>
+        <item name="colorPrimaryVariant">@color/material_primary_container</item>
+        <item name="colorAccent">@color/material_primary</item>
         <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">@color/kde_accent</item>
-        <item name="colorSecondaryVariant">@color/kde_accent_dark</item>
+        <item name="colorSecondary">@color/material_secondary</item>
+        <item name="colorSecondaryVariant">@color/material_secondary_container</item>
         <item name="colorOnSecondary">@android:color/white</item>
-        <item name="colorSurface">@color/kde_surface</item>
-        <item name="colorOnSurface">@color/kde_on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/kde_on_surface_variant</item>
+        <item name="colorSurface">@color/material_surface</item>
+        <item name="colorOnSurface">@color/material_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/material_on_surface_variant</item>
     </style>
 
-    <style name="Theme.IOSLauncher.Home.KDE" parent="Theme.IOSLauncher.Home">
-        <item name="colorPrimary">@color/kde_accent</item>
-        <item name="colorPrimaryVariant">@color/kde_accent_dark</item>
-        <item name="colorAccent">@color/kde_accent</item>
+    <style name="Theme.IOSLauncher.Home.Material" parent="Theme.IOSLauncher.Home">
+        <item name="colorPrimary">@color/material_primary</item>
+        <item name="colorPrimaryVariant">@color/material_primary_container</item>
+        <item name="colorAccent">@color/material_primary</item>
         <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">@color/kde_accent</item>
-        <item name="colorSecondaryVariant">@color/kde_accent_dark</item>
+        <item name="colorSecondary">@color/material_secondary</item>
+        <item name="colorSecondaryVariant">@color/material_secondary_container</item>
         <item name="colorOnSecondary">@android:color/white</item>
-        <item name="colorSurface">@color/kde_surface</item>
-        <item name="colorOnSurface">@color/kde_on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/kde_on_surface_variant</item>
+        <item name="colorSurface">@color/material_surface</item>
+        <item name="colorOnSurface">@color/material_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/material_on_surface_variant</item>
     </style>
 
-    <style name="Theme.IOSLauncher.Settings.KDE" parent="Theme.IOSLauncher.Settings">
-        <item name="colorPrimary">@color/kde_accent</item>
-        <item name="colorPrimaryVariant">@color/kde_accent_dark</item>
-        <item name="colorAccent">@color/kde_accent</item>
+    <style name="Theme.IOSLauncher.Settings.Material" parent="Theme.IOSLauncher.Settings">
+        <item name="colorPrimary">@color/material_primary</item>
+        <item name="colorPrimaryVariant">@color/material_primary_container</item>
+        <item name="colorAccent">@color/material_primary</item>
         <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">@color/kde_accent</item>
-        <item name="colorSecondaryVariant">@color/kde_accent_dark</item>
+        <item name="colorSecondary">@color/material_secondary</item>
+        <item name="colorSecondaryVariant">@color/material_secondary_container</item>
         <item name="colorOnSecondary">@android:color/white</item>
-        <item name="colorSurface">@color/kde_surface</item>
-        <item name="colorOnSurface">@color/kde_on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/kde_on_surface_variant</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.KDELauncher</item>
+        <item name="colorSurface">@color/material_surface</item>
+        <item name="colorOnSurface">@color/material_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/material_on_surface_variant</item>
+        <item name="preferenceTheme">@style/PreferenceTheme.MaterialLauncher</item>
     </style>
 
-    <style name="PreferenceTheme.KDELauncher" parent="PreferenceTheme.IOSLauncher">
-        <item name="preferenceCategoryTitleTextColor">@color/kde_on_surface_variant</item>
+    <style name="PreferenceTheme.MaterialLauncher" parent="PreferenceTheme.IOSLauncher">
+        <item name="preferenceCategoryTitleTextColor">@color/material_on_surface_variant</item>
     </style>
 
     <!-- iOS-style grouped preference lists -->

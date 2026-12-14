@@ -20,7 +20,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
 
     private val density = context.resources.displayMetrics.density
 
-    // Theme-aware paints: iOS liquid glass (default) or KDE Plasma panels.
+    // Theme-aware paints: iOS liquid glass (default) or Material U panels.
     // The activity is recreated on a theme switch, so reading the palette
     // once here is enough.
     private val palette = LauncherTheme.palette(context)

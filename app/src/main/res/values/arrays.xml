@@ -19,11 +19,11 @@
 
     <string-array name="launcher_theme_entries">
         <item>iOS Liquid Glass</item>
-        <item>KDE Plasma (traum)</item>
+        <item>Material U</item>
     </string-array>
     <string-array name="launcher_theme_values">
         <item>ios</item>
-        <item>kde</item>
+        <item>material</item>
     </string-array>
     
     <string-array name="icon_size_entries">

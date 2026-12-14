@@ -7,19 +7,21 @@ import android.graphics.drawable.GradientDrawable
 /**
  * Visual themes of the launcher.
  *
- * [IOS] is the original liquid-glass look. [KDE] follows the "traum"
- * Plasma look-and-feel of the developer machine: BreezeDark surfaces
- * (#292C30 buttons, #202326 complementary, #141618 view background) with
- * the custom purple accent #9983A6 and selection #71407B from kdeglobals,
- * near-square 6dp corners and flat panel strokes instead of glass sheen.
+ * [IOS] is the original liquid-glass look. [MATERIAL] follows Google's
+ * Material U (Material You) design: the dark tonal baseline palette
+ * (primary #A8C7FA on surface #111318, containers #1E2027/#232632),
+ * large rounded corners and full pill buttons instead of glass sheen.
  */
 enum class LauncherThemeId(val prefValue: String) {
     IOS("ios"),
-    KDE("kde");
+    MATERIAL("material");
 
     companion object {
         fun fromPref(value: String?): LauncherThemeId =
-            entries.firstOrNull { it.prefValue == value } ?: IOS
+            // "kde" was the pre-release name of the second theme; keep
+            // mapping it so test installs migrate to Material U.
+            if (value == "kde") MATERIAL
+            else entries.firstOrNull { it.prefValue == value } ?: IOS
     }
 }
 
@@ -103,43 +105,43 @@ object LauncherTheme {
         sliderTrack = 0x33FFFFFF.toInt()
     )
 
-    private val KDE_PALETTE = ThemePalette(
-        theme = LauncherThemeId.KDE,
-        accent = 0xFF9983A6.toInt(), // 153,83,166 decoration/accent
-        destructive = 0xFFDA4453.toInt(), // 218,68,83 negative
-        textPrimary = 0xFFFCFCFC.toInt(), // 252,252,252
-        textSecondary = 0xFFA1A9B1.toInt(), // 161,169,177 inactive
-        textHint = 0x80A1A9B1.toInt(),
+    private val MATERIAL_PALETTE = ThemePalette(
+        theme = LauncherThemeId.MATERIAL,
+        accent = 0xFFA8C7FA.toInt(), // M3 dark primary
+        destructive = 0xFFFFB4AB.toInt(), // M3 dark error
+        textPrimary = 0xFFE3E6F2.toInt(), // onSurface
+        textSecondary = 0xFFC4C6D0.toInt(), // onSurfaceVariant
+        textHint = 0x80C4C6D0.toInt(),
         hairline = 0x26FFFFFF.toInt(),
-        cardStroke = 0x33FFFFFF.toInt(),
-        sheetFill = 0xFF292C30.toInt(), // Colors:Button/Window BackgroundNormal
-        sheetRadiusDp = 6f,
-        glassTint = 0x8C292C30.toInt(),
-        dockGlassTint = 0x80202326.toInt(), // Colors:Complementary BackgroundNormal
+        cardStroke = 0x1FFFFFFF.toInt(),
+        sheetFill = 0xFF1E2027.toInt(), // surfaceContainer
+        sheetRadiusDp = 28f, // M3 large shape
+        glassTint = 0x801A1C22.toInt(),
+        dockGlassTint = 0x66111318.toInt(), // surfaceDim
         dockTintColors = intArrayOf(
-            0x66202326.toInt(), 0x80292C30.toInt(), 0x99292C30.toInt()
+            0x66111318.toInt(), 0x80111318.toInt(), 0x99111318.toInt()
         ),
-        toolbarRadiusDp = 6f,
-        searchRadiusDp = 6f,
-        searchFieldTint = 0x4D292C30.toInt(),
-        searchFieldRadiusDp = 6f,
-        suggestionsRadiusDp = 6f,
-        settingsCardRadiusDp = 6f,
-        settingsCardFill = 0xD9292C30.toInt(),
-        settingsSheenTop = 0x14FFFFFF.toInt(),
-        settingsSheenMid = 0x08FFFFFF.toInt(),
-        settingsRimTop = 0x669983A6.toInt(), // purple catch-light
-        pillFill = 0xCC292C30.toInt(),
-        pillRadiusDp = 6f,
-        folderFill = 0xF2202326.toInt(),
-        folderRadiusDp = 6f,
-        folderOverlay = 0xB3141618.toInt(), // Colors:View BackgroundNormal
-        widgetCardFill = 0xB3292C30.toInt(),
-        widgetCardStroke = 0x33FFFFFF.toInt(),
-        widgetCardRadiusDp = 6f,
-        pageActive = 0xFF9983A6.toInt(),
-        pageInactive = 0x80A1A9B1.toInt(),
-        sliderTrack = 0x80141618.toInt()
+        toolbarRadiusDp = 16f,
+        searchRadiusDp = 26f, // M3 search bar is a full pill
+        searchFieldTint = 0x80232632.toInt(), // surfaceContainerHigh
+        searchFieldRadiusDp = 22f,
+        suggestionsRadiusDp = 16f,
+        settingsCardRadiusDp = 16f,
+        settingsCardFill = 0xD91E2027.toInt(),
+        settingsSheenTop = 0x08FFFFFF.toInt(),
+        settingsSheenMid = 0x00FFFFFF.toInt(),
+        settingsRimTop = 0x33A8C7FA.toInt(), // faint primary catch-light
+        pillFill = 0xFF004A77.toInt(), // primaryContainer
+        pillRadiusDp = 999f, // M3 buttons are full pills
+        folderFill = 0xF21E2027.toInt(),
+        folderRadiusDp = 28f,
+        folderOverlay = 0xB3111318.toInt(),
+        widgetCardFill = 0xB31E2027.toInt(),
+        widgetCardStroke = 0x2644474F.toInt(), // outlineVariant
+        widgetCardRadiusDp = 16f,
+        pageActive = 0xFFA8C7FA.toInt(),
+        pageInactive = 0x80C4C6D0.toInt(),
+        sliderTrack = 0x3344474F.toInt()
     )
 
     fun current(context: Context): LauncherThemeId {
@@ -151,7 +153,7 @@ object LauncherTheme {
 
     fun paletteFor(theme: LauncherThemeId): ThemePalette = when (theme) {
         LauncherThemeId.IOS -> IOS_PALETTE
-        LauncherThemeId.KDE -> KDE_PALETTE
+        LauncherThemeId.MATERIAL -> MATERIAL_PALETTE
     }
 
     private fun dpToPx(context: Context, dp: Float): Float =

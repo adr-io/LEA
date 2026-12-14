@@ -28,13 +28,15 @@
     <color name="accent_red">#FF3B30</color>
     <color name="accent_orange">#FF9500</color>
     
-    <!-- KDE Plasma "traum" (BreezeDark-based, kdeglobals values) -->
-    <color name="kde_accent">#9983A6</color>
-    <color name="kde_accent_dark">#71407B</color>
-    <color name="kde_surface">#292C30</color>
-    <color name="kde_surface_alt">#202326</color>
-    <color name="kde_on_surface">#FCFCFC</color>
-    <color name="kde_on_surface_variant">#A1A9B1</color>
+    <!-- Material U (Material You) dark baseline tonal palette -->
+    <color name="material_primary">#A8C7FA</color>
+    <color name="material_primary_container">#004A77</color>
+    <color name="material_secondary">#C2E7FF</color>
+    <color name="material_secondary_container">#004B70</color>
+    <color name="material_surface">#1E2027</color>
+    <color name="material_surface_dim">#111318</color>
+    <color name="material_on_surface">#E3E6F2</color>
+    <color name="material_on_surface_variant">#C4C6D0</color>
 
     <color name="folder_background">#1AFFFFFF</color>
     <color name="folder_border">#33FFFFFF</color>

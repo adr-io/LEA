@@ -211,10 +211,10 @@ class LauncherActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
-        // KDE theme: overlay the purple-accent home theme before inflating.
+        // Material U theme: overlay the M3-accent home theme before inflating.
         // The iOS theme remains the untouched default.
-        if (LauncherTheme.current(this) == LauncherThemeId.KDE) {
-            setTheme(R.style.Theme_IOSLauncher_Home_KDE)
+        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
+            setTheme(R.style.Theme_IOSLauncher_Home_Material)
         }
         // Phones stay portrait-locked (the old manifest behaviour); tablets
         // may rotate freely and re-flow their grid on configuration change.
@@ -271,7 +271,13 @@ class LauncherActivity : AppCompatActivity() {
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
         appliedIconPack = prefs.getString("icon_pack", "auto") ?: "auto"
-        appliedIconStyle = prefs.getString("icon_style", "glass") ?: "glass"
+                // Material U theme uses flat Material U icons regardless of the
+        // iOS icon-style preference (which applies again under iOS).
+        appliedIconStyle = if (appliedTheme == LauncherThemeId.MATERIAL) {
+            SquircleIconDrawable.STYLE_MATERIAL
+        } else {
+            prefs.getString("icon_style", "glass") ?: "glass"
+        }
     }
 
     private fun animDuration(base: Long): Long =
@@ -658,7 +664,7 @@ class LauncherActivity : AppCompatActivity() {
             // test devices and drives the moving lens highlight.
             edgeHighlightOpacity = 140f
             // Classic iOS 7-10 shelf: a flat, full-width frosted strip.
-            // The KDE theme swaps in its dark Plasma panel tint.
+            // The Material U theme swaps in its dark M3 panel tint.
             GlassUi.prepare(
                 this, 0f,
                 tintColor = LauncherTheme.palette(this@LauncherActivity).dockGlassTint
@@ -2739,7 +2745,7 @@ class LauncherActivity : AppCompatActivity() {
             val placeholder = LayoutInflater.from(this)
                 .inflate(R.layout.widget_container, container, false)
             placeholder.findViewById<TextView>(R.id.add_widget_button)?.apply {
-                // Match the active theme (square KDE button vs iOS pill).
+                // Match the active theme (Material U button vs iOS pill).
                 background = LauncherTheme.pillBackground(this@LauncherActivity)
                 setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
                 setOnClickListener { addWidget() }

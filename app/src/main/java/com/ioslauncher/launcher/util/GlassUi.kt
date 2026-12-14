@@ -40,7 +40,7 @@ object GlassUi {
         view.clipToOutline = true
         (view as? LiquidGlassView)?.apply {
             // Keep the shader's own corner in sync so re-preparing a surface
-            // after a theme switch (iOS 26dp <-> KDE 6dp) reshapes it.
+            // after a theme switch (iOS 26dp <-> Material U) reshapes it.
             cornerRadius = radius
             if (tintColor != null) this.glassTint = tintColor
             enableDynamicBackground = false
