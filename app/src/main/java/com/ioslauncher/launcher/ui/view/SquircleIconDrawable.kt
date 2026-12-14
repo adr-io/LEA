@@ -6,6 +6,7 @@ import android.graphics.ColorFilter
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
+import android.graphics.PorterDuff
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -39,6 +40,7 @@ class SquircleIconDrawable(
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sweepMatrix = Matrix()
     private val path = Path()
 
@@ -73,7 +75,11 @@ class SquircleIconDrawable(
         buildSquircle(path, wideWidth.toFloat(), wideHeight.toFloat())
         wideCanvas.save()
         wideCanvas.clipPath(path)
-        drawSource(wideCanvas, wideWidth, wideHeight)
+        if (style == STYLE_MATERIAL) {
+            drawSource(wideCanvas, wideWidth, wideHeight)
+        } else {
+            drawSourceFilled(wideCanvas, wideWidth, wideHeight)
+        }
         drawMaterial(wideCanvas, wideWidth, wideHeight)
         wideCanvas.restore()
 
@@ -252,26 +258,116 @@ class SquircleIconDrawable(
             // Tonal M3 container tile behind the glyph (surfaceContainerHigh).
             val container = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF232632.toInt() }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), container)
-            drawSourceDirect(canvas, width, height)
-            return
-        }
-        if (style == STYLE_FROSTED) {
-            // Desaturate into an offscreen bitmap first: adaptive icon layers
-            // do not reliably inherit a color filter. The muted artwork under
-            // the milky pane is what gives frosted-glass packs their look.
-            val temp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            drawSourceDirect(Canvas(temp), width, height)
-            val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-                colorFilter = ColorMatrixColorFilter(
-                    ColorMatrix().apply { setSaturation(0.42f) }
-                )
-                alpha = 238
+            // Themed icons (Android 13+): when the app ships a monochrome
+            // layer, tint it with the Material U primary on the container —
+            // the glyph already sits in the adaptive safe zone, so it draws
+            // full-canvas. Apps without a monochrome layer keep their
+            // color glyph, inset on the container as before.
+            val monochrome =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    source is AdaptiveIconDrawable
+                ) {
+                    try {
+                        (source as AdaptiveIconDrawable).monochrome
+                    } catch (_: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+            if (monochrome != null) {
+                monochrome.setBounds(0, 0, width, height)
+                monochrome.mutate()
+                    .setColorFilter(0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN)
+                monochrome.draw(canvas)
+                monochrome.setColorFilter(null)
+            } else {
+                drawSourceDirect(canvas, width, height)
             }
-            canvas.drawBitmap(temp, 0f, 0f, paint)
-            temp.recycle()
             return
         }
         drawSourceDirect(canvas, width, height)
+    }
+
+    /**
+     * Renders the source offscreen, then (per the adaptive-icon design
+     * guidance that the background layer must fill the mask) fills the
+     * squircle with the artwork's own edge colour when its edges are
+     * transparent — icons whose background does not bleed to the canvas
+     * edge otherwise show the wallpaper through the mask corners. Fully
+     * opaque artwork is composited unchanged.
+     */
+    private fun drawSourceFilled(canvas: Canvas, width: Int, height: Int) {
+        val temp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            drawSourceDirect(Canvas(temp), width, height)
+            val fill = edgeFillColor(temp)
+            if (fill != null && fill.second < 0.999f) {
+                fillPaint.shader = null
+                fillPaint.color = fill.first
+                canvas.drawPath(path, fillPaint)
+            }
+            if (style == STYLE_FROSTED) {
+                // Desaturate first: adaptive icon layers do not reliably
+                // inherit a color filter. The muted artwork under the milky
+                // pane is what gives frosted-glass packs their look.
+                val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                    colorFilter = ColorMatrixColorFilter(
+                        ColorMatrix().apply { setSaturation(0.42f) }
+                    )
+                    alpha = 238
+                }
+                canvas.drawBitmap(temp, 0f, 0f, paint)
+            } else {
+                canvas.drawBitmap(temp, 0f, 0f, bitmapPaint)
+            }
+        } finally {
+            temp.recycle()
+        }
+    }
+
+    /** Average opaque edge colour and edge coverage of [bitmap], or null. */
+    private fun edgeFillColor(bitmap: Bitmap): Pair<Int, Float>? {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 4 || h <= 4) return null
+        val step = maxOf(1, minOf(w, h) / 32)
+        val insetX = (w * 0.2f).toInt()
+        val insetY = (h * 0.2f).toInt()
+        var rSum = 0L
+        var gSum = 0L
+        var bSum = 0L
+        var opaque = 0
+        var total = 0
+        fun sample(x: Int, y: Int) {
+            val pixel = bitmap.getPixel(x.coerceIn(0, w - 1), y.coerceIn(0, h - 1))
+            total++
+            if (android.graphics.Color.alpha(pixel) >= 128) {
+                opaque++
+                rSum += android.graphics.Color.red(pixel)
+                gSum += android.graphics.Color.green(pixel)
+                bSum += android.graphics.Color.blue(pixel)
+            }
+        }
+        var x = insetX
+        while (x < w - insetX) {
+            sample(x, 1)
+            sample(x, h - 2)
+            x += step
+        }
+        var y = insetY
+        while (y < h - insetY) {
+            sample(1, y)
+            sample(w - 2, y)
+            y += step
+        }
+        if (opaque == 0 || total == 0) return null
+        val color = android.graphics.Color.rgb(
+            (rSum / opaque).toInt(),
+            (gSum / opaque).toInt(),
+            (bSum / opaque).toInt()
+        )
+        return color to opaque.toFloat() / total.toFloat()
     }
 
     private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {

@@ -978,7 +978,18 @@ class LauncherActivity : AppCompatActivity() {
             }
         }
 
-        folders.forEach { folder -> folder.apps.removeAll { fresh[it.packageName] == null } }
+        // Refresh dock and folder entries with the freshly loaded AppInfos;
+        // keeping the old objects left their icons in the previous style
+        // (theme/icon-style switch) until the next cold start.
+        for (i in dockApps.indices) {
+            fresh[dockApps[i].packageName]?.let { dockApps[i] = it }
+        }
+        folders.forEach { folder ->
+            for (i in folder.apps.indices) {
+                fresh[folder.apps[i].packageName]?.let { folder.apps[i] = it }
+            }
+            folder.apps.removeAll { fresh[it.packageName] == null }
+        }
         val dissolved = folders.filter { it.apps.size < 2 }
         folders.removeAll(dissolved)
         dissolved.forEach { folder -> newOrder.addAll(folder.apps) }
