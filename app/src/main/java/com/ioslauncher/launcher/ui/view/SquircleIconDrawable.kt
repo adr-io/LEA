@@ -7,6 +7,8 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.PorterDuffXfermode
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -281,12 +283,84 @@ class SquircleIconDrawable(
                     .setColorFilter(0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN)
                 monochrome.draw(canvas)
                 monochrome.setColorFilter(null)
+                return
+            }
+            // No monochrome layer: adapt the artwork itself so that every
+            // icon takes the Material U look instead of keeping its
+            // original colours. Adaptive icons contribute their foreground
+            // layer as a tinted silhouette (the layer is a glyph on
+            // transparency by design); legacy, pack and custom icons are
+            // desaturated and washed with the primary colour, inset on the
+            // container, which keeps their internal detail readable.
+            val foreground =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    source is AdaptiveIconDrawable
+                ) {
+                    try {
+                        (source as AdaptiveIconDrawable).foreground
+                    } catch (_: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+            if (foreground != null) {
+                val temp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                try {
+                    foreground.setBounds(0, 0, width, height)
+                    foreground.draw(Canvas(temp))
+                    val tintPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                        colorFilter = PorterDuffColorFilter(
+                            0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN
+                        )
+                    }
+                    canvas.drawBitmap(temp, 0f, 0f, tintPaint)
+                } finally {
+                    temp.recycle()
+                }
             } else {
-                drawSourceDirect(canvas, width, height)
+                drawMaterialMuted(canvas, width, height)
             }
             return
         }
         drawSourceDirect(canvas, width, height)
+    }
+
+    /**
+     * Material U treatment for legacy/pack/custom artwork: render the icon
+     * inset on the container, desaturate it and wash it with the primary
+     * colour (SRC_ATOP keeps transparent areas transparent), so the whole
+     * set shares the Material U tonal palette while staying readable.
+     */
+    private fun drawMaterialMuted(canvas: Canvas, width: Int, height: Int) {
+        val inset = (width * 0.12f).toInt()
+        val contentW = (width - 2 * inset).coerceAtLeast(1)
+        val contentH = (height - 2 * inset).coerceAtLeast(1)
+        val temp = Bitmap.createBitmap(contentW, contentH, Bitmap.Config.ARGB_8888)
+        try {
+            drawSourceDirect(Canvas(temp), contentW, contentH)
+            val muted = Bitmap.createBitmap(contentW, contentH, Bitmap.Config.ARGB_8888)
+            try {
+                val mutedCanvas = Canvas(muted)
+                val satPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                    colorFilter = ColorMatrixColorFilter(
+                        ColorMatrix().apply { setSaturation(0.32f) }
+                    )
+                }
+                mutedCanvas.drawBitmap(temp, 0f, 0f, satPaint)
+                val wash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFFA8C7FA.toInt()
+                    alpha = 96
+                    xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+                }
+                mutedCanvas.drawRect(0f, 0f, contentW.toFloat(), contentH.toFloat(), wash)
+                canvas.drawBitmap(muted, inset.toFloat(), inset.toFloat(), bitmapPaint)
+            } finally {
+                muted.recycle()
+            }
+        } finally {
+            temp.recycle()
+        }
     }
 
     /**
