@@ -3185,12 +3185,15 @@ class LauncherActivity : AppCompatActivity() {
             // A cached page view is already populated; re-notifying would
             // rebuild every icon and cost an extra frame. Badges and the
             // edit-mode decorations still have to follow their state changes.
-            if (adapter.sameItems(pageItems) && adapter.boundEditMode == isEditMode) {
+            if (adapter.sameItems(pageItems) && adapter.boundEditMode == isEditMode &&
+                adapter.boundIconStyle == appliedIconStyle
+            ) {
                 refreshBadges()
                 return
             }
             adapter.setItems(pageItems)
             adapter.boundEditMode = isEditMode
+            adapter.boundIconStyle = appliedIconStyle
             appsGrid.post { adapter.notifyDataSetChanged() }
         }
 
@@ -3208,6 +3211,11 @@ class LauncherActivity : AppCompatActivity() {
         private val items = mutableListOf<AppInfo>()
         /** Edit state the current item views were decorated for. */
         var boundEditMode = false
+
+        /** Icon style the current item views were rendered with. A theme
+         *  switch changes the effective style (Material U icons) without
+         *  changing package names, so the cache check must include it. */
+        var boundIconStyle: String? = null
 
         inner class AppViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
 
