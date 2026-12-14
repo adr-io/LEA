@@ -97,6 +97,11 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
   corners, pill buttons) — switchable under **Settings → Appearance → Theme**. The Material U
   theme pairs with its own flat icon style (tonal container tiles, no glass gloss), also
   selectable independently under **Icon style → Material U (flat)**.
+  App icons are rendered layer-correctly from their adaptive-icon layers in every theme and
+  style: artwork whose background does not bleed to the canvas edge gets the mask filled with
+  its own edge colour. The Material U style additionally uses each app's monochrome layer
+  (Android 13+) tinted with the theme primary where the app provides one. LEA's own launcher
+  icon ships as a true adaptive icon with a monochrome layer.
 - **Tablet layout** (smallest width ≥ 600dp): the classic iPad home-screen grid — fixed 6×5
   (30 icons per page) in both orientations, so icons keep their positions when rotating — with
   larger iPad-sized icons (76dp). Sheets, settings, folders and the widget page are centred
@@ -162,10 +167,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.3.5](https://github.com/adr-io/LEA/releases/tag/v1.3.5):
+[Releases → v1.3.6](https://github.com/adr-io/LEA/releases/tag/v1.3.6):
 
 ```bash
-adb install -r LEA-1.3.5-release.apk
+adb install -r LEA-1.3.6-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled

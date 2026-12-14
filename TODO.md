@@ -51,6 +51,9 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 - [x] v1.3.4: Dock-Icon lässt sich ohne Duplikat auf die App-Seiten ziehen und wieder andocken.
 - [x] v1.3.5: Material-U-Theme (Material You) als Alternative zum iOS-Look; iOS bleibt Standard/Default. Ersetzt das unveröffentlichte KDE-Plasma-Experiment.
 - [x] v1.3.5: Neuer flacher Icon-Stil „Material U“ (tonale Container-Kacheln); im Material-U-Theme automatisch aktiv, Icons aktualisieren sich sofort beim Wechsel.
+- [x] v1.3.6: Adaptive-Icon-Ebenen in allen Themes/Stilen korrekt rendern – transparente Motivkanten werden mit der eigenen Kantenfarbe bis zur Maske gefüllt.
+- [x] v1.3.6: Monochrom-Schicht (Themed Icons, Android 13+) im Material-U-Stil mit Primärfarbe getönt, wo Apps sie bereitstellen; Fallback auf das Farbglyph.
+- [x] v1.3.6: LEA-App-Icon als echtes Adaptive Icon mit Monochrom-Schicht; Dock- und Ordner-Icons werden beim App-Merge auf den frischen Stand gebracht.
 - [x] Tablet-Layout: iPad-Raster 6×5 in beiden Ausrichtungen, größere Icons (76dp), Zeilen über die Höhe verteilt, zentrierte Sheets/Einstellungen/Widget-Seite, Dock-Cluster mittig, freie Rotation nur auf Tablets.
 - [x] Auf Lenovo Yoga Book (Android 7.1.1, temporärer minSdk-25-Testbuild) geprüft: Theme-Wechsel, Rotation, Einstellungen, Sheets; Tablet nicht gesperrt.
 - [x] v1.3.4: Backup & Restore vollständig geprüft (Teilen, Kopieren, Wiederherstellen, Fehlerfall, Zurücksetzen).

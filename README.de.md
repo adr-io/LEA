@@ -95,6 +95,12 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   große Rundungen, Pillen-Buttons) — umschaltbar unter **Einstellungen → Darstellung → Design**.
   Das Material-U-Design bringt seinen eigenen flachen Icon-Stil mit (tonale Container-Kacheln
   ohne Glasglanz), der sich auch unabhängig unter **Icon-Stil → Material U (flach)** wählen lässt.
+  App-Icons werden in jedem Design und Stil ebenenkorrekt aus ihren Adaptive-Icon-Schichten
+  gerendert: Deckt der Hintergrund die Zeichenfläche nicht vollständig ab, wird die Maske mit
+  der eigenen Kantenfarbe des Motivs gefüllt. Der Material-U-Stil nutzt zusätzlich die
+  Monochrom-Schicht einer App (Android 13+), eingefärbt mit der Primärfarbe des Designs, wo
+  die App eine solche bietet. LEAs eigenes Starter-Icon ist ein echtes Adaptive Icon mit
+  Monochrom-Schicht.
 - **Tablet-Layout** (kleinste Breite ≥ 600dp): Das klassische iPad-Startbildschirm-Raster —
   fest 6×5 (30 Icons pro Seite) in beiden Ausrichtungen, sodass die Icons beim Drehen ihre
   Positionen behalten — mit größeren iPad-Icons (76dp). Sheets, Einstellungen, Ordner und
@@ -159,10 +165,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.3.5](https://github.com/adr-io/LEA/releases/tag/v1.3.5):
+[Releases → v1.3.6](https://github.com/adr-io/LEA/releases/tag/v1.3.6):
 
 ```bash
-adb install -r LEA-1.3.5-release.apk
+adb install -r LEA-1.3.6-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
