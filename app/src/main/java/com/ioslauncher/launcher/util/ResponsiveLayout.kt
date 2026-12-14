@@ -10,20 +10,25 @@ import kotlin.math.roundToInt
  * Tablet-aware layout sizing.
  *
  * Phones keep the historic fixed grid (preference columns x 6 rows) and
- * full-width sheets. On tablets (smallest width >= 600dp) the grid grows
- * with the current orientation so cells stay roughly 140dp, and sheets,
- * settings, the widget page, folders and the dock are centred within a
- * sensible maximum width instead of stretching edge to edge.
+ * full-width sheets. Tablets (smallest width >= 600dp) use the classic
+ * iPad home-screen grid instead: a fixed 6x5 layout (30 icons per page)
+ * in both orientations, so icons keep their positions when the device is
+ * rotated, with larger iPad-sized icons whose rows spread over the full
+ * height above the dock. Sheets, settings, the widget page, folders and
+ * the dock are centred within a sensible maximum width instead of
+ * stretching edge to edge.
  */
 object ResponsiveLayout {
 
     private const val TABLET_MIN_SMALLEST_WIDTH_DP = 600
 
-    /**
-     * The Yoga Book (and iPads) report ~806dp smallest width. Targeting
-     * ~140dp cells gives 6 columns in portrait, 8 (capped) in landscape.
-     */
-    private const val TARGET_CELL_DP = 140f
+    /** Classic iPad home-screen grid: 6 columns x 5 rows, both orientations. */
+    const val IPAD_COLUMNS = 6
+    const val IPAD_ROWS = 5
+
+    /** iPad app icons are drawn at 76pt (152px @2x asset), phones at ~60pt. */
+    private const val TABLET_ICON_BASE_DP = 76f
+    private const val PHONE_ICON_BASE_DP = 64f
 
     fun isTablet(context: Context): Boolean =
         context.resources.configuration.smallestScreenWidthDp >= TABLET_MIN_SMALLEST_WIDTH_DP
@@ -31,16 +36,34 @@ object ResponsiveLayout {
     fun effectiveColumns(context: Context, preferred: Int): Int {
         val pref = preferred.coerceIn(3, 8)
         if (!isTablet(context)) return pref
-        val byWidth = (context.resources.configuration.screenWidthDp / TARGET_CELL_DP)
-            .roundToInt()
-        return byWidth.coerceIn(max(pref, 6), 8)
+        // iPad layout overrides the phone grid preference on tablets.
+        return IPAD_COLUMNS
     }
 
     fun effectiveRows(context: Context): Int {
         if (!isTablet(context)) return 6
-        // 96dp dock shelf plus a little breathing room.
-        val usable = context.resources.configuration.screenHeightDp - 120
-        return (usable / TARGET_CELL_DP).roundToInt().coerceIn(6, 9)
+        return IPAD_ROWS
+    }
+
+    /** Home-screen icon size: iPad icons (76dp base) on tablets, 64dp on phones. */
+    fun iconSizeDp(context: Context, iconScale: Float): Float {
+        val base = if (isTablet(context)) TABLET_ICON_BASE_DP else PHONE_ICON_BASE_DP
+        return base * iconScale
+    }
+
+    /**
+     * Height of one app-grid row on tablets. The five iPad rows spread over
+     * the usable height above the dock (grid padding 4dp top + 112dp bottom,
+     * roughly one status bar) instead of packing at the top of the screen.
+     */
+    fun gridRowHeightDp(context: Context): Float {
+        val usable = context.resources.configuration.screenHeightDp - 140
+        return (usable.toFloat() / IPAD_ROWS).coerceAtLeast(112f)
+    }
+
+    /** Folder-grid item height: room for the (larger) tablet icon plus label. */
+    fun folderItemHeightDp(context: Context, iconScale: Float): Float {
+        return if (isTablet(context)) iconSizeDp(context, iconScale) + 40f else 96f
     }
 
     /** Side padding (px) that centres content of [maxWidthDp] on tablets. */

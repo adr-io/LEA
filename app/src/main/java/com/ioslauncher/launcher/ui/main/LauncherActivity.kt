@@ -1186,7 +1186,8 @@ class LauncherActivity : AppCompatActivity() {
             ).apply { gravity = Gravity.CENTER }
         }
 
-        val iconSize = (64f * iconScale).toInt().coerceAtLeast(40)
+        val iconSize = ResponsiveLayout.iconSizeDp(this@LauncherActivity, iconScale)
+            .toInt().coerceAtLeast(40)
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
@@ -1273,7 +1274,8 @@ class LauncherActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         }
 
-        val iconSize = (64f * iconScale).toInt().coerceAtLeast(44)
+        val iconSize = ResponsiveLayout.iconSizeDp(this@LauncherActivity, iconScale)
+            .toInt().coerceAtLeast(44)
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
@@ -2034,11 +2036,12 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         val rows = ceil(folder.apps.size / 4.0).toInt().coerceIn(1, 3)
+        val folderRowDp = ResponsiveLayout.folderItemHeightDp(this, iconScale)
         val grid = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@LauncherActivity, 4)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dpToPx(rows * 100f)
+                dpToPx(rows * folderRowDp)
             )
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -2126,7 +2129,7 @@ class LauncherActivity : AppCompatActivity() {
             val item = createAppItem()
             item.layoutParams = RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dpToPx(96f)
+                dpToPx(ResponsiveLayout.folderItemHeightDp(this@LauncherActivity, iconScale))
             )
             return Holder(item)
         }
@@ -3214,9 +3217,14 @@ class LauncherActivity : AppCompatActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
             val item = createAppItem()
+            val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
+                ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
+            } else {
+                112f
+            }
             item.layoutParams = RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dpToPx(112f)
+                dpToPx(rowHeightDp)
             )
             return AppViewHolder(item)
         }
@@ -3240,8 +3248,13 @@ class LauncherActivity : AppCompatActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuggestionViewHolder {
             val item = createAppItem()
+            val cellWidthDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
+                ResponsiveLayout.iconSizeDp(this@LauncherActivity, iconScale) + 16f
+            } else {
+                76f
+            }
             item.layoutParams = RecyclerView.LayoutParams(
-                dpToPx(76f),
+                dpToPx(cellWidthDp),
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             return SuggestionViewHolder(item)
