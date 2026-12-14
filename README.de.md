@@ -88,8 +88,16 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   Vorrang vor Icon-Packs und System-Symbolen und liegen privat im App-Speicher.
 - **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, Abschnitte) mit Sprache, Standard-Launcher-
   Status, Hintergrundbild (Auswahl, Abdunkeln, Weichzeichnen, System-Wallpaper zurücksetzen),
-  Icon-Stil, Icon-Pack, Raster (3–6 Spalten), Icon-Größe, Animationen, Layout-Sperre,
+  Icon-Stil, Icon-Pack, Raster (3–8 Spalten), Icon-Größe, Animationen, Layout-Sperre,
   Benachrichtigungs-Badges, versteckten Apps, Backup/Wiederherstellung und Info-Bereich mit Version.
+- **Designs**: der Standard-Look iOS Liquid Glass, plus ein optionales **KDE-Plasma**-Design nach
+  Vorbild eines Plasma-6-Desktops („traum“ auf BreezeDark): flache Schiefer-Panels (#292C30),
+  lila Akzent (#9983A6), Auswahl-Lila (#71407B), fast eckige Ecken — umschaltbar unter
+  **Einstellungen → Darstellung → Design**.
+- **Tablet-Layout** (kleinste Breite ≥ 600dp): Das App-Raster wächst mit der Ausrichtung
+  (etwa 140dp-Zellen, bis 8 Spalten), Sheets, Einstellungen, Ordner und Widget-Seite werden
+  innerhalb einer Maximalbreite zentriert, die Dock-Icons sitzen mittig als Cluster, und Tablets
+  dürfen frei rotieren (Handys bleiben im Hochformat gesperrt).
 - **Randlose Systemleisten**: Status- und Navigationsleiste sind transparent und zeigen das Hintergrundbild.
 - **Haptisches Feedback** und iOS-artige Übergänge.
 

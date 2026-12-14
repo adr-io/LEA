@@ -90,8 +90,15 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Settings**: iOS-style grouped lists on the blurred wallpaper — large bold section headers,
   rounded dark liquid-glass cards, hairline separators and colored icon chips — with language,
   default-launcher status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon
-  style, icon pack, grid size (3–6 columns), icon size, animations, layout lock, notification
+  style, icon pack, grid size (3–8 columns), icon size, animations, layout lock, notification
   badges, hidden apps, backup/restore and an about section with the current version.
+- **Themes**: the default iOS Liquid Glass look, plus an optional **KDE Plasma** theme modelled on
+  a Plasma 6 desktop ("traum" on BreezeDark): flat slate panels (#292C30), purple accent (#9983A6),
+  selection purple (#71407B), near-square corners — switchable under **Settings → Appearance → Theme**.
+- **Tablet layout** (smallest width ≥ 600dp): the app grid grows with the current orientation
+  (roughly 140dp cells, up to 8 columns), sheets, settings, folders and the widget page are centred
+  within a maximum width, the dock icons cluster in the middle, and tablets may rotate freely
+  (phones stay portrait-locked).
 - **Edge-to-edge system bars**: status and navigation bars are transparent and show the wallpaper.
 - **Haptic feedback** and iOS-like transitions.
 
