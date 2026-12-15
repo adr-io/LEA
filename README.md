@@ -73,8 +73,9 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
   subtle glass edge — inspired by Apple's
   [Icon Composer](https://developer.apple.com/icon-composer/).
 - **Icon packs**: three essentials — **PlagueSur** (integrated set with 1600+ package assignments, GPL-3.0 — see Credits),
-  **Android Material U** (the apps' adaptive system icons) and **Android Legacy** (plain
-  system icons exactly as delivered, no launcher masking). The finish follows the theme:
+  **Android Material U** (the apps' adaptive system icons) and **Android Legacy** (shape-true cutout icons in the spirit of the classic Apple
+  icons of 2000–2014: no squircle, no frame — dark glyphs that would vanish on dark
+  wallpapers are tinted light so they stay readable). The finish follows the theme:
   Liquid Glass adds its glass squircle rim, Material U renders tonal/monochrome-adapted icons.
 - **Localization**: English is the default resource language, German ships as a full translation.
   By default the launcher follows the Android system language; a picker under
@@ -166,10 +167,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.4.1](https://github.com/adr-io/LEA/releases/tag/v1.4.1):
+[Releases → v1.4.2](https://github.com/adr-io/LEA/releases/tag/v1.4.2):
 
 ```bash
-adb install -r LEA-1.4.1-release.apk
+adb install -r LEA-1.4.2-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
