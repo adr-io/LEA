@@ -718,11 +718,9 @@ class LauncherActivity : AppCompatActivity() {
                     updatePageIndicator()
                 }
 
-                override fun onPageScrolled(position: Int, positionOffset: Float, offsetPx: Int) {
-                    // The liquid-glass glare glides around the icons and glass
-                    // panels while the pages slide.
-                    GlassSheen.updateFromScroll(position + positionOffset)
-                }
+                // No per-frame work while paging: the glare stays static
+                // instead of gliding, which keeps page slides smooth on
+                // weaker hardware (tablets) without changing the look.
             })
         }
         applyThemeChrome()
@@ -1378,8 +1376,9 @@ class LauncherActivity : AppCompatActivity() {
         return root
     }
 
-    /** Deliberate-hold timing for entering edit mode (system ~400 ms felt too eager). */
-    private val editHoldTimeout = 750L
+    /** Hold timing for entering edit mode: follows the normal system
+     *  long-press feel (500 ms) so it triggers reliably without waiting. */
+    private val editHoldTimeout = 500L
     private val editHoldSlopSq: Float by lazy {
         val slop = ViewConfiguration.get(this).scaledTouchSlop * 1.5f
         slop * slop
@@ -1462,8 +1461,8 @@ class LauncherActivity : AppCompatActivity() {
             if (isFolder) app.folderId?.let { openFolder(it) } else launchApp(app, view)
         }
 
-        // A deliberate hold (750 ms) instead of the system long-press (~400 ms):
-        // edit mode kept triggering on every short rest of the finger.
+        // A hold at the normal long-press duration (500 ms): long enough
+        // not to fire on ordinary taps, short enough to feel immediate.
         installEditHold(view) {
             if (isLayoutLocked) return@installEditHold
             if (!isEditMode) enterEditMode(rebuild = false)
@@ -2896,7 +2895,7 @@ class LauncherActivity : AppCompatActivity() {
         }
         card.addView(
             handle,
-            FrameLayout.LayoutParams(dpToPx(30f), dpToPx(30f)).apply {
+            FrameLayout.LayoutParams(dpToPx(36f), dpToPx(36f)).apply {
                 gravity = Gravity.TOP or Gravity.END
             }
         )

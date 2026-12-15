@@ -51,7 +51,13 @@ object GlassUi {
             // backdrops (settings headers sit on bright wallpaper areas).
             if (adaptive) enableAdaptiveTint = true
         }
-        if (addSheen && view is ViewGroup && Build.VERSION.SDK_INT < 33) {
+        // Sheen overlays are skipped on tablets (smallest width >= 600dp):
+        // their per-frame gradient fills are exactly the kind of decorative
+        // work that makes page slides jank on weaker GPUs; the library's
+        // own edge highlight still gives the rim there.
+        if (addSheen && view is ViewGroup && Build.VERSION.SDK_INT < 33 &&
+            !ResponsiveLayout.isTablet(view.context)
+        ) {
             val existing = view.findViewWithTag<View>(SHEEN_TAG)
             if (existing == null) {
                 view.addView(
