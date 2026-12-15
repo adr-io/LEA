@@ -15,7 +15,12 @@ Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderu
 ## Inbox — schnell notieren
 
 <!-- Neue Einfälle, Bugs und Wünsche hier ungefiltert ergänzen. -->
-- [ ] 
+- [ komplettes theme aussehen überarbeiten und feinschleifen] 
+- [ material U theme weiter ausarbeiten ]
+- [ optionale widgets auf startseiten ]
+- [ große fehlersuche und debuging ]
+- [ tabletmodus ausarbeiten ]
+- [ custom icons auf 1000+ apps erweitern (gängige apps) ]
 
 ## Next — als Nächstes
 
