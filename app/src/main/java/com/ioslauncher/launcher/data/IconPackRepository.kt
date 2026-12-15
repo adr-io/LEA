@@ -44,6 +44,8 @@ class IconPackRepository(private val context: Context) {
             // "auto"/"builtin" are pre-simplification values; the built-in
             // iOS pack is gone, so they migrate to PlagueSur.
             PACK_PLAGUE, PACK_BUILTIN, "auto", "" -> PACK_PLAGUE
+            // Legacy resolves to the bundled Samsung Android 4.x (2013) set.
+            PACK_LEGACY, PACK_LEGACY2013 -> PACK_LEGACY2013
             else -> null
         }
     }
@@ -68,6 +70,7 @@ class IconPackRepository(private val context: Context) {
         const val PACK_PLAGUE = "plaguesur"
         const val PACK_MATERIALU = "materialu"
         const val PACK_LEGACY = "legacy"
+        const val PACK_LEGACY2013 = "legacy2013"
     }
 }
 
@@ -83,8 +86,13 @@ class IconPackLoader(
     // synthetic "builtin" id (used by the settings list) select it.
     private val builtin = packPackage.isBlank() || packPackage == PACK_BUILTIN
     // PlagueSur (GPL-3.0, converted) ships as a second built-in pack.
-    private val isBuiltin = builtin || packPackage == PACK_PLAGUE
-    private val appFilterAsset = if (packPackage == PACK_PLAGUE) "plaguesur_appfilter.xml" else "builtin_appfilter.xml"
+    private val isBuiltin = builtin || packPackage == PACK_PLAGUE ||
+        packPackage == PACK_LEGACY2013
+    private val appFilterAsset = when (packPackage) {
+        PACK_PLAGUE -> "plaguesur_appfilter.xml"
+        PACK_LEGACY2013 -> "legacy2013_appfilter.xml"
+        else -> "builtin_appfilter.xml"
+    }
     private val resources: Resources =
         if (isBuiltin) appContext.resources
         else appContext.packageManager.getResourcesForApplication(packPackage)
@@ -183,5 +191,6 @@ class IconPackLoader(
         const val TAG = "IconPackLoader"
         const val PACK_BUILTIN = "builtin"
         const val PACK_PLAGUE = "plaguesur"
+        const val PACK_LEGACY2013 = "legacy2013"
     }
 }
