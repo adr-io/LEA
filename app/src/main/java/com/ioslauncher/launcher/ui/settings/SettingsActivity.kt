@@ -790,11 +790,14 @@ class SettingsActivity : AppCompatActivity() {
 
             val card = IosSheets.card(context)
             card.addView(IosSheets.title(context, getString(R.string.material_icon_color)))
+            // Explicit 1dp height: a wrap_height plain View measures to
+            // the full remaining height in this dialog and would push
+            // every row below the fold.
             card.addView(
                 IosSheets.hairline(context),
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
+                    dpToPx(1)
                 )
             )
             values.forEachIndexed { index, rawValue ->
@@ -813,7 +816,7 @@ class SettingsActivity : AppCompatActivity() {
                         IosSheets.hairline(context),
                         LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
+                            dpToPx(1)
                         )
                     )
                 }
@@ -862,45 +865,21 @@ class SettingsActivity : AppCompatActivity() {
             selected: Boolean,
             palette: ThemePalette,
             onClick: () -> Unit
-        ): LinearLayout = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
+        ): TextView = TextView(context).apply {
+            text = if (selected) "$label  \u2713" else label
+            textSize = 16f
+            setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dpToPx(54)
-            setPadding(dpToPx(18), dpToPx(8), dpToPx(22), dpToPx(8))
-            val dot = View(context).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(swatch)
-                    setStroke(dpToPx(1), palette.cardStroke)
-                }
-                layoutParams = LinearLayout.LayoutParams(dpToPx(30), dpToPx(30))
+            minHeight = dpToPx(54)
+            setPadding(dpToPx(18), 0, dpToPx(18), 0)
+            val dot = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(swatch)
+                setStroke(dpToPx(1), palette.cardStroke)
+                setBounds(0, 0, dpToPx(30), dpToPx(30))
             }
-            addView(dot)
-            addView(
-                TextView(context).apply {
-                    text = label
-                    textSize = 16f
-                    setTextColor(palette.textPrimary)
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = dpToPx(14) }
-                }
-            )
-            addView(
-                View(context).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                }
-            )
-            if (selected) {
-                addView(
-                    TextView(context).apply {
-                        text = "✓"
-                        textSize = 18f
-                        setTextColor(palette.accent)
-                    }
-                )
-            }
+            setCompoundDrawables(dot, null, null, null)
+            compoundDrawablePadding = dpToPx(14)
             setOnClickListener { onClick() }
         }
 
