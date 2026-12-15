@@ -73,7 +73,7 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
 - **Icon-Packs**: nur die drei Essentials — **PlagueSur** (integriertes Set mit 1600+ Paket-Zuordnungen, GPL-3.0 — siehe
   Credits), **Android Material U** (die Adaptive-System-Icons der Apps) und **Android Legacy**
-  (alte Android-Kacheln wie auf dem Galaxy S3/S4/S5: vollständiges Motiv füllt die
+  (Samsung-Android-4.x-Kacheln von 2013 (Galaxy S3/S4/S5): vollständiges Motiv füllt die
   Kachel bis zum Rand, zeittypische abgerundete Ecken und dezenter Glanz oben –
   keine erneute Squircle-Maskierung). Die Oberfläche folgt dem Design:
   Liquid Glass ergänzt die Glas-Squircle-Kante, Material U rendert tonal/monochrom angepasste Icons.
