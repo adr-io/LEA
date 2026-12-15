@@ -120,6 +120,7 @@ class SettingsActivity : AppCompatActivity() {
         return super.onOptionsItemSelected(item)
     }
 
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_SIDEBAR_SELECTED, sidebarSelected)
@@ -264,6 +265,17 @@ class SettingsActivity : AppCompatActivity() {
                 }
         }
 
+        private fun categoryTitleRes(key: String): Int = when (key) {
+            "general" -> R.string.settings_general
+            "appearance" -> R.string.settings_appearance
+            "behaviour" -> R.string.settings_behaviour
+            "notifications" -> R.string.settings_notifications
+            "apps" -> R.string.settings_apps
+            "backup" -> R.string.settings_backup
+            "about" -> R.string.settings_about
+            else -> R.string.settings_title
+        }
+
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
             listView?.addItemDecoration(GroupedPreferenceDecoration(requireContext()))
@@ -281,6 +293,30 @@ class SettingsActivity : AppCompatActivity() {
             preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
             val effectiveRootKey = arguments?.getString(ARG_CATEGORY) ?: rootKey
             setPreferencesFromResource(R.xml.preferences, effectiveRootKey)
+
+            // Full-list mode: category rows swap in their category screen
+            // (the two-pane sidebar selects categories directly instead).
+            if (effectiveRootKey == null) {
+                preferenceScreen?.let { screen ->
+                    for (i in 0 until screen.preferenceCount) {
+                        val child = screen.getPreference(i)
+                        if (child is PreferenceScreen) {
+                            val categoryKey = child.key
+                            child.setOnPreferenceClickListener {
+                                val host = activity as? SettingsActivity
+                                host?.supportFragmentManager?.beginTransaction()
+                                    ?.replace(
+                                        R.id.settings_container,
+                                        newInstance(categoryKey)
+                                    )
+                                    ?.addToBackStack(null)
+                                    ?.commit()
+                                true
+                            }
+                        }
+                    }
+                }
+            }
 
             findPreference<Preference>("wallpaper")?.apply {
                 updateWallpaperSummary()
@@ -505,6 +541,18 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onResume() {
             super.onResume()
+            // Single-pane only: keep the toolbar title and back affordance
+            // in sync with the visible screen (full list vs. category).
+            val host = activity as? SettingsActivity
+            if (host != null && host.findViewById<View>(R.id.sidebar_list) == null) {
+                val categoryKey = arguments?.getString(ARG_CATEGORY)
+                host.supportActionBar?.title = if (categoryKey == null) {
+                    getString(R.string.settings_title)
+                } else {
+                    getString(categoryTitleRes(categoryKey))
+                }
+                host.supportActionBar?.setDisplayHomeAsUpEnabled(categoryKey != null)
+            }
             updateNotificationAccessSummary()
             updateDefaultLauncherSummary()
             updateWallpaperSummary()

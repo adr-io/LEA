@@ -1,188 +1,209 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="general"
         android:title="@string/settings_general">
+        <PreferenceCategory
+            android:title="@string/settings_general">
 
-        <ListPreference
-            android:key="app_language"
-            android:icon="@drawable/settings_ic_language"
-            android:title="@string/app_language"
-            android:summary="@string/app_language_summary"
-            android:entries="@array/language_entries"
-            android:entryValues="@array/language_values"
-            android:defaultValue="system"
-            android:dialogTitle="@string/app_language" />
+            <ListPreference
+                android:key="app_language"
+                android:icon="@drawable/settings_ic_language"
+                android:title="@string/app_language"
+                android:summary="@string/app_language_summary"
+                android:entries="@array/language_entries"
+                android:entryValues="@array/language_values"
+                android:defaultValue="system"
+                android:dialogTitle="@string/app_language" />
 
-        <com.ioslauncher.launcher.ui.settings.ChevronPreference
-            android:key="set_default"
-            android:icon="@drawable/settings_ic_launcher"
-            android:title="@string/set_default_launcher"
-            android:summary="@string/set_default_summary" />
-    </PreferenceCategory>
+            <com.ioslauncher.launcher.ui.settings.ChevronPreference
+                android:key="set_default"
+                android:icon="@drawable/settings_ic_launcher"
+                android:title="@string/set_default_launcher"
+                android:summary="@string/set_default_summary" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="appearance"
         android:title="@string/settings_appearance">
+        <PreferenceCategory
+            android:title="@string/settings_appearance">
 
-        <ListPreference
-            android:key="launcher_theme"
-            android:icon="@drawable/settings_ic_theme"
-            android:title="@string/launcher_theme"
-            android:summary="@string/launcher_theme_summary"
-            android:entries="@array/launcher_theme_entries"
-            android:entryValues="@array/launcher_theme_values"
-            android:defaultValue="ios"
-            android:dialogTitle="@string/launcher_theme" />
+            <ListPreference
+                android:key="launcher_theme"
+                android:icon="@drawable/settings_ic_theme"
+                android:title="@string/launcher_theme"
+                android:summary="@string/launcher_theme_summary"
+                android:entries="@array/launcher_theme_entries"
+                android:entryValues="@array/launcher_theme_values"
+                android:defaultValue="ios"
+                android:dialogTitle="@string/launcher_theme" />
 
-        <com.ioslauncher.launcher.ui.settings.ChevronPreference
-            android:key="wallpaper"
-            android:icon="@drawable/settings_ic_wallpaper"
-            android:title="@string/wallpaper"
-            android:summary="@string/wallpaper_summary_default" />
+            <com.ioslauncher.launcher.ui.settings.ChevronPreference
+                android:key="wallpaper"
+                android:icon="@drawable/settings_ic_wallpaper"
+                android:title="@string/wallpaper"
+                android:summary="@string/wallpaper_summary_default" />
 
-        <Preference
-            android:key="wallpaper_dim"
-            android:icon="@drawable/settings_ic_dim"
-            android:title="@string/wallpaper_dim"
-            android:summary="@string/wallpaper_dim_summary" />
+            <Preference
+                android:key="wallpaper_dim"
+                android:icon="@drawable/settings_ic_dim"
+                android:title="@string/wallpaper_dim"
+                android:summary="@string/wallpaper_dim_summary" />
 
-        <Preference
-            android:key="wallpaper_blur"
-            android:icon="@drawable/settings_ic_blur"
-            android:title="@string/wallpaper_blur"
-            android:summary="@string/wallpaper_blur_summary" />
+            <Preference
+                android:key="wallpaper_blur"
+                android:icon="@drawable/settings_ic_blur"
+                android:title="@string/wallpaper_blur"
+                android:summary="@string/wallpaper_blur_summary" />
 
-        <Preference
-            android:key="wallpaper_reset"
-            android:icon="@drawable/settings_ic_reset_wallpaper"
-            android:title="@string/wallpaper_reset"
-            android:summary="@string/wallpaper_reset_summary" />
+            <Preference
+                android:key="wallpaper_reset"
+                android:icon="@drawable/settings_ic_reset_wallpaper"
+                android:title="@string/wallpaper_reset"
+                android:summary="@string/wallpaper_reset_summary" />
 
 
-        <ListPreference
-            android:key="icon_pack"
-            android:icon="@drawable/settings_ic_icon_pack"
-            android:title="@string/icon_pack"
-            android:summary="@string/icon_pack_summary"
-            android:entries="@array/icon_pack_entries"
-            android:entryValues="@array/icon_pack_values"
-            android:defaultValue="plaguesur"
-            android:dialogTitle="@string/icon_pack" />
+            <ListPreference
+                android:key="icon_pack"
+                android:icon="@drawable/settings_ic_icon_pack"
+                android:title="@string/icon_pack"
+                android:summary="@string/icon_pack_summary"
+                android:entries="@array/icon_pack_entries"
+                android:entryValues="@array/icon_pack_values"
+                android:defaultValue="plaguesur"
+                android:dialogTitle="@string/icon_pack" />
 
-        <ListPreference
-            android:key="grid_size"
-            android:icon="@drawable/settings_ic_grid"
-            android:title="@string/grid_size"
-            android:summary="@string/grid_size_summary"
-            android:entries="@array/grid_size_entries"
-            android:entryValues="@array/grid_size_values"
-            android:defaultValue="4"
-            android:dialogTitle="@string/grid_size" />
+            <ListPreference
+                android:key="grid_size"
+                android:icon="@drawable/settings_ic_grid"
+                android:title="@string/grid_size"
+                android:summary="@string/grid_size_summary"
+                android:entries="@array/grid_size_entries"
+                android:entryValues="@array/grid_size_values"
+                android:defaultValue="4"
+                android:dialogTitle="@string/grid_size" />
 
-        <ListPreference
-            android:key="icon_size"
-            android:icon="@drawable/settings_ic_icon_size"
-            android:title="@string/icon_size"
-            android:summary="@string/icon_size_summary"
-            android:entries="@array/icon_size_entries"
-            android:entryValues="@array/icon_size_values"
-            android:defaultValue="normal"
-            android:dialogTitle="@string/icon_size" />
+            <ListPreference
+                android:key="icon_size"
+                android:icon="@drawable/settings_ic_icon_size"
+                android:title="@string/icon_size"
+                android:summary="@string/icon_size_summary"
+                android:entries="@array/icon_size_entries"
+                android:entryValues="@array/icon_size_values"
+                android:defaultValue="normal"
+                android:dialogTitle="@string/icon_size" />
 
-        <SwitchPreferenceCompat
-            android:key="show_search_bar"
-            android:icon="@drawable/settings_ic_search_bar"
-            android:title="@string/show_search_bar"
-            android:summary="@string/show_search_bar_summary"
-            android:defaultValue="true" />
-    </PreferenceCategory>
+            <SwitchPreferenceCompat
+                android:key="show_search_bar"
+                android:icon="@drawable/settings_ic_search_bar"
+                android:title="@string/show_search_bar"
+                android:summary="@string/show_search_bar_summary"
+                android:defaultValue="true" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="behaviour"
         android:title="@string/settings_behaviour">
+        <PreferenceCategory
+            android:title="@string/settings_behaviour">
 
-        <ListPreference
-            android:key="animation_speed"
-            android:icon="@drawable/settings_ic_speed"
-            android:title="@string/animation_speed"
-            android:summary="@string/animation_speed_summary"
-            android:entries="@array/animation_speed_entries"
-            android:entryValues="@array/animation_speed_values"
-            android:defaultValue="normal"
-            android:dialogTitle="@string/animation_speed" />
+            <ListPreference
+                android:key="animation_speed"
+                android:icon="@drawable/settings_ic_speed"
+                android:title="@string/animation_speed"
+                android:summary="@string/animation_speed_summary"
+                android:entries="@array/animation_speed_entries"
+                android:entryValues="@array/animation_speed_values"
+                android:defaultValue="normal"
+                android:dialogTitle="@string/animation_speed" />
 
-        <SwitchPreferenceCompat
-            android:key="layout_lock"
-            android:icon="@drawable/settings_ic_lock"
-            android:title="@string/layout_lock"
-            android:summary="@string/layout_lock_summary"
-            android:defaultValue="false" />
-    </PreferenceCategory>
+            <SwitchPreferenceCompat
+                android:key="layout_lock"
+                android:icon="@drawable/settings_ic_lock"
+                android:title="@string/layout_lock"
+                android:summary="@string/layout_lock_summary"
+                android:defaultValue="false" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="notifications"
         android:title="@string/settings_notifications">
+        <PreferenceCategory
+            android:title="@string/settings_notifications">
 
-        <SwitchPreferenceCompat
-            android:key="notification_badges"
-            android:icon="@drawable/settings_ic_badges"
-            android:title="@string/notification_badges"
-            android:summary="@string/notification_badges_summary"
-            android:defaultValue="true" />
+            <SwitchPreferenceCompat
+                android:key="notification_badges"
+                android:icon="@drawable/settings_ic_badges"
+                android:title="@string/notification_badges"
+                android:summary="@string/notification_badges_summary"
+                android:defaultValue="true" />
 
-        <SwitchPreferenceCompat
-            android:key="notification_count"
-            android:icon="@drawable/settings_ic_count"
-            android:title="@string/notification_count"
-            android:summary="@string/notification_count_summary"
-            android:defaultValue="true" />
+            <SwitchPreferenceCompat
+                android:key="notification_count"
+                android:icon="@drawable/settings_ic_count"
+                android:title="@string/notification_count"
+                android:summary="@string/notification_count_summary"
+                android:defaultValue="true" />
 
-        <com.ioslauncher.launcher.ui.settings.ChevronPreference
-            android:key="notification_access"
-            android:icon="@drawable/settings_ic_notif_access"
-            android:title="@string/notification_access"
-            android:summary="@string/notification_access_summary" />
-    </PreferenceCategory>
+            <com.ioslauncher.launcher.ui.settings.ChevronPreference
+                android:key="notification_access"
+                android:icon="@drawable/settings_ic_notif_access"
+                android:title="@string/notification_access"
+                android:summary="@string/notification_access_summary" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="apps"
         android:title="@string/settings_apps">
+        <PreferenceCategory
+            android:title="@string/settings_apps">
 
-        <com.ioslauncher.launcher.ui.settings.ChevronPreference
-            android:key="custom_icons"
-            android:icon="@drawable/settings_ic_custom_icons"
-            android:title="@string/custom_icons"
-            android:summary="@string/custom_icons_summary" />
+            <com.ioslauncher.launcher.ui.settings.ChevronPreference
+                android:key="custom_icons"
+                android:icon="@drawable/settings_ic_custom_icons"
+                android:title="@string/custom_icons"
+                android:summary="@string/custom_icons_summary" />
 
-        <com.ioslauncher.launcher.ui.settings.ChevronPreference
-            android:key="hidden_apps"
-            android:icon="@drawable/settings_ic_hidden_apps"
-            android:title="@string/hidden_apps"
-            android:summary="@string/hidden_apps_summary" />
-    </PreferenceCategory>
+            <com.ioslauncher.launcher.ui.settings.ChevronPreference
+                android:key="hidden_apps"
+                android:icon="@drawable/settings_ic_hidden_apps"
+                android:title="@string/hidden_apps"
+                android:summary="@string/hidden_apps_summary" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="backup"
         android:title="@string/settings_backup">
+        <PreferenceCategory
+            android:title="@string/settings_backup">
 
-        <Preference
-            android:key="backup_restore"
-            android:icon="@drawable/settings_ic_backup"
-            android:title="@string/backup_restore"
-            android:summary="@string/backup_restore_summary" />
-    </PreferenceCategory>
+            <Preference
+                android:key="backup_restore"
+                android:icon="@drawable/settings_ic_backup"
+                android:title="@string/backup_restore"
+                android:summary="@string/backup_restore_summary" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-    <PreferenceCategory
+    <PreferenceScreen
         android:key="about"
         android:title="@string/settings_about">
+        <PreferenceCategory
+            android:title="@string/settings_about">
 
-        <Preference
-            android:key="about"
-            android:icon="@drawable/settings_ic_about"
-            android:title="@string/app_name"
-            android:summary="@string/about_summary" />
-    </PreferenceCategory>
+            <Preference
+                android:key="about"
+                android:icon="@drawable/settings_ic_about"
+                android:title="@string/app_name"
+                android:summary="@string/about_summary" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
 </PreferenceScreen>
