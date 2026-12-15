@@ -60,6 +60,8 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   der **beliebig viele Widgets** untereinander stapelt. Jedes lässt sich über sein `⋯`-Menü in der
   Höhe ändern, nach oben/unten verschieben, einrichten und entfernen; Reihenfolge und Höhen bleiben
   über Neustarts erhalten.
+  Widgets können auch auf den App-Seiten leben: per Menü dorthin verschieben (oder auf einer
+  App-Seite hinzufügen) – sie sitzen dann vollbreit oben auf der ersten App-Seite.
 - **Liquid Glass**: Suche und Vorschlags-Karte nutzen die [LiquidGlass-Bibliothek](https://github.com/QWEA0/Liquid-Glass-Android)
   mit Backdrop-Blur, Lichtkante und dynamischem Hintergrund.
 - **Ordner**: Zwei Apps per Drag & Drop übereinanderziehen; Vorschau als 2×2-Kachel, Inhalt im Overlay,
@@ -69,7 +71,7 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
 - **Benachrichtigungsabzeichen**: Zähler über einen Notification-Listener (muss vom Nutzer freigegeben werden).
 - **Einheitliche iOS-Icons**: Jedes App-Symbol wird in eine Superellipse („Squircle“) maskiert und erhält
   eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
-- **Icon-Packs**: nur die drei Essentials — **PlagueSur** (integriertes Set, GPL-3.0 — siehe
+- **Icon-Packs**: nur die drei Essentials — **PlagueSur** (integriertes Set mit 1600+ Paket-Zuordnungen, GPL-3.0 — siehe
   Credits), **Android Material U** (die Adaptive-System-Icons der Apps) und **Android Legacy**
   (plain System-Icons, unverändert ohne Launcher-Maskierung). Die Oberfläche folgt dem Design:
   Liquid Glass ergänzt die Glas-Squircle-Kante, Material U rendert tonal/monochrom angepasste Icons.
@@ -162,10 +164,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.3.8](https://github.com/adr-io/LEA/releases/tag/v1.3.8):
+[Releases → v1.4.0](https://github.com/adr-io/LEA/releases/tag/v1.4.0):
 
 ```bash
-adb install -r LEA-1.3.8-release.apk
+adb install -r LEA-1.4.0-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen

@@ -15,12 +15,7 @@ Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderu
 ## Inbox — schnell notieren
 
 <!-- Neue Einfälle, Bugs und Wünsche hier ungefiltert ergänzen. -->
-- [ komplettes theme aussehen überarbeiten und feinschleifen] 
-- [ material U theme weiter ausarbeiten ]
-- [ optionale widgets auf startseiten ]
-- [ große fehlersuche und debuging ]
-- [ tabletmodus ausarbeiten ]
-- [ custom icons auf 1000+ apps erweitern (gängige apps) ]
+- [ ] 
 
 ## Next — als Nächstes
 
@@ -50,6 +45,12 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 ## Done — erledigt
 
 <!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
+- [x] v1.4.0: Komplettes Theme-Aussehen überarbeitet und feingeschliffen (konsistente Radien/Töne beider Themes, Sidebar-Auswahl tonal, Glas-Flächen Material deckender).
+- [x] v1.4.0: Material-U-Theme weiter ausgearbeitet (alle Icons angepasst: Monochrom-Silhouette/Wash, tonale Sidebar-Pille, Pillen-Buttons).
+- [x] v1.4.0: Optionale Widgets auf Startseiten umgesetzt (per Menü zwischen Widget-Seite und App-Seiten verschiebbar; Hinzufügen von einer App-Seite platziert dort, volle Breite oben).
+- [x] v1.4.0: Große Fehlersuche auf Pixel 7a + Yoga Book (Tablet-Absturz in den Einstellungen durch OOM, gestreckte Vorschlags-Karte unter Android 13, Kategorie-Crash im Zwei-Spalten-Modus behoben).
+- [x] v1.4.0: Tabletmodus ausgearbeitet (iPad-Zwei-Spalten-Einstellungen mit pane-breiter Detailansicht, Glyphen im Glas-Stil größer/uniformer, kompakte Widget-Seite).
+- [x] v1.4.0: Icon-Abdeckung erweitert (PlagueSur-Appfilter auf 1608 Zuordnungen für gängige Apps und OEM-System-Apps ausgebaut).
 - [x] v1.3.3: Home-Menü, Sheets, Dock, Ordner, Suche, Widget-Seite und Einstellungs-Unterseiten auf dem Pixel 7a geprüft.
 - [x] v1.3.3: Android-13+-Hintergrundbild-Zugriff sauber abgefangen; Blur-Hinweis für eigene Wallpaper ergänzt.
 - [x] v1.3.3: Verwaiste App-Widget-Bindungen werden automatisch entfernt.

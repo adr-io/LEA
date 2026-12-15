@@ -58,7 +58,9 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **iOS-style dock**: four favorites in a full-width, dark translucent Liquid Glass shelf flush with the bottom edge — inspired by iOS 7–10 — visible on all pages.
 - **Widget page**: search bar, suggestions (recently used apps) and a scrollable area that stacks
   **any number of widgets**; each one can be resized, moved up/down, configured and removed through
-  its `⋯` handle. Height and order persist across reboots.
+  its `⋯` handle. Height and order persist across reboots. Widgets can also live on the
+  app pages: move them there from the widget menu (or add them while on an app page) and
+  they sit full-width at the top of the first app page.
 - **Liquid Glass**: search and the suggestion card use the
   [LiquidGlass library](https://github.com/QWEA0/Liquid-Glass-Android) with backdrop blur, edge
   lighting and a dynamic background.
@@ -70,7 +72,7 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Unified iOS icons**: every app icon is masked into a superellipse ("squircle") and gets a
   subtle glass edge — inspired by Apple's
   [Icon Composer](https://developer.apple.com/icon-composer/).
-- **Icon packs**: three essentials — **PlagueSur** (integrated set, GPL-3.0 — see Credits),
+- **Icon packs**: three essentials — **PlagueSur** (integrated set with 1600+ package assignments, GPL-3.0 — see Credits),
   **Android Material U** (the apps' adaptive system icons) and **Android Legacy** (plain
   system icons exactly as delivered, no launcher masking). The finish follows the theme:
   Liquid Glass adds its glass squircle rim, Material U renders tonal/monochrome-adapted icons.
@@ -164,10 +166,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.3.8](https://github.com/adr-io/LEA/releases/tag/v1.3.8):
+[Releases → v1.4.0](https://github.com/adr-io/LEA/releases/tag/v1.4.0):
 
 ```bash
-adb install -r LEA-1.3.8-release.apk
+adb install -r LEA-1.4.0-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
