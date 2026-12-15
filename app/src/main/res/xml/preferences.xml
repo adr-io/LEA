@@ -3,6 +3,7 @@
 
     <PreferenceScreen
         android:key="general"
+            android:icon="@drawable/settings_ic_language"
         android:title="@string/settings_general">
         <PreferenceCategory
             android:title="@string/settings_general">
@@ -27,6 +28,7 @@
 
     <PreferenceScreen
         android:key="appearance"
+            android:icon="@drawable/settings_ic_theme"
         android:title="@string/settings_appearance">
         <PreferenceCategory
             android:title="@string/settings_appearance">
@@ -107,6 +109,7 @@
 
     <PreferenceScreen
         android:key="behaviour"
+            android:icon="@drawable/settings_ic_grid"
         android:title="@string/settings_behaviour">
         <PreferenceCategory
             android:title="@string/settings_behaviour">
@@ -132,6 +135,7 @@
 
     <PreferenceScreen
         android:key="notifications"
+            android:icon="@drawable/settings_ic_badges"
         android:title="@string/settings_notifications">
         <PreferenceCategory
             android:title="@string/settings_notifications">
@@ -160,6 +164,7 @@
 
     <PreferenceScreen
         android:key="apps"
+            android:icon="@drawable/settings_ic_custom_icons"
         android:title="@string/settings_apps">
         <PreferenceCategory
             android:title="@string/settings_apps">
@@ -180,6 +185,7 @@
 
     <PreferenceScreen
         android:key="backup"
+            android:icon="@drawable/settings_ic_backup"
         android:title="@string/settings_backup">
         <PreferenceCategory
             android:title="@string/settings_backup">
@@ -194,6 +200,7 @@
 
     <PreferenceScreen
         android:key="about"
+            android:icon="@drawable/settings_ic_about"
         android:title="@string/settings_about">
         <PreferenceCategory
             android:title="@string/settings_about">
