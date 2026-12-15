@@ -43,6 +43,8 @@
     <string name="edit_apps">Apps anpassen</string>
     <string name="remove_widget">Widget entfernen?</string>
     <string name="remove">Entfernen</string>
+    <string name="widget_move_to_app_page">Auf App-Seite verschieben</string>
+    <string name="widget_move_to_widget_page">Auf Widget-Seite verschieben</string>
     <string name="widget_added">Widget hinzugefügt</string>
     <string name="widget_configure">Widget einrichten</string>
     <string name="widget_resize">Größe ändern</string>

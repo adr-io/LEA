@@ -116,7 +116,7 @@ object LauncherTheme {
         cardStroke = 0x1FFFFFFF.toInt(),
         sheetFill = 0xFF1E2027.toInt(), // surfaceContainer
         sheetRadiusDp = 28f, // M3 large shape
-        glassTint = 0x801A1C22.toInt(),
+        glassTint = 0xCC1A1C22.toInt(),
         dockGlassTint = 0x66111318.toInt(), // surfaceDim
         dockTintColors = intArrayOf(
             0x66111318.toInt(), 0x80111318.toInt(), 0x99111318.toInt()

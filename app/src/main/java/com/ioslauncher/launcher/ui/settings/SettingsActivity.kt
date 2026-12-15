@@ -79,10 +79,15 @@ class SettingsActivity : AppCompatActivity() {
             adaptive = true,
             tintColor = themePalette.glassTint
         )
-        // Tablets: centre the settings column and header instead of
-        // stretching the cards across the whole width.
-        ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
-        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
+        // Tablets single-pane: centre the settings column and header
+        // instead of stretching the cards across the whole width. In the
+        // two-pane landscape layout the detail pane gets the full width
+        // (like the iPad Settings detail column), so no centring there.
+        val twoPane = findViewById<RecyclerView>(R.id.sidebar_list) != null
+        if (!twoPane) {
+            ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
+            ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
+        }
         Thread {
             val bitmap = WallpaperPreview.load(this)
             runOnUiThread {
@@ -97,7 +102,7 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.title = getString(R.string.settings_title)
 
         val sidebarList = findViewById<RecyclerView>(R.id.sidebar_list)
-        if (sidebarList != null) {
+        if (twoPane && sidebarList != null) {
             // iPad-style two-pane layout (tablet landscape): categories in
             // the sidebar, the selected section in the detail pane.
             supportActionBar?.setDisplayHomeAsUpEnabled(false)
@@ -229,18 +234,30 @@ class SettingsActivity : AppCompatActivity() {
                 GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = sidebarDp(10).toFloat()
-                    setColor(
-                        Color.argb(
-                            56,
-                            Color.red(palette.accent),
-                            Color.green(palette.accent),
-                            Color.blue(palette.accent)
+                    if (palette.theme == LauncherThemeId.MATERIAL) {
+                        // M3 navigation rail/drawer selection: tonal pill.
+                        setColor(palette.pillFill)
+                    } else {
+                        setColor(
+                            Color.argb(
+                                56,
+                                Color.red(palette.accent),
+                                Color.green(palette.accent),
+                                Color.blue(palette.accent)
+                            )
                         )
-                    )
+                    }
                 }
             } else {
                 ColorDrawable(Color.TRANSPARENT)
             }
+            holder.label.setTextColor(
+                if (isSelected && palette.theme == LauncherThemeId.MATERIAL) {
+                    0xFFD3E3FD.toInt() // onPrimaryContainer
+                } else {
+                    palette.textPrimary
+                }
+            )
             holder.root.setOnClickListener {
                 selected = position
                 notifyDataSetChanged()

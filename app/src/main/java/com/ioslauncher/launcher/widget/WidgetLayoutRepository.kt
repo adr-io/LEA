@@ -12,7 +12,12 @@ import org.json.JSONObject
  */
 class WidgetLayoutRepository(context: Context) {
 
-    data class Entry(val id: Int, val heightDp: Int)
+    data class Entry(
+        val id: Int,
+        val heightDp: Int,
+        /** false = widget page (the classic stack), true = on an app page. */
+        val onAppPage: Boolean = false
+    )
 
     private val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
 
@@ -25,11 +30,27 @@ class WidgetLayoutRepository(context: Context) {
     fun heightFor(id: Int): Int =
         entries().firstOrNull { it.id == id }?.heightDp ?: DEFAULT_HEIGHT_DP
 
-    fun add(id: Int, heightDp: Int) {
+    fun add(id: Int, heightDp: Int, onAppPage: Boolean = false) {
         val list = entries().toMutableList()
         list.removeAll { it.id == id }
-        list.add(Entry(id, heightDp.coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP)))
+        list.add(
+            Entry(
+                id,
+                heightDp.coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP),
+                onAppPage
+            )
+        )
         save(list)
+    }
+
+    /** Moves a widget between the widget page and the app pages. */
+    fun setOnAppPage(id: Int, onAppPage: Boolean) {
+        val list = entries().toMutableList()
+        val index = list.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            list[index] = list[index].copy(onAppPage = onAppPage)
+            save(list)
+        }
     }
 
     fun remove(id: Int) {
@@ -83,7 +104,8 @@ class WidgetLayoutRepository(context: Context) {
                 Entry(
                     id = id,
                     heightDp = item.optInt("height", DEFAULT_HEIGHT_DP)
-                        .coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP)
+                        .coerceIn(MIN_HEIGHT_DP, MAX_HEIGHT_DP),
+                    onAppPage = item.optString("page", "widget") == "app"
                 )
             }.distinctBy { it.id }
         } catch (_: Exception) {
@@ -98,6 +120,7 @@ class WidgetLayoutRepository(context: Context) {
                 JSONObject().apply {
                     put("id", entry.id)
                     put("height", entry.heightDp)
+                    put("page", if (entry.onAppPage) "app" else "widget")
                 }
             )
         }

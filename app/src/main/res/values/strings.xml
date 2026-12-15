@@ -43,6 +43,8 @@
     <string name="edit_apps">Customize apps</string>
     <string name="remove_widget">Remove widget?</string>
     <string name="remove">Remove</string>
+    <string name="widget_move_to_app_page">Move to app page</string>
+    <string name="widget_move_to_widget_page">Move to widget page</string>
     <string name="widget_added">Widget added</string>
     <string name="widget_configure">Configure widget</string>
     <string name="widget_resize">Resize</string>

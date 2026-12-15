@@ -405,7 +405,20 @@ class SquircleIconDrawable(
                 // to its own (often circular) shape before we can re-mask them.
                 background.setBounds(target)
                 background.draw(canvas)
-                foreground.setBounds(target)
+                if (style == STYLE_GLASS) {
+                    // Adaptive assets keep their glyph inside a safe zone
+                    // (66/108 of the canvas), which reads small next to
+                    // full-bleed icons. Expand the foreground by ~30% so
+                    // glyphs fill the tile uniformly, iOS-style; the
+                    // squircle clip keeps everything inside the mask.
+                    val grow = (target.width() * 0.15f).toInt()
+                    foreground.setBounds(
+                        target.left - grow, target.top - grow,
+                        target.right + grow, target.bottom + grow
+                    )
+                } else {
+                    foreground.setBounds(target)
+                }
                 foreground.draw(canvas)
                 return
             }

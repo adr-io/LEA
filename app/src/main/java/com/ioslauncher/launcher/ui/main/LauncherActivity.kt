@@ -159,6 +159,8 @@ class LauncherActivity : AppCompatActivity() {
     // Widgets
     private val widgetViews = mutableMapOf<Int, android.appwidget.AppWidgetHostView>()
     private var pendingWidgetId: Int = -1
+    /** Placement chosen when the picker was opened: app page vs widget page. */
+    private var pendingWidgetOnAppPage = false
     private var pendingConfigureWidgetId: Int = -1
 
     private var dockContainer: View? = null
@@ -190,12 +192,15 @@ class LauncherActivity : AppCompatActivity() {
         const val REQUEST_BIND_WIDGET = 202
         const val REQUEST_CONFIGURE_WIDGET = 203
         const val FOLDER_PREFIX = "__folder__:"
+        const val WIDGET_PREFIX = "__widget__:"
         const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
         const val SHEEN_TAG = "glass_sheen"
         const val TYPE_WIDGET = 0
         const val TYPE_APPS = 1
+        const val VIEW_TYPE_APP_ITEM = 2
+        const val VIEW_TYPE_WIDGET_ITEM = 3
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1055,9 +1060,44 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun homeItems(): List<AppInfo> {
         val items = ArrayList<AppInfo>(allApps.size + folders.size)
+        // Widgets placed on the app pages sit at the top, in their saved
+        // order, as full-width rows above the first app page's icons.
+        widgetEntries().filter { it.onAppPage }.forEach { entry ->
+            items.add(
+                AppInfo(
+                    packageName = WIDGET_PREFIX + entry.id,
+                    label = "",
+                    icon = null,
+                    isSystemApp = true
+                )
+            )
+        }
         items.addAll(allApps)
         folders.forEach { items.add(folderToItem(it)) }
         return items
+    }
+
+    /** Grid slots an item occupies: widgets span the full row. */
+    private fun itemCost(item: AppInfo): Int =
+        if (item.packageName.startsWith(WIDGET_PREFIX)) gridColumns else 1
+
+    /** Splits [items] into pages of at most [iconsPerPage] grid slots. */
+    private fun pageRanges(items: List<AppInfo>): List<Pair<Int, Int>> {
+        if (items.isEmpty()) return listOf(0 to 0)
+        val ranges = mutableListOf<Pair<Int, Int>>()
+        var start = 0
+        var cost = 0
+        for (i in items.indices) {
+            val itemSlots = itemCost(items[i])
+            if (cost + itemSlots > iconsPerPage && i > start) {
+                ranges.add(start to i)
+                start = i
+                cost = 0
+            }
+            cost += itemSlots
+        }
+        ranges.add(start to items.size)
+        return ranges
     }
 
     private fun folderToItem(folder: FolderInfo): AppInfo {
@@ -1130,8 +1170,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun updatePageCount() {
-        val count = homeItems().size
-        val appPages = if (count == 0) 1 else ceil(count.toDouble() / iconsPerPage).toInt()
+        val appPages = pageRanges(homeItems()).size
         pageCount = appPages + 1
         if (currentPage >= pageCount) {
             currentPage = pageCount - 1
@@ -2005,7 +2044,11 @@ class LauncherActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------------------
 
     private fun createFolder(first: AppInfo, second: AppInfo): Boolean {
-        if (first.packageName.startsWith(FOLDER_PREFIX) || second.packageName.startsWith(FOLDER_PREFIX)) {
+        if (first.packageName.startsWith(FOLDER_PREFIX) ||
+            second.packageName.startsWith(FOLDER_PREFIX) ||
+            first.packageName.startsWith(WIDGET_PREFIX) ||
+            second.packageName.startsWith(WIDGET_PREFIX)
+        ) {
             return false
         }
         allApps.removeAll { it.packageName == first.packageName || it.packageName == second.packageName }
@@ -2481,6 +2524,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun addWidget() {
+        pendingWidgetOnAppPage = currentPage != 0
         if (!isDefaultLauncher()) {
             Toast.makeText(this, R.string.set_as_default_first, Toast.LENGTH_LONG).show()
             startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
@@ -2712,11 +2756,18 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun finishAddWidget(widgetId: Int) {
-        widgetLayoutRepository.add(widgetId, defaultWidgetHeightDp(widgetHost.providerInfo(widgetId)))
+        widgetLayoutRepository.add(
+            widgetId,
+            defaultWidgetHeightDp(widgetHost.providerInfo(widgetId)),
+            pendingWidgetOnAppPage
+        )
         pendingWidgetId = -1
         widgetViews.remove(widgetId)
-        currentPage = 0
-        viewPager?.setCurrentItem(0, true)
+        // Land on the page the widget was added to.
+        val targetPage = if (pendingWidgetOnAppPage) 1 else 0
+        pendingWidgetOnAppPage = false
+        currentPage = targetPage
+        viewPager?.setCurrentItem(targetPage, true)
         rebuildWidgetPage()
         Toast.makeText(this, R.string.widget_added, Toast.LENGTH_SHORT).show()
     }
@@ -2750,7 +2801,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun attachWidgets(container: LinearLayout) {
         container.removeAllViews()
-        val entries = widgetEntries()
+        val entries = widgetEntries().filter { !it.onAppPage }
         val density = resources.displayMetrics.density
         val widthDp = ((resources.displayMetrics.widthPixels - dpToPx(32f)) / density)
             .toInt().coerceAtLeast(120)
@@ -2769,68 +2820,8 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         entries.forEach { entry ->
-            val info = widgetHost.providerInfo(entry.id) ?: return@forEach
-            val widgetView = widgetViews[entry.id]
-                ?: widgetHost.createWidgetView(entry.id)?.also { widgetViews[entry.id] = it }
-
-            if (widgetView == null) {
-                container.addView(buildWidgetErrorCard(entry.id), LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    dpToPx(120f)
-                ).apply { bottomMargin = dpToPx(10f) })
-                return@forEach
-            }
-
-            (widgetView.parent as? ViewGroup)?.removeView(widgetView)
-            widgetView.setOnLongClickListener {
-                showWidgetMenu(entry.id)
-                true
-            }
-
-            // Widgets need real cell dimensions, otherwise RemoteViews fall
-            // back to a tiny compact layout (which looks like missing UI).
-            widgetView.updateAppWidgetSize(
-                null,
-                widthDp,
-                entry.heightDp,
-                widthDp,
-                entry.heightDp
-            )
-
-            val card = FrameLayout(this).apply {
-                background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
-                clipToOutline = true
-                val inset = dpToPx(6f)
-                setPadding(inset, inset, inset, inset)
-            }
-            card.addView(
-                widgetView,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            )
-
-            // Some widgets swallow touch events, so a dedicated handle keeps
-            // resize/move/configure/remove reachable at all times.
-            val handle = TextView(this).apply {
-                text = "⋯"
-                setTextColor(0xCCFFFFFF.toInt())
-                textSize = 16f
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                setBackgroundResource(R.drawable.widget_handle_bg)
-                contentDescription = getString(R.string.widget_options)
-                setOnClickListener { showWidgetMenu(entry.id) }
-            }
-            card.addView(
-                handle,
-                FrameLayout.LayoutParams(dpToPx(30f), dpToPx(30f)).apply {
-                    gravity = Gravity.TOP or Gravity.END
-                }
-            )
             container.addView(
-                card,
+                buildWidgetCard(entry, widthDp),
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     dpToPx(entry.heightDp.toFloat())
@@ -2849,6 +2840,67 @@ class LauncherActivity : AppCompatActivity() {
             bottomMargin = dpToPx(132f)
         }
         container.addView(addButton)
+    }
+
+    /** Builds one widget card (host view + options handle) for [entry]. */
+    private fun buildWidgetCard(
+        entry: WidgetLayoutRepository.Entry,
+        widthDp: Int
+    ): View {
+        val info = widgetHost.providerInfo(entry.id) ?: return buildWidgetErrorCard(entry.id)
+        val widgetView = widgetViews[entry.id]
+            ?: widgetHost.createWidgetView(entry.id)?.also { widgetViews[entry.id] = it }
+            ?: return buildWidgetErrorCard(entry.id)
+
+        (widgetView.parent as? ViewGroup)?.removeView(widgetView)
+        widgetView.setOnLongClickListener {
+            showWidgetMenu(entry.id)
+            true
+        }
+
+        // Widgets need real cell dimensions, otherwise RemoteViews fall
+        // back to a tiny compact layout (which looks like missing UI).
+        widgetView.updateAppWidgetSize(
+            null,
+            widthDp,
+            entry.heightDp,
+            widthDp,
+            entry.heightDp
+        )
+
+        val card = FrameLayout(this).apply {
+            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
+            clipToOutline = true
+            val inset = dpToPx(6f)
+            setPadding(inset, inset, inset, inset)
+        }
+        card.addView(
+            widgetView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        // Some widgets swallow touch events, so a dedicated handle keeps
+        // resize/move/configure/remove reachable at all times.
+        val handle = TextView(this).apply {
+            text = "⋯"
+            setTextColor(0xCCFFFFFF.toInt())
+            textSize = 16f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setBackgroundResource(R.drawable.widget_handle_bg)
+            contentDescription = getString(R.string.widget_options)
+            setOnClickListener { showWidgetMenu(entry.id) }
+        }
+        card.addView(
+            handle,
+            FrameLayout.LayoutParams(dpToPx(30f), dpToPx(30f)).apply {
+                gravity = Gravity.TOP or Gravity.END
+            }
+        )
+        return card
     }
 
     private fun buildWidgetErrorCard(widgetId: Int): View {
@@ -2896,6 +2948,20 @@ class LauncherActivity : AppCompatActivity() {
                 widgetLayoutRepository.move(widgetId, 1)
                 rebuildWidgetPage()
             }
+        }
+        val placement = entries.firstOrNull { it.id == widgetId }
+        rows += getString(
+            if (placement?.onAppPage == true) {
+                R.string.widget_move_to_widget_page
+            } else {
+                R.string.widget_move_to_app_page
+            }
+        ) to {
+            widgetLayoutRepository.setOnAppPage(
+                widgetId,
+                !(placement?.onAppPage ?: false)
+            )
+            rebuildWidgetPage()
         }
         rows += getString(R.string.remove) to { confirmRemoveWidget(widgetId) }
         rows.forEach { (label, action) ->
@@ -3153,6 +3219,12 @@ class LauncherActivity : AppCompatActivity() {
 
         init {
             appsGrid.layoutManager = GridLayoutManager(this@LauncherActivity, gridColumns)
+            // Widgets placed on app pages span the full row.
+            (appsGrid.layoutManager as? GridLayoutManager)?.spanSizeLookup =
+                object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int): Int =
+                        if (adapter.isWidgetAt(position)) gridColumns else 1
+                }
             appsGrid.adapter = adapter
             appsGrid.clipChildren = false
             appsGrid.clipToPadding = false
@@ -3193,9 +3265,13 @@ class LauncherActivity : AppCompatActivity() {
                 dpToPx(112f)
             )
             val items = homeItems()
-            val start = pageIndex * iconsPerPage
-            val end = (start + iconsPerPage).coerceAtMost(items.size)
-            val pageItems = if (start < items.size) items.subList(start, end) else emptyList()
+            val ranges = pageRanges(items)
+            val (start, end) = ranges.getOrElse(pageIndex) { items.size to items.size }
+            val pageItems = if (start < items.size) {
+                items.subList(start, end.coerceAtMost(items.size))
+            } else {
+                emptyList()
+            }
             // A cached page view is already populated; re-notifying would
             // rebuild every icon and cost an extra frame. Badges and the
             // edit-mode decorations still have to follow their state changes.
@@ -3221,7 +3297,7 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    private inner class AppsPageAdapter : RecyclerView.Adapter<AppsPageAdapter.AppViewHolder>() {
+    private inner class AppsPageAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private val items = mutableListOf<AppInfo>()
         /** Edit state the current item views were decorated for. */
         var boundEditMode = false
@@ -3235,6 +3311,11 @@ class LauncherActivity : AppCompatActivity() {
 
         inner class AppViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
 
+        inner class WidgetViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
+        fun isWidgetAt(position: Int): Boolean =
+            items.getOrNull(position)?.packageName?.startsWith(WIDGET_PREFIX) == true
+
         fun sameItems(newItems: List<AppInfo>): Boolean {
             if (items.size != newItems.size) return false
             return items.indices.all { items[it].packageName == newItems[it].packageName }
@@ -3245,7 +3326,23 @@ class LauncherActivity : AppCompatActivity() {
             items.addAll(newItems)
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
+        override fun getItemViewType(position: Int): Int =
+            if (items[position].packageName.startsWith(WIDGET_PREFIX)) {
+                VIEW_TYPE_WIDGET_ITEM
+            } else {
+                VIEW_TYPE_APP_ITEM
+            }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            if (viewType == VIEW_TYPE_WIDGET_ITEM) {
+                val item = FrameLayout(this@LauncherActivity).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                return WidgetViewHolder(item)
+            }
             val item = createAppItem()
             val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
                 ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
@@ -3259,7 +3356,12 @@ class LauncherActivity : AppCompatActivity() {
             return AppViewHolder(item)
         }
 
-        override fun onBindViewHolder(holder: AppViewHolder, position: Int) {
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder is WidgetViewHolder) {
+                bindWidgetHolder(holder, items[position])
+                return
+            }
+            val appHolder = holder as AppViewHolder
             // Recycled holders keep the row height of the orientation they
             // were created in; re-apply it on every bind so the five iPad
             // rows redistribute after a rotation.
@@ -3268,8 +3370,29 @@ class LauncherActivity : AppCompatActivity() {
             } else {
                 112f
             }
-            holder.item.layoutParams?.height = dpToPx(rowHeightDp)
-            if (position < items.size) bindItem(holder.item, items[position])
+            appHolder.item.layoutParams?.height = dpToPx(rowHeightDp)
+            if (position < items.size) bindItem(appHolder.item, items[position])
+        }
+
+        private fun bindWidgetHolder(holder: WidgetViewHolder, item: AppInfo) {
+            val widgetId = item.packageName.removePrefix(WIDGET_PREFIX).toIntOrNull()
+                ?: return
+            val entry = widgetLayoutRepository.entries()
+                .firstOrNull { it.id == widgetId } ?: return
+            holder.item.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dpToPx(entry.heightDp.toFloat())
+            )
+            holder.item.removeAllViews()
+            val widthDp = ((resources.displayMetrics.widthPixels - dpToPx(24f)) /
+                resources.displayMetrics.density).toInt().coerceAtLeast(120)
+            holder.item.addView(
+                buildWidgetCard(entry, widthDp),
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
         }
 
         override fun getItemCount(): Int = items.size
