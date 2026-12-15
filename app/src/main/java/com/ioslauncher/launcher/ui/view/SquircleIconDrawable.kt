@@ -78,29 +78,10 @@ class SquircleIconDrawable(
         buildSquircle(path, wideWidth.toFloat(), wideHeight.toFloat())
         wideCanvas.save()
         if (style == STYLE_PLAIN) {
-            // Android Legacy pack, oriented at old Android (Galaxy S3/S4/S5
-            // era): the complete artwork fills the tile edge to edge, with
-            // the period's rounded corners and a soft top gloss — no
-            // squircle re-mask and no rim.
-            val tileClip = Path().apply {
-                addRoundRect(
-                    RectF(0f, 0f, wideWidth.toFloat(), wideHeight.toFloat()),
-                    wideWidth * 0.18f,
-                    wideWidth * 0.18f,
-                    Path.Direction.CW
-                )
-            }
-            wideCanvas.clipPath(tileClip)
+            // Android Legacy pack: shape-true artwork with no imposed
+            // frame at all — no clip, no gloss, no rim. The motive keeps
+            // its own silhouette on transparency (see drawPlain).
             drawSourceDirect(wideCanvas, wideWidth, wideHeight)
-            shadePaint.shader = LinearGradient(
-                0f, 0f, 0f, wideHeight * 0.5f,
-                intArrayOf(0x40FFFFFF, 0x00FFFFFF),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            wideCanvas.drawRect(
-                0f, 0f, wideWidth.toFloat(), wideHeight * 0.5f, shadePaint
-            )
         } else {
             wideCanvas.clipPath(path)
             if (style == STYLE_MATERIAL) {
@@ -415,6 +396,10 @@ class SquircleIconDrawable(
     }
 
     private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {
+        if (style == STYLE_PLAIN) {
+            drawPlain(canvas, width, height)
+            return
+        }
         // Material U themed icons keep a margin of container around the glyph.
         val inset = if (style == STYLE_MATERIAL) (width * 0.06f).toInt() else 0
         val target = Rect(inset, inset, width - inset, height - inset)
@@ -446,6 +431,139 @@ class SquircleIconDrawable(
         }
         source.setBounds(target)
         source.draw(canvas)
+    }
+
+    /**
+     * Android Legacy rendering, oriented at old Android (Galaxy S3/S4/S5
+     * era) and the classic shape-true app icons: no squircle, no box, no
+     * circle forced around the artwork. Adaptive icons contribute only
+     * their foreground layer, scaled up so the glyph fills the tile;
+     * legacy bitmaps keep their aspect on transparency. Dark grey/black
+     * glyphs that would vanish on dark wallpapers are tinted light.
+     */
+    private fun drawPlain(canvas: Canvas, width: Int, height: Int) {
+        val foreground =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                source is AdaptiveIconDrawable
+            ) {
+                try {
+                    (source as AdaptiveIconDrawable).foreground
+                } catch (_: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+        if (foreground != null) {
+            val grow = (width * 0.22f).toInt()
+            foreground.setBounds(-grow, -grow, width + grow, height + grow)
+            val (lum, spread) = foregroundProbe(foreground)
+            if (lum < 0.38f && spread < 48f) {
+                foreground.mutate().setColorFilter(
+                    0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
+                )
+                foreground.draw(canvas)
+                foreground.setColorFilter(null)
+            } else {
+                foreground.draw(canvas)
+            }
+            return
+        }
+        val intrinsicW = source.intrinsicWidth
+        val intrinsicH = source.intrinsicHeight
+        if (intrinsicW <= 0 || intrinsicH <= 0) {
+            source.setBounds(0, 0, width, height)
+            source.draw(canvas)
+            return
+        }
+        val scale = minOf(
+            width.toFloat() / intrinsicW,
+            height.toFloat() / intrinsicH
+        )
+        val drawW = (intrinsicW * scale).toInt().coerceAtLeast(1)
+        val drawH = (intrinsicH * scale).toInt().coerceAtLeast(1)
+        val left = (width - drawW) / 2
+        val top = (height - drawH) / 2
+        val temp = Bitmap.createBitmap(drawW, drawH, Bitmap.Config.ARGB_8888)
+        try {
+            source.setBounds(left, top, left + drawW, top + drawH)
+            val tempCanvas = Canvas(temp)
+            tempCanvas.translate(-left.toFloat(), -top.toFloat())
+            source.draw(tempCanvas)
+            if (alphaCoverage(temp) < 0.6f && bitmapLuminance(temp) < 0.42f) {
+                val tintPaint =
+                    Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                        colorFilter = PorterDuffColorFilter(
+                            0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
+                        )
+                    }
+                canvas.drawBitmap(temp, left.toFloat(), top.toFloat(), tintPaint)
+            } else {
+                canvas.drawBitmap(temp, left.toFloat(), top.toFloat(), bitmapPaint)
+            }
+        } finally {
+            temp.recycle()
+        }
+    }
+
+    /** Mean luminance (0..1) and channel spread of a 24px probe render. */
+    private fun foregroundProbe(drawable: Drawable): Pair<Float, Float> {
+        val probe = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
+        return try {
+            drawable.setBounds(0, 0, 24, 24)
+            drawable.draw(Canvas(probe))
+            var lumSum = 0f
+            var spreadSum = 0f
+            var count = 0
+            for (y in 0 until 24) {
+                for (x in 0 until 24) {
+                    val pixel = probe.getPixel(x, y)
+                    if (android.graphics.Color.alpha(pixel) >= 128) {
+                        val r = android.graphics.Color.red(pixel)
+                        val g = android.graphics.Color.green(pixel)
+                        val b = android.graphics.Color.blue(pixel)
+                        lumSum += 0.2126f * r + 0.7152f * g + 0.0722f * b
+                        spreadSum += (maxOf(r, g, b) - minOf(r, g, b)).toFloat()
+                        count++
+                    }
+                }
+            }
+            if (count == 0) {
+                1f to 255f
+            } else {
+                (lumSum / count) / 255f to spreadSum / count
+            }
+        } catch (_: Throwable) {
+            1f to 255f
+        } finally {
+            probe.recycle()
+        }
+    }
+
+    /** Mean relative luminance over opaque pixels (1f when none/too small). */
+    private fun bitmapLuminance(bitmap: Bitmap): Float {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return 1f
+        val step = maxOf(1, minOf(w, h) / 24)
+        var sum = 0f
+        var count = 0
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val pixel = bitmap.getPixel(x, y)
+                if (android.graphics.Color.alpha(pixel) >= 128) {
+                    sum += 0.2126f * android.graphics.Color.red(pixel) +
+                        0.7152f * android.graphics.Color.green(pixel) +
+                        0.0722f * android.graphics.Color.blue(pixel)
+                    count++
+                }
+                x += step
+            }
+            y += step
+        }
+        return if (count == 0) 1f else (sum / count) / 255f
     }
 
     override fun setAlpha(alpha: Int) {
