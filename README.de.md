@@ -73,9 +73,9 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
 - **Icon-Packs**: nur die drei Essentials — **PlagueSur** (integriertes Set mit 1600+ Paket-Zuordnungen, GPL-3.0 — siehe
   Credits), **Android Material U** (die Adaptive-System-Icons der Apps) und **Android Legacy**
-  (formtreue Cutout-Icons im Geist der klassischen Apple-Icons von 2000–2014: kein
-  Squircle, kein Rahmen – dunkle Glyphen, die auf dunklen Hintergründen verschwinden
-  würden, werden hell eingefärbt und bleiben lesbar). Die Oberfläche folgt dem Design:
+  (alte Android-Kacheln wie auf dem Galaxy S3/S4/S5: vollständiges Motiv füllt die
+  Kachel bis zum Rand, zeittypische abgerundete Ecken und dezenter Glanz oben –
+  keine erneute Squircle-Maskierung). Die Oberfläche folgt dem Design:
   Liquid Glass ergänzt die Glas-Squircle-Kante, Material U rendert tonal/monochrom angepasste Icons.
 - **Lokalisierung**: Englisch ist die Standardsprache der Ressourcen, Deutsch liegt als vollständige
   Übersetzung bei. Standardmäßig folgt der Launcher der Android-Systemsprache; unter
@@ -166,10 +166,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.4.2](https://github.com/adr-io/LEA/releases/tag/v1.4.2):
+[Releases → v1.4.3](https://github.com/adr-io/LEA/releases/tag/v1.4.3):
 
 ```bash
-adb install -r LEA-1.4.2-release.apk
+adb install -r LEA-1.4.3-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
