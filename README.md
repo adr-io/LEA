@@ -73,9 +73,9 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
   subtle glass edge — inspired by Apple's
   [Icon Composer](https://developer.apple.com/icon-composer/).
 - **Icon packs**: three essentials — **PlagueSur** (integrated set with 1600+ package assignments, GPL-3.0 — see Credits),
-  **Android Material U** (the apps' adaptive system icons) and **Android Legacy** (Samsung Android 4.x tiles from 2013 (Galaxy S3/S4/S5): complete
-  artwork fills the tile edge to edge, period rounded corners and a soft top gloss —
-  no squircle re-mask). The finish follows the theme:
+  **Android Material U** (the apps' adaptive system icons) and **Android Legacy** (Samsung Android 4.x tiles from 2013 (Galaxy S3/S4/S5) plus shape-true cutouts
+  for unmapped apps: no squircle, no frame, no gloss — dark glyphs tinted light
+  so they stay readable). The finish follows the theme:
   Liquid Glass adds its glass squircle rim, Material U renders tonal/monochrome-adapted icons.
 - **Localization**: English is the default resource language, German ships as a full translation.
   By default the launcher follows the Android system language; a picker under

@@ -241,10 +241,16 @@ class SquircleIconDrawable(
                     null
                 }
             if (foreground != null) {
+                val glyph = unwrapAdaptive(foreground)
                 val temp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
-                    foreground.setBounds(0, 0, width, height)
-                    foreground.draw(Canvas(temp))
+                    glyph.setBounds(0, 0, width, height)
+                    glyph.draw(Canvas(temp))
+                    if (alphaCoverage(temp) < 0.05f) {
+                        // Nested adaptive foreground rendered empty (see
+                        // drawPlain): silhouette the complete artwork.
+                        drawAdaptiveComposite(Canvas(temp), width, height)
+                    }
                     val tintPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
                         colorFilter = PorterDuffColorFilter(
                             0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN
@@ -434,6 +440,42 @@ class SquircleIconDrawable(
     }
 
     /**
+     * Draws the complete adaptive artwork (background + foreground at
+     * tile bounds, no mask of our own). Used as the fallback when a
+     * foreground layer paints nothing on its own (nested adaptive icons)
+     * and for the legacy composite case.
+     */
+    private fun drawAdaptiveComposite(canvas: Canvas, width: Int, height: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            source !is AdaptiveIconDrawable
+        ) {
+            source.setBounds(0, 0, width, height)
+            source.draw(canvas)
+            return
+        }
+        val adaptive = source as AdaptiveIconDrawable
+        val background = try {
+            adaptive.background
+        } catch (_: Exception) {
+            null
+        }
+        val fg = try {
+            adaptive.foreground
+        } catch (_: Exception) {
+            null
+        }
+        if (background != null && fg != null) {
+            background.setBounds(0, 0, width, height)
+            background.draw(canvas)
+            fg.setBounds(0, 0, width, height)
+            fg.draw(canvas)
+        } else {
+            source.setBounds(0, 0, width, height)
+            source.draw(canvas)
+        }
+    }
+
+    /**
      * Android Legacy rendering, oriented at old Android (Galaxy S3/S4/S5
      * era) and the classic shape-true app icons: no squircle, no box, no
      * circle forced around the artwork. Adaptive icons contribute only
@@ -455,19 +497,39 @@ class SquircleIconDrawable(
                 null
             }
         if (foreground != null) {
+            val glyph = unwrapAdaptive(foreground)
             val grow = (width * 0.22f).toInt()
             // Probe first: it renders the drawable at 24px and leaves its
             // bounds there, so the grown bounds are applied afterwards.
-            val (lum, spread) = foregroundProbe(foreground)
-            foreground.setBounds(-grow, -grow, width + grow, height + grow)
-            if (lum < 0.38f && spread < 48f) {
-                foreground.mutate().setColorFilter(
-                    0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
-                )
-                foreground.draw(canvas)
-                foreground.setColorFilter(null)
-            } else {
-                foreground.draw(canvas)
+            val (lum, spread) = foregroundProbe(glyph)
+            // Render offscreen at positive bounds: some foregrounds are
+            // nested adaptive icons (e.g. Vanadium/Chrome) whose draw
+            // produces nothing at negative origins.
+            val grownSize = width + 2 * grow
+            val temp = Bitmap.createBitmap(grownSize, grownSize, Bitmap.Config.ARGB_8888)
+            try {
+                glyph.setBounds(0, 0, grownSize, grownSize)
+                glyph.draw(Canvas(temp))
+                if (alphaCoverage(temp) < 0.05f) {
+                    // Nested adaptive foregrounds (Vanadium/Chrome) paint
+                    // nothing on their own: fall back to the complete
+                    // artwork at tile bounds.
+                    drawAdaptiveComposite(canvas, width, height)
+                    return
+                }
+                if (lum < 0.38f && spread < 48f) {
+                    val tintPaint =
+                        Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
+                            colorFilter = PorterDuffColorFilter(
+                                0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
+                            )
+                        }
+                    canvas.drawBitmap(temp, (-grow).toFloat(), (-grow).toFloat(), tintPaint)
+                } else {
+                    canvas.drawBitmap(temp, (-grow).toFloat(), (-grow).toFloat(), bitmapPaint)
+                }
+            } finally {
+                temp.recycle()
             }
             return
         }
@@ -506,6 +568,26 @@ class SquircleIconDrawable(
         } finally {
             temp.recycle()
         }
+    }
+
+    /**
+     * Some apps (Vanadium/Chrome) nest an adaptive icon inside the
+     * foreground layer. Drawing that nested adaptive icon itself paints
+     * nothing in our offscreen renders, so unwrap to the actual glyph
+     * layer underneath.
+     */
+    private fun unwrapAdaptive(drawable: Drawable): Drawable {
+        var current: Drawable = drawable
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            while (current is AdaptiveIconDrawable) {
+                current = try {
+                    (current as AdaptiveIconDrawable).foreground
+                } catch (_: Exception) {
+                    null
+                } ?: break
+            }
+        }
+        return current
     }
 
     /** Mean luminance (0..1) and channel spread of a 24px probe render. */
