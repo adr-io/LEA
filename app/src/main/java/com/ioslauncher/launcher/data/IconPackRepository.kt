@@ -8,6 +8,8 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import android.util.Xml
 import com.ioslauncher.launcher.R
+import com.ioslauncher.launcher.util.LauncherTheme
+import com.ioslauncher.launcher.util.LauncherThemeId
 import org.xmlpull.v1.XmlPullParser
 
 /**
@@ -21,42 +23,35 @@ class IconPackRepository(private val context: Context) {
 
     data class Pack(val packageName: String, val label: String)
 
-    fun installedPacks(): List<Pack> {
-        val packs = mutableListOf(
-            Pack(PACK_BUILTIN, context.getString(R.string.icon_pack_builtin)),
-            Pack(PACK_PLAGUE, context.getString(R.string.icon_pack_plaguesur))
-        )
-        val intent = Intent(ACTION_THEMES)
-        packs += context.packageManager.queryIntentActivities(intent, 0)
-            .mapNotNull { info ->
-                val activity = info.activityInfo ?: return@mapNotNull null
-                Pack(
-                    packageName = activity.packageName,
-                    label = info.loadLabel(context.packageManager)?.toString()
-                        ?: activity.packageName
-                )
-            }
-            .distinctBy { it.packageName }
-            .sortedBy { it.label.lowercase() }
-        return packs
-    }
+    /**
+     * The three icon sources LEA offers — nothing more:
+     * PlagueSur (integrated), Android Material U (the apps' adaptive
+     * system icons) and Android Legacy (system icons drawn plain).
+     * Material U and Legacy both resolve to no pack loader here; they
+     * differ in how AppRepository renders the system artwork.
+     */
+    fun installedPacks(): List<Pack> = listOf(
+        Pack(PACK_PLAGUE, context.getString(R.string.icon_pack_plaguesur)),
+        Pack(PACK_MATERIALU, context.getString(R.string.icon_pack_materialu)),
+        Pack(PACK_LEGACY, context.getString(R.string.icon_pack_legacy))
+    )
 
     /** `null` means the system icons should be used. */
     fun selectedPackage(): String? {
         val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-        val value = prefs.getString(KEY_ICON_PACK, "auto") ?: "auto"
-        val packs = installedPacks()
-        return when {
-            value == "system" -> null
-            value == "auto" || value.isBlank() -> packs.firstOrNull()?.packageName
-            else -> packs.firstOrNull { it.packageName == value }?.packageName
+        val value = prefs.getString(KEY_ICON_PACK, PACK_PLAGUE) ?: PACK_PLAGUE
+        return when (value) {
+            // "auto"/"builtin" are pre-simplification values; the built-in
+            // iOS pack is gone, so they migrate to PlagueSur.
+            PACK_PLAGUE, PACK_BUILTIN, "auto", "" -> PACK_PLAGUE
+            else -> null
         }
     }
 
     fun loader(): IconPackLoader? {
         val packageName = selectedPackage() ?: return null
-        val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-        val preferLiquidGlass = prefs.getString(KEY_ICON_STYLE, "classic") == "glass"
+        val preferLiquidGlass =
+            LauncherTheme.current(context) != LauncherThemeId.MATERIAL
         return try {
             IconPackLoader(context, packageName, preferLiquidGlass)
         } catch (e: Exception) {
@@ -69,9 +64,10 @@ class IconPackRepository(private val context: Context) {
         const val TAG = "IconPackRepository"
         const val ACTION_THEMES = "org.adw.launcher.THEMES"
         const val KEY_ICON_PACK = "icon_pack"
-        const val KEY_ICON_STYLE = "icon_style"
         const val PACK_BUILTIN = "builtin"
         const val PACK_PLAGUE = "plaguesur"
+        const val PACK_MATERIALU = "materialu"
+        const val PACK_LEGACY = "legacy"
     }
 }
 

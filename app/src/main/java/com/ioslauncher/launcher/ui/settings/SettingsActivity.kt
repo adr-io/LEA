@@ -1,6 +1,16 @@
 package com.ioslauncher.launcher.ui.settings
 
 import android.content.ClipboardManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.widget.ImageView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.ioslauncher.launcher.util.ThemePalette
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -42,6 +52,10 @@ import com.ioslauncher.launcher.util.WallpaperPreview
 
 class SettingsActivity : AppCompatActivity() {
 
+    private companion object {
+        const val KEY_SIDEBAR_SELECTED = "sidebar_selected"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The Material U theme carries its own Material accent/preference palette;
@@ -49,7 +63,7 @@ class SettingsActivity : AppCompatActivity() {
         if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
             setTheme(R.style.Theme_IOSLauncher_Settings_Material)
         }
-        setContentView(R.layout.activity_settings)
+        setContentView(R.layout.activity_settings_main)
         ScreenEdges.apply(
             this,
             findViewById(R.id.app_bar),
@@ -80,13 +94,21 @@ class SettingsActivity : AppCompatActivity() {
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.settings_title)
 
-        if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.settings_container, SettingsFragment())
-                .commit()
+        val sidebarList = findViewById<RecyclerView>(R.id.sidebar_list)
+        if (sidebarList != null) {
+            // iPad-style two-pane layout (tablet landscape): categories in
+            // the sidebar, the selected section in the detail pane.
+            supportActionBar?.setDisplayHomeAsUpEnabled(false)
+            setupSidebar(sidebarList, savedInstanceState)
+        } else {
+            supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            if (savedInstanceState == null) {
+                supportFragmentManager.beginTransaction()
+                    .replace(R.id.settings_container, SettingsFragment())
+                    .commit()
+            }
         }
     }
 
@@ -98,7 +120,149 @@ class SettingsActivity : AppCompatActivity() {
         return super.onOptionsItemSelected(item)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_SIDEBAR_SELECTED, sidebarSelected)
+    }
+
+    private data class SidebarCategory(
+        val key: String,
+        val titleRes: Int,
+        val iconRes: Int
+    )
+
+    private val sidebarCategories = listOf(
+        SidebarCategory("general", R.string.settings_general, R.drawable.settings_ic_language),
+        SidebarCategory("appearance", R.string.settings_appearance, R.drawable.settings_ic_theme),
+        SidebarCategory("behaviour", R.string.settings_behaviour, R.drawable.settings_ic_grid),
+        SidebarCategory("notifications", R.string.settings_notifications, R.drawable.settings_ic_badges),
+        SidebarCategory("apps", R.string.settings_apps, R.drawable.settings_ic_custom_icons),
+        SidebarCategory("backup", R.string.settings_backup, R.drawable.settings_ic_backup),
+        SidebarCategory("about", R.string.settings_about, R.drawable.settings_ic_about)
+    )
+
+    private var sidebarSelected = 0
+
+    private fun sidebarDp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun setupSidebar(list: RecyclerView, savedInstanceState: Bundle?) {
+        val palette = LauncherTheme.palette(this)
+        findViewById<View>(R.id.sidebar)?.setBackgroundColor(palette.settingsCardFill)
+        findViewById<View>(R.id.sidebar_divider)?.setBackgroundColor(palette.hairline)
+        findViewById<View>(R.id.sidebar)?.let { sidebar ->
+            ViewCompat.setOnApplyWindowInsetsListener(sidebar) { v, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                v.setPadding(v.paddingLeft, bars.top, v.paddingRight, bars.bottom)
+                insets
+            }
+        }
+        sidebarSelected = savedInstanceState?.getInt(KEY_SIDEBAR_SELECTED, 0) ?: 0
+        val adapter = SidebarCategoryAdapter(palette) { index ->
+            sidebarSelected = index
+            val item = sidebarCategories[index]
+            supportActionBar?.title = getString(item.titleRes)
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.settings_container, SettingsFragment.newInstance(item.key))
+                .commit()
+        }
+        adapter.selected = sidebarSelected
+        list.layoutManager = LinearLayoutManager(this)
+        list.adapter = adapter
+        list.itemAnimator = null
+        supportActionBar?.title = getString(sidebarCategories[sidebarSelected].titleRes)
+        if (savedInstanceState == null) {
+            val item = sidebarCategories[sidebarSelected]
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.settings_container, SettingsFragment.newInstance(item.key))
+                .commit()
+        }
+    }
+
+    private inner class SidebarCategoryAdapter(
+        private val palette: ThemePalette,
+        private val onSelect: (Int) -> Unit
+    ) : RecyclerView.Adapter<SidebarCategoryAdapter.RowHolder>() {
+
+        var selected = 0
+
+        inner class RowHolder(
+            val root: LinearLayout,
+            val icon: ImageView,
+            val label: TextView
+        ) : RecyclerView.ViewHolder(root)
+
+        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): RowHolder {
+            val root = LinearLayout(parent.context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(sidebarDp(12), sidebarDp(10), sidebarDp(12), sidebarDp(10))
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = sidebarDp(4) }
+            }
+            val icon = ImageView(parent.context).apply {
+                layoutParams = LinearLayout.LayoutParams(sidebarDp(29), sidebarDp(29))
+            }
+            val label = TextView(parent.context).apply {
+                textSize = 16f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textPrimary)
+                layoutParams = LinearLayout.LayoutParams(
+                    RecyclerView.LayoutParams.WRAP_CONTENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = sidebarDp(14) }
+            }
+            root.addView(icon)
+            root.addView(label)
+            return RowHolder(root, icon, label)
+        }
+
+        override fun onBindViewHolder(holder: RowHolder, position: Int) {
+            val item = sidebarCategories[position]
+            holder.icon.setImageResource(item.iconRes)
+            holder.label.text = holder.root.context.getString(item.titleRes)
+            val isSelected = position == selected
+            holder.root.background = if (isSelected) {
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = sidebarDp(10).toFloat()
+                    setColor(
+                        Color.argb(
+                            56,
+                            Color.red(palette.accent),
+                            Color.green(palette.accent),
+                            Color.blue(palette.accent)
+                        )
+                    )
+                }
+            } else {
+                ColorDrawable(Color.TRANSPARENT)
+            }
+            holder.root.setOnClickListener {
+                selected = position
+                notifyDataSetChanged()
+                onSelect(position)
+            }
+        }
+
+        override fun getItemCount(): Int = sidebarCategories.size
+    }
+
     class SettingsFragment : PreferenceFragmentCompat() {
+
+        companion object {
+            private const val ARG_CATEGORY = "category_key"
+
+            /** Full settings screen (phones, tablet portrait) when
+             *  [categoryKey] is null; a single category section in the
+             *  tablet two-pane layout otherwise. */
+            fun newInstance(categoryKey: String?): SettingsFragment =
+                SettingsFragment().apply {
+                    arguments = Bundle().apply { putString(ARG_CATEGORY, categoryKey) }
+                }
+        }
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
@@ -115,7 +279,8 @@ class SettingsActivity : AppCompatActivity() {
             // them in the default file would silently disconnect the switches.
             preferenceManager.sharedPreferencesName = "launcher_prefs"
             preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
-            setPreferencesFromResource(R.xml.preferences, rootKey)
+            val effectiveRootKey = arguments?.getString(ARG_CATEGORY) ?: rootKey
+            setPreferencesFromResource(R.xml.preferences, effectiveRootKey)
 
             findPreference<Preference>("wallpaper")?.apply {
                 updateWallpaperSummary()
@@ -279,38 +444,22 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             findPreference<ListPreference>("icon_pack")?.let { preference ->
-                val packs = IconPackRepository(requireContext()).installedPacks()
-                val entries = mutableListOf(
-                    getString(R.string.icon_pack_auto),
-                    getString(R.string.icon_pack_system)
-                )
-                val values = mutableListOf("auto", "system")
-                packs.forEach { pack ->
-                    entries.add(pack.label)
-                    values.add(pack.packageName)
+                // Exactly the three essentials. Older values (auto, the
+                // removed built-in pack, system, external packs) migrate
+                // once: PlagueSur for auto/builtin, Material U otherwise.
+                fun migrate(value: String?): String = when (value) {
+                    "plaguesur", "materialu", "legacy" -> value
+                    "system" -> "materialu"
+                    else -> "plaguesur"
                 }
-                preference.entries = entries.toTypedArray()
-                preference.entryValues = values.toTypedArray()
+                val current = migrate(preference.value)
+                if (current != preference.value) preference.value = current
                 fun labelFor(value: String?): String {
-                    val index = values.indexOf(value ?: "auto")
-                    return if (index >= 0) entries[index] else getString(R.string.icon_pack_auto)
+                    val index = preference.entryValues.indexOfFirst { it.toString() == value }
+                    return if (index >= 0) preference.entries.getOrNull(index)?.toString().orEmpty()
+                    else preference.entries.firstOrNull()?.toString().orEmpty()
                 }
-                preference.summary = labelFor(preference.value)
-                preference.setOnPreferenceChangeListener { pref, newValue ->
-                    pref.summary = labelFor(newValue?.toString())
-                    true
-                }
-            }
-
-            findPreference<ListPreference>("icon_style")?.let { preference ->
-                val entries = preference.entries ?: return@let
-                val values = preference.entryValues ?: return@let
-                fun labelFor(value: String?): String {
-                    val index = values.indexOfFirst { it == value }
-                    return if (index >= 0) entries[index].toString()
-                    else entries.first().toString()
-                }
-                preference.summary = labelFor(preference.value)
+                preference.summary = labelFor(current)
                 preference.setOnPreferenceChangeListener { pref, newValue ->
                     pref.summary = labelFor(newValue?.toString())
                     true

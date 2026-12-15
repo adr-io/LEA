@@ -270,13 +270,16 @@ class LauncherActivity : AppCompatActivity() {
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
-        appliedIconPack = prefs.getString("icon_pack", "auto") ?: "auto"
-                // Material U theme uses flat Material U icons regardless of the
-        // iOS icon-style preference (which applies again under iOS).
-        appliedIconStyle = if (appliedTheme == LauncherThemeId.MATERIAL) {
-            SquircleIconDrawable.STYLE_MATERIAL
-        } else {
-            prefs.getString("icon_style", "glass") ?: "glass"
+        appliedIconPack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+        // Icon treatment is derived, not chosen: Legacy pack draws plain,
+        // Material U theme uses flat Material U icons, Liquid Glass theme
+        // the glass rim.
+        appliedIconStyle = when {
+            prefs.getString("icon_pack", "plaguesur") == "legacy" ->
+                SquircleIconDrawable.STYLE_PLAIN
+            appliedTheme == LauncherThemeId.MATERIAL ->
+                SquircleIconDrawable.STYLE_MATERIAL
+            else -> SquircleIconDrawable.STYLE_GLASS
         }
     }
 
@@ -2544,7 +2547,7 @@ class LauncherActivity : AppCompatActivity() {
                     layoutParams = LinearLayout.LayoutParams(dpToPx(40f), dpToPx(40f))
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     val appIcon = runCatching { pm.getApplicationIcon(item.provider.provider.packageName) }.getOrNull()
-                    setImageDrawable(appIcon?.let { SquircleIconDrawable(it) })
+                    setImageDrawable(appIcon?.let { SquircleIconDrawable(it, appliedIconStyle ?: SquircleIconDrawable.STYLE_GLASS) })
                 }
                 val labels = LinearLayout(this@LauncherActivity).apply {
                     orientation = LinearLayout.VERTICAL

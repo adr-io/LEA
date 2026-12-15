@@ -25,7 +25,8 @@ object WallpaperPreview {
                 context.contentResolver.openInputStream(Uri.parse(uri))?.use { stream ->
                     BitmapFactory.decodeStream(stream)
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
+                // Includes OutOfMemoryError on low-memory tablets.
                 null
             }
         }
@@ -38,7 +39,7 @@ object WallpaperPreview {
                     runCatching { pfd.close() }
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }
@@ -50,14 +51,20 @@ object WallpaperPreview {
             view.resources.displayMetrics.widthPixels,
             view.resources.displayMetrics.heightPixels
         )
-        val scaled = if (bitmap.width > size.x * 1.5f || bitmap.height > size.y * 1.5f) {
-            Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * 0.5f).toInt().coerceAtLeast(1),
-                (bitmap.height * 0.5f).toInt().coerceAtLeast(1),
-                true
-            ).also { if (it !== bitmap) bitmap.recycle() }
-        } else {
+        val scaled = try {
+            if (bitmap.width > size.x * 1.5f || bitmap.height > size.y * 1.5f) {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * 0.5f).toInt().coerceAtLeast(1),
+                    (bitmap.height * 0.5f).toInt().coerceAtLeast(1),
+                    true
+                ).also { if (it !== bitmap) bitmap.recycle() }
+            } else {
+                bitmap
+            }
+        } catch (_: Throwable) {
+            // Low-memory tablets: fall back to the unscaled bitmap; the
+            // ImageView centre-crops it instead of crashing the settings.
             bitmap
         }
         // Soften the backdrop so the translucent glass cards and the liquid
@@ -66,7 +73,7 @@ object WallpaperPreview {
         // from the launcher's colourful blurred wallpaper.
         val blurred = try {
             ImageUtils.blur(scaled, size.y / 55)
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             scaled
         }
         val canvas = android.graphics.Canvas(blurred)

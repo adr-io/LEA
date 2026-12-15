@@ -17,6 +17,17 @@
         <item>8</item>
     </string-array>
 
+    <string-array name="icon_pack_entries">
+        <item>PlagueSur</item>
+        <item>Android Material U</item>
+        <item>Android Legacy</item>
+    </string-array>
+    <string-array name="icon_pack_values">
+        <item>plaguesur</item>
+        <item>materialu</item>
+        <item>legacy</item>
+    </string-array>
+
     <string-array name="launcher_theme_entries">
         <item>iOS Liquid Glass</item>
         <item>Material U</item>

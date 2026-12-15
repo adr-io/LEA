@@ -34,11 +34,15 @@ class AppRepository(private val context: Context) {
             val iconPack = IconPackRepository(context).loader()
             val customIcons = CustomIconRepository(context)
             val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                        // The Material U theme pairs with flat Material U icons.
-            val style = if (LauncherTheme.current(context) == LauncherThemeId.MATERIAL) {
-                SquircleIconDrawable.STYLE_MATERIAL
-            } else {
-                prefs.getString("icon_style", "glass") ?: "glass"
+                        // Only the essentials: treatment follows theme + pack.
+            // Legacy pack always draws plain; otherwise the Material U
+            // theme uses flat Material U icons, Liquid Glass the glass rim.
+            val pack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+            val style = when {
+                pack == "legacy" -> SquircleIconDrawable.STYLE_PLAIN
+                LauncherTheme.current(context) == LauncherThemeId.MATERIAL ->
+                    SquircleIconDrawable.STYLE_MATERIAL
+                else -> SquircleIconDrawable.STYLE_GLASS
             }
 
             val appList = resolveInfos

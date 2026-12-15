@@ -35,7 +35,7 @@ import kotlin.math.sin
  */
 class SquircleIconDrawable(
     private val source: Drawable,
-    private val style: String = STYLE_CLASSIC
+    private val style: String = STYLE_GLASS
 ) : Drawable() {
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -76,13 +76,30 @@ class SquircleIconDrawable(
         val wideCanvas = Canvas(wide)
         buildSquircle(path, wideWidth.toFloat(), wideHeight.toFloat())
         wideCanvas.save()
-        wideCanvas.clipPath(path)
-        if (style == STYLE_MATERIAL) {
-            drawSource(wideCanvas, wideWidth, wideHeight)
+        if (style == STYLE_PLAIN) {
+            // Android Legacy pack: the artwork exactly as the system
+            // delivers it — no squircle re-mask, no rim, no treatment.
+            drawSourceDirect(wideCanvas, wideWidth, wideHeight)
         } else {
-            drawSourceFilled(wideCanvas, wideWidth, wideHeight)
+            wideCanvas.clipPath(path)
+            if (style == STYLE_MATERIAL) {
+                drawSource(wideCanvas, wideWidth, wideHeight)
+            } else {
+                // Liquid Glass over the artwork. Probe the edges on a tiny
+                // render first: only icons whose edges are transparent get
+                // the mask filled with their own edge colour. Fully opaque
+                // artwork draws directly — no second full-size bitmap,
+                // which keeps low-memory tablets safe.
+                val fill = probeEdgeFill()
+                if (fill != null && fill.second < 0.999f) {
+                    fillPaint.shader = null
+                    fillPaint.color = fill.first
+                    wideCanvas.drawPath(path, fillPaint)
+                }
+                drawSourceDirect(wideCanvas, wideWidth, wideHeight)
+            }
+            drawMaterial(wideCanvas, wideWidth, wideHeight)
         }
-        drawMaterial(wideCanvas, wideWidth, wideHeight)
         wideCanvas.restore()
 
         val bitmap = Bitmap.createScaledBitmap(wide, width, height, true)
@@ -99,12 +116,10 @@ class SquircleIconDrawable(
      * liquid-composer (MIT) documents: light from above, white highlights at
      * the top and bottom edge, dark edges on the sides. Three styles:
      *
-     *  - classic: only the thin inner rim (saturated artwork stays vivid)
-     *  - glass:   rim + specular sweep + inner bottom shadow (Liquid Glass)
+     *     *  - glass:   rim + specular sweep + inner bottom shadow (Liquid Glass)
      *  - frosted: desaturated artwork under a milky white pane with a cool
      *             corner glow (inspired by frosted-glass icon packs)
-     *  - gloss:   skeuomorphic sheen with a diagonal streak (Droppy-inspired)
-     *  - material: flat Material U look — tonal container tile, icon glyph
+     *     *  - material: flat Material U look — tonal container tile, icon glyph
      *              inset, thin outline rim, no gloss at all
      */
     private fun drawMaterial(canvas: Canvas, width: Int, height: Int) {
@@ -131,62 +146,6 @@ class SquircleIconDrawable(
                 )
                 canvas.drawRect(0f, h * 0.55f, w, h, shadePaint)
             }
-            STYLE_GLOSS -> {
-                // Skeuomorphic sheen: a soft, edge-free glass highlight across
-                // the upper half and a gentle inner shadow at the bottom.
-                glossPaint.shader = LinearGradient(
-                    0f, 0f, 0f, h * 0.5f,
-                    intArrayOf(0x40FFFFFF, 0x14FFFFFF, 0x00FFFFFF),
-                    floatArrayOf(0f, 0.65f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, w, h * 0.5f, glossPaint)
-
-                // Diagonal specular streak (Droppy-style glossy finish).
-                glossPaint.shader = LinearGradient(
-                    w * -0.15f, h * 0.7f, w * 0.8f, h * -0.05f,
-                    intArrayOf(0x00FFFFFF, 0x2EFFFFFF, 0x00FFFFFF),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, w, h, glossPaint)
-
-                shadePaint.shader = LinearGradient(
-                    0f, h * 0.5f, 0f, h,
-                    intArrayOf(0x00000000, 0x30000000),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, h * 0.5f, w, h, shadePaint)
-            }
-            STYLE_FROSTED -> {
-                // Milky frosted-glass pane: soft white gradient, a cool corner
-                // glow and a gentle bottom shadow so the icon reads as a tile
-                // of glass rather than a flat sticker.
-                shadePaint.shader = LinearGradient(
-                    0f, 0f, w, h,
-                    intArrayOf(0x45FFFFFF, 0x24FFFFFF, 0x18FFFFFF),
-                    floatArrayOf(0f, 0.55f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, w, h, shadePaint)
-
-                glossPaint.shader = RadialGradient(
-                    w * 0.24f, h * 0.16f, w * 0.8f,
-                    intArrayOf(0x3DBFD9FF.toInt(), 0x00000000),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, w, h, glossPaint)
-
-                shadePaint.shader = LinearGradient(
-                    0f, h * 0.58f, 0f, h,
-                    intArrayOf(0x00000000, 0x24000000),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, h * 0.58f, w, h, shadePaint)
-            }
         }
 
         // Angle-dependent rim. A sweep gradient rotates so 0° = top edge:
@@ -194,37 +153,14 @@ class SquircleIconDrawable(
         sweepMatrix.setRotate(-90f, cx, cy)
 
         rimPaint.shader = when (style) {
-            STYLE_GLOSS -> SweepGradient(
-                cx, cy,
-                intArrayOf(
-                    0xB3FFFFFF.toInt(), 0x40FFFFFF, 0x26FFFFFF, 0x80FFFFFF.toInt(), 0xB3FFFFFF.toInt()
-                ),
-                floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
-            )
-            STYLE_GLASS -> SweepGradient(
-                cx, cy,
-                intArrayOf(
-                    0xE6FFFFFF.toInt(), 0x00FFFFFF, 0x40000000, 0x00FFFFFF,
-                    0xD9FFFFFF.toInt(), 0x00FFFFFF, 0x40000000, 0x00FFFFFF, 0xE6FFFFFF.toInt()
-                ),
-                floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
-            )
-            STYLE_FROSTED -> SweepGradient(
-                cx, cy,
-                intArrayOf(
-                    0xFFFFFFFF.toInt(), 0x2EFFFFFF, 0x52000000, 0x1AFFFFFF,
-                    0xCCFFFFFF.toInt(), 0x2EFFFFFF, 0x52000000, 0x1AFFFFFF, 0xFFFFFFFF.toInt()
-                ),
-                floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
-            )
             STYLE_MATERIAL -> SweepGradient(
                 cx, cy, 0x4D44474F.toInt(), 0x4D44474F.toInt()
             )
             else -> SweepGradient(
                 cx, cy,
                 intArrayOf(
-                    0xCCFFFFFF.toInt(), 0x00FFFFFF, 0x33000000, 0x00FFFFFF,
-                    0xB3FFFFFF.toInt(), 0x00FFFFFF, 0x33000000, 0x00FFFFFF, 0xCCFFFFFF.toInt()
+                    0xE6FFFFFF.toInt(), 0x00FFFFFF, 0x40000000, 0x00FFFFFF,
+                    0xD9FFFFFF.toInt(), 0x00FFFFFF, 0x40000000, 0x00FFFFFF, 0xE6FFFFFF.toInt()
                 ),
                 floatArrayOf(0f, 0.11f, 0.25f, 0.39f, 0.5f, 0.61f, 0.75f, 0.89f, 1f)
             )
@@ -233,14 +169,12 @@ class SquircleIconDrawable(
 
         rimPaint.strokeWidth = when (style) {
             STYLE_MATERIAL -> (w * 0.02f).coerceAtLeast(2f)
-            STYLE_GLOSS -> (w * 0.028f).coerceAtLeast(2.5f)
-            STYLE_FROSTED -> (w * 0.026f).coerceAtLeast(2.5f)
             else -> (w * 0.024f).coerceAtLeast(2.5f)
         }
         canvas.drawPath(path, rimPaint)
 
         // Second, wider highlight band (Icon Composer: distance 16/1024).
-        if (style == STYLE_GLASS || style == STYLE_FROSTED) {
+        if (style == STYLE_GLASS) {
             rimPaint.strokeWidth = (w * 0.045f).coerceAtLeast(4f)
             rimPaint.shader = SweepGradient(
                 cx, cy,
@@ -339,7 +273,7 @@ class SquircleIconDrawable(
         val temp = Bitmap.createBitmap(contentW, contentH, Bitmap.Config.ARGB_8888)
         try {
             drawSourceDirect(Canvas(temp), contentW, contentH)
-            if (alphaCoverage(temp) < 0.6f) {
+            if (alphaCoverage(temp) < 0.35f) {
                 // Sparse glyph on transparency (e.g. the PhoneBox robot):
                 // a desaturated wash would leave it washed out on the dark
                 // container, so tint the silhouette itself instead.
@@ -397,40 +331,21 @@ class SquircleIconDrawable(
         return if (total == 0) 0f else opaque.toFloat() / total.toFloat()
     }
 
+
     /**
-     * Renders the source offscreen, then (per the adaptive-icon design
-     * guidance that the background layer must fill the mask) fills the
-     * squircle with the artwork's own edge colour when its edges are
-     * transparent — icons whose background does not bleed to the canvas
-     * edge otherwise show the wallpaper through the mask corners. Fully
-     * opaque artwork is composited unchanged.
+     * Renders the source at 24px and samples its edge coverage/colour.
+     * Cheap stand-in for a full-size render when deciding whether the
+     * mask needs filling (see the adaptive-icon background guidance).
      */
-    private fun drawSourceFilled(canvas: Canvas, width: Int, height: Int) {
-        val temp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        try {
-            drawSourceDirect(Canvas(temp), width, height)
-            val fill = edgeFillColor(temp)
-            if (fill != null && fill.second < 0.999f) {
-                fillPaint.shader = null
-                fillPaint.color = fill.first
-                canvas.drawPath(path, fillPaint)
-            }
-            if (style == STYLE_FROSTED) {
-                // Desaturate first: adaptive icon layers do not reliably
-                // inherit a color filter. The muted artwork under the milky
-                // pane is what gives frosted-glass packs their look.
-                val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-                    colorFilter = ColorMatrixColorFilter(
-                        ColorMatrix().apply { setSaturation(0.42f) }
-                    )
-                    alpha = 238
-                }
-                canvas.drawBitmap(temp, 0f, 0f, paint)
-            } else {
-                canvas.drawBitmap(temp, 0f, 0f, bitmapPaint)
-            }
+    private fun probeEdgeFill(): Pair<Int, Float>? {
+        val probe = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
+        return try {
+            drawSourceDirect(Canvas(probe), 24, 24)
+            edgeFillColor(probe)
+        } catch (_: Throwable) {
+            null
         } finally {
-            temp.recycle()
+            probe.recycle()
         }
     }
 
@@ -533,11 +448,9 @@ class SquircleIconDrawable(
         const val STEPS = 96
         const val EXPONENT = 5f
 
-        const val STYLE_CLASSIC = "classic"
         const val STYLE_GLASS = "glass"
-        const val STYLE_FROSTED = "frosted"
-        const val STYLE_GLOSS = "gloss"
         const val STYLE_MATERIAL = "material"
+        const val STYLE_PLAIN = "plain"
 
         /** Builds a superellipse (`|x|^n + |y|^n = 1`) that approximates the iOS icon shape. */
         fun buildSquircle(path: Path, width: Float, height: Float) {

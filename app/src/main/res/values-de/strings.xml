@@ -52,27 +52,10 @@
     <string name="widget_unavailable">Widget nicht verfügbar – bitte entfernen und neu hinzufügen</string>
     <string name="widget_options">Widget-Optionen</string>
     <string name="icon_pack">Icon-Pack</string>
-    <string name="icon_pack_summary">Symbole aus einem installierten Icon-Pack verwenden</string>
-    <string name="icon_pack_builtin">Eingebaut (iOS 18/26)</string>
-    <string name="icon_pack_plaguesur">PlagueSur (integriert)</string>
-    <string name="icon_pack_auto">Automatisch (erstes Pack)</string>
-    <string name="icon_pack_system">System-Symbole</string>
-    <string name="icon_style">Icon-Stil</string>
-    <string name="icon_style_summary">Farbig, Liquid Glass, Milchglas, glänzend oder Material U</string>
-    <string-array name="icon_style_entries">
-        <item>Klassisch (farbig)</item>
-        <item>Liquid Glass (iOS 26)</item>
-        <item>Milchglas (Frosted)</item>
-        <item>Glanz (Skeuomorph)</item>
-        <item>Material U (flach)</item>
-    </string-array>
-    <string-array name="icon_style_values">
-        <item>classic</item>
-        <item>glass</item>
-        <item>frosted</item>
-        <item>gloss</item>
-        <item>material</item>
-    </string-array>
+    <string name="icon_pack_summary">PlagueSur, Android Material U oder Android Legacy Icons</string>
+    <string name="icon_pack_plaguesur">PlagueSur</string>
+    <string name="icon_pack_materialu">Android Material U</string>
+    <string name="icon_pack_legacy">Android Legacy</string>
     <string name="wallpaper_picker_missing">Keine Bildauswahl verfügbar</string>
     <string name="wallpaper_load_failed">Hintergrundbild konnte nicht geladen werden</string>
     <string name="widgets_not_supported">Widget-Auswahl konnte nicht geöffnet werden</string>

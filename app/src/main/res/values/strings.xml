@@ -52,27 +52,10 @@
     <string name="widget_unavailable">Widget unavailable – remove it and add it again</string>
     <string name="widget_options">Widget options</string>
     <string name="icon_pack">Icon pack</string>
-    <string name="icon_pack_summary">Use icons from an installed icon pack</string>
-    <string name="icon_pack_builtin">Built-in (iOS 18/26)</string>
-    <string name="icon_pack_plaguesur">PlagueSur (integrated)</string>
-    <string name="icon_pack_auto">Automatic (first pack)</string>
-    <string name="icon_pack_system">System icons</string>
-    <string name="icon_style">Icon style</string>
-    <string name="icon_style_summary">Colorful, Liquid Glass, frosted glass, glossy or Material U icons</string>
-    <string-array name="icon_style_entries">
-        <item>Classic (colorful)</item>
-        <item>Liquid Glass (iOS 26)</item>
-        <item>Frosted Glass (milky)</item>
-        <item>Gloss (skeuomorphic)</item>
-        <item>Material U (flat)</item>
-    </string-array>
-    <string-array name="icon_style_values">
-        <item>classic</item>
-        <item>glass</item>
-        <item>frosted</item>
-        <item>gloss</item>
-        <item>material</item>
-    </string-array>
+    <string name="icon_pack_summary">PlagueSur, Android Material U or Android Legacy icons</string>
+    <string name="icon_pack_plaguesur">PlagueSur</string>
+    <string name="icon_pack_materialu">Android Material U</string>
+    <string name="icon_pack_legacy">Android Legacy</string>
     <string name="wallpaper_picker_missing">No image picker available</string>
     <string name="wallpaper_load_failed">Could not load wallpaper</string>
     <string name="widgets_not_supported">Could not open the widget picker</string>

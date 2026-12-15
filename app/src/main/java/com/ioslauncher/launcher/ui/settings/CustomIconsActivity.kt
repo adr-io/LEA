@@ -224,11 +224,13 @@ class CustomIconsActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             @Suppress("DEPRECATION")
             val resolveInfos = pm.queryIntentActivities(intent, 0)
-                        val style = if (LauncherTheme.current(context) == LauncherThemeId.MATERIAL) {
-                SquircleIconDrawable.STYLE_MATERIAL
-            } else {
-                context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-                    .getString("icon_style", "glass") ?: "glass"
+                        val iconPrefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            val style = when {
+                iconPrefs.getString("icon_pack", "plaguesur") == "legacy" ->
+                    SquircleIconDrawable.STYLE_PLAIN
+                LauncherTheme.current(context) == LauncherThemeId.MATERIAL ->
+                    SquircleIconDrawable.STYLE_MATERIAL
+                else -> SquircleIconDrawable.STYLE_GLASS
             }
 
             val items = resolveInfos

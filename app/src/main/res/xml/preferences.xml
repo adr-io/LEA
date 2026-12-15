@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <PreferenceCategory android:title="@string/settings_general">
+    <PreferenceCategory
+        android:key="general"
+        android:title="@string/settings_general">
 
         <ListPreference
             android:key="app_language"
@@ -20,7 +22,9 @@
             android:summary="@string/set_default_summary" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_appearance">
+    <PreferenceCategory
+        android:key="appearance"
+        android:title="@string/settings_appearance">
 
         <ListPreference
             android:key="launcher_theme"
@@ -56,22 +60,15 @@
             android:title="@string/wallpaper_reset"
             android:summary="@string/wallpaper_reset_summary" />
 
-        <ListPreference
-            android:key="icon_style"
-            android:icon="@drawable/settings_ic_icon_style"
-            android:title="@string/icon_style"
-            android:summary="@string/icon_style_summary"
-            android:entries="@array/icon_style_entries"
-            android:entryValues="@array/icon_style_values"
-            android:defaultValue="classic"
-            android:dialogTitle="@string/icon_style" />
 
         <ListPreference
             android:key="icon_pack"
             android:icon="@drawable/settings_ic_icon_pack"
             android:title="@string/icon_pack"
             android:summary="@string/icon_pack_summary"
-            android:defaultValue="auto"
+            android:entries="@array/icon_pack_entries"
+            android:entryValues="@array/icon_pack_values"
+            android:defaultValue="plaguesur"
             android:dialogTitle="@string/icon_pack" />
 
         <ListPreference
@@ -102,7 +99,9 @@
             android:defaultValue="true" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_behaviour">
+    <PreferenceCategory
+        android:key="behaviour"
+        android:title="@string/settings_behaviour">
 
         <ListPreference
             android:key="animation_speed"
@@ -122,7 +121,9 @@
             android:defaultValue="false" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_notifications">
+    <PreferenceCategory
+        android:key="notifications"
+        android:title="@string/settings_notifications">
 
         <SwitchPreferenceCompat
             android:key="notification_badges"
@@ -145,7 +146,9 @@
             android:summary="@string/notification_access_summary" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_apps">
+    <PreferenceCategory
+        android:key="apps"
+        android:title="@string/settings_apps">
 
         <com.ioslauncher.launcher.ui.settings.ChevronPreference
             android:key="custom_icons"
@@ -160,7 +163,9 @@
             android:summary="@string/hidden_apps_summary" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_backup">
+    <PreferenceCategory
+        android:key="backup"
+        android:title="@string/settings_backup">
 
         <Preference
             android:key="backup_restore"
@@ -169,7 +174,9 @@
             android:summary="@string/backup_restore_summary" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_about">
+    <PreferenceCategory
+        android:key="about"
+        android:title="@string/settings_about">
 
         <Preference
             android:key="about"
