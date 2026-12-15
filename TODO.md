@@ -60,6 +60,9 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 - [x] v1.3.6: Monochrom-Schicht (Themed Icons, Android 13+) im Material-U-Stil mit Primärfarbe getönt, wo Apps sie bereitstellen; Fallback auf das Farbglyph.
 - [x] v1.3.6: LEA-App-Icon als echtes Adaptive Icon mit Monochrom-Schicht; Dock- und Ordner-Icons werden beim App-Merge auf den frischen Stand gebracht.
 - [x] v1.3.7: Alle Material-U-Icons angepasst – Adaptive-Vordergrundebenen als getönte Silhouette, Legacy-/Pack-/Custom-Motive entsättigt mit Primärfarben-Wash auf der Container-Kachel.
+- [x] v1.3.8: Icon-Auswahl aufs Wesentliche reduziert – nur noch PlagueSur, Android Material U und Android Legacy; die alte Icon-Stil-Auswahl (Klassisch/Frosted/Gloss) ist entfernt, die Behandlung folgt Theme + Pack.
+- [x] v1.3.8: Einstellungen wie bei Apple: iPad-Zwei-Spalten-Layout (Sidebar + Detail) im Querformat, einspaltige Liste mit Kategorie-Seiten im Hochformat und auf Handys.
+- [x] v1.3.8: OutOfMemory-Schutz für die Einstellungs-Hintergrundvorschau und schlankeres Icon-Rendering (Probe statt Vollbild-Temp) auf speicherschwachen Tablets.
 - [x] Tablet-Layout: iPad-Raster 6×5 in beiden Ausrichtungen, größere Icons (76dp), Zeilen über die Höhe verteilt, zentrierte Sheets/Einstellungen/Widget-Seite, Dock-Cluster mittig, freie Rotation nur auf Tablets.
 - [x] Auf Lenovo Yoga Book (Android 7.1.1, temporärer minSdk-25-Testbuild) geprüft: Theme-Wechsel, Rotation, Einstellungen, Sheets; Tablet nicht gesperrt.
 - [x] v1.3.4: Backup & Restore vollständig geprüft (Teilen, Kopieren, Wiederherstellen, Fehlerfall, Zurücksetzen).

@@ -46,7 +46,7 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
 | Einstellungen | Eigene Icons |
 |:---:|:---:|
 | ![Einstellungen](screenshots/lea_settings.png) | ![Eigene Icons](screenshots/lea_custom_icons.png) |
-| **Gruppierte iOS-Karten** mit Sprache, Wallpaper-Effekten, Icon-Stil u. a. | **Bilder pro App** mit eigenem Badge, ZIP-Import/-Export und Zurücksetzen |
+| **Gruppierte iOS-Karten** mit Sprache, Wallpaper-Effekten, Icon-Pack u. a. | **Bilder pro App** mit eigenem Badge, ZIP-Import/-Export und Zurücksetzen |
 
 > Die Screenshots wurden auf einem Pixel 7a (GrapheneOS) mit dem eingebauten iOS-Icon-Satz
 > des Launchers aufgenommen.
@@ -69,17 +69,10 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
 - **Benachrichtigungsabzeichen**: Zähler über einen Notification-Listener (muss vom Nutzer freigegeben werden).
 - **Einheitliche iOS-Icons**: Jedes App-Symbol wird in eine Superellipse („Squircle“) maskiert und erhält
   eine dezente Glas-Lichtkante – angelehnt an Apples [Icon Composer](https://developer.apple.com/icon-composer/).
-- **Eingebauter iOS-Icon-Satz**: 171 Apps in zwei Stilen (iOS 18 „klassisch“ und iOS 26 „Liquid Glass“)
-  sind im Launcher enthalten – keine separate Icon-Pack-App nötig. Quelle:
-  [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT-Lizenz).
-- **Icon-Packs**: Zusätzlich lassen sich installierte ADW/Nova-Icon-Packs in den Einstellungen wählen.
-  Außerdem ist das integrierte **PlagueSur**-Set enthalten (30 konvertierte App-Icons, GPL-3.0 — siehe Credits).
-- **Icon-Stil**: Vier Obermaterialien – „Klassisch (farbig)“ nur mit dünner Lichtkante, „Liquid Glass
-  (iOS 26)“ mit Icon-Composer-27-Kantenlicht (weiße Glanzkanten oben/unten, dunkle Seitenkanten,
-  portiert aus [liquid-composer](https://github.com/frontedu/liquid-composer), MIT), „Milchglas
-  (Frosted)“ mit entsättigtem Motiv unter einer transluzenten weißen Scheibe und kühlem Eckglanz
-  (inspiriert von Frosted-Glass-Icon-Packs) sowie „Glanz (Skeuomorph)“ mit weichem iOS-6-Glasschein
-  und diagonalem Lichtstreifen (Droppy-inspiriert).
+- **Icon-Packs**: nur die drei Essentials — **PlagueSur** (integriertes Set, GPL-3.0 — siehe
+  Credits), **Android Material U** (die Adaptive-System-Icons der Apps) und **Android Legacy**
+  (plain System-Icons, unverändert ohne Launcher-Maskierung). Die Oberfläche folgt dem Design:
+  Liquid Glass ergänzt die Glas-Squircle-Kante, Material U rendert tonal/monochrom angepasste Icons.
 - **Lokalisierung**: Englisch ist die Standardsprache der Ressourcen, Deutsch liegt als vollständige
   Übersetzung bei. Standardmäßig folgt der Launcher der Android-Systemsprache; unter
   **Einstellungen → Sprache** lässt sich Deutsch oder Englisch auch fest einstellen.
@@ -88,13 +81,15 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   Vorrang vor Icon-Packs und System-Symbolen und liegen privat im App-Speicher.
 - **Einstellungen**: iOS-Gruppenlook (abgerundete Karten, Abschnitte) mit Sprache, Standard-Launcher-
   Status, Hintergrundbild (Auswahl, Abdunkeln, Weichzeichnen, System-Wallpaper zurücksetzen),
-  Icon-Stil, Icon-Pack, Raster (3–8 Spalten), Icon-Größe, Animationen, Layout-Sperre,
+  Icon-Pack, Raster (3–8 Spalten), Icon-Größe, Animationen, Layout-Sperre,
   Benachrichtigungs-Badges, versteckten Apps, Backup/Wiederherstellung und Info-Bereich mit Version.
+  Auf Tablets im Querformat nutzt die Einstellungsseite ein iPad-artiges Zwei-Spalten-Layout
+  (Sidebar + Detail); Hochformat und Handys zeigen die einspaltige Liste mit Kategorie-Seiten.
 - **Designs**: der Standard-Look iOS Liquid Glass, plus ein optionales **Material-U**-Design
   (Googles Material You, dunkle Tonale-Palette: Primärfarbe #A8C7FA auf tiefem Blaugrau,
   große Rundungen, Pillen-Buttons) — umschaltbar unter **Einstellungen → Darstellung → Design**.
-  Das Material-U-Design bringt seinen eigenen flachen Icon-Stil mit (tonale Container-Kacheln
-  ohne Glasglanz), der sich auch unabhängig unter **Icon-Stil → Material U (flach)** wählen lässt.
+  Das Icon-Artwork kommt aus einem der drei Packs oben (PlagueSur, Android Material U,
+  Android Legacy); das Design steuert die Oberfläche.
   App-Icons werden in jedem Design und Stil ebenenkorrekt aus ihren Adaptive-Icon-Schichten
   gerendert: Deckt der Hintergrund die Zeichenfläche nicht vollständig ab, wird die Maske mit
   der eigenen Kantenfarbe des Motivs gefüllt. Im Material-U-Stil wird jedes Icon ans Design
@@ -167,10 +162,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.3.7](https://github.com/adr-io/LEA/releases/tag/v1.3.7):
+[Releases → v1.3.8](https://github.com/adr-io/LEA/releases/tag/v1.3.8):
 
 ```bash
-adb install -r LEA-1.3.7-release.apk
+adb install -r LEA-1.3.8-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen

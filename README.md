@@ -70,17 +70,10 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Unified iOS icons**: every app icon is masked into a superellipse ("squircle") and gets a
   subtle glass edge — inspired by Apple's
   [Icon Composer](https://developer.apple.com/icon-composer/).
-- **Built-in icon set**: 171 apps in two styles (iOS 18 "classic" and iOS 26 "Liquid Glass") ship
-  with the launcher — no separate icon pack app required. Source:
-  [SysAdminDoc/iOSIconPack](https://github.com/SysAdminDoc/iOSIconPack) (MIT license).
-- **Icon packs**: additionally, installed ADW/Nova icon packs can be selected in the settings, plus
-  the integrated **PlagueSur** set (30 converted app icons, GPL-3.0 — see Credits).
-- **Icon style**: four surface materials — "Classic (colorful)" with just a thin edge, "Liquid
-  Glass (iOS 26)" with Icon Composer 27 edge lighting (white highlights at the top/bottom, dark
-  side edges, ported from [liquid-composer](https://github.com/frontedu/liquid-composer), MIT),
-  "Frosted Glass (milky)" with desaturated artwork under a translucent white pane and a cool corner
-  glow (inspired by frosted-glass icon packs), and "Gloss (skeuomorphic)" with a soft iOS 6 sheen
-  and a diagonal specular streak (Droppy-inspired).
+- **Icon packs**: three essentials — **PlagueSur** (integrated set, GPL-3.0 — see Credits),
+  **Android Material U** (the apps' adaptive system icons) and **Android Legacy** (plain
+  system icons exactly as delivered, no launcher masking). The finish follows the theme:
+  Liquid Glass adds its glass squircle rim, Material U renders tonal/monochrome-adapted icons.
 - **Localization**: English is the default resource language, German ships as a full translation.
   By default the launcher follows the Android system language; a picker under
   **Settings → Language** allows forcing German or English.
@@ -91,12 +84,14 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
   rounded dark liquid-glass cards, hairline separators and colored icon chips — with language,
   default-launcher status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon
   style, icon pack, grid size (3–8 columns), icon size, animations, layout lock, notification
-  badges, hidden apps, backup/restore and an about section with the current version.
+  badges, hidden apps, backup/restore and an about section with the current version. On
+  tablets in landscape the settings use an iPad-style two-pane layout (sidebar + detail);
+  portrait and phones show the single list with category screens.
 - **Themes**: the default iOS Liquid Glass look, plus an optional **Material U** theme (Google's
   Material You, dark tonal palette: primary #A8C7FA on deep blue-grey surfaces, large rounded
   corners, pill buttons) — switchable under **Settings → Appearance → Theme**. The Material U
   theme pairs with its own flat icon style (tonal container tiles, no glass gloss), also
-  selectable independently under **Icon style → Material U (flat)**.
+  Icon artwork comes from one of the three packs above; the theme drives the finish.
   App icons are rendered layer-correctly from their adaptive-icon layers in every theme and
   style: artwork whose background does not bleed to the canvas edge gets the mask filled with
   its own edge colour. In the Material U style every icon is adapted to the theme: the
@@ -169,10 +164,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.3.7](https://github.com/adr-io/LEA/releases/tag/v1.3.7):
+[Releases → v1.3.8](https://github.com/adr-io/LEA/releases/tag/v1.3.8):
 
 ```bash
-adb install -r LEA-1.3.7-release.apk
+adb install -r LEA-1.3.8-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
