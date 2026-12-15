@@ -3192,6 +3192,14 @@ class LauncherActivity : AppCompatActivity() {
                     it, palette.suggestionsRadiusDp,
                     addSheen = true, tintColor = palette.glassTint
                 )
+                // The sheen overlay spans the card (MATCH_PARENT); inside a
+                // wrap_height LiquidGlassView on Android < 13 that stretched
+                // the card over the whole widget page and pushed the widgets
+                // below the fold. Give the card its content height explicitly:
+                // padding 14 + label ~16 + gap 4 + recycler 108 + padding 10.
+                it.layoutParams = it.layoutParams.apply {
+                    height = dpToPx(156f)
+                }
             }
             // Tablets: centre the widget page column within 760dp instead of
             // stretching search bar and cards across the whole width.
