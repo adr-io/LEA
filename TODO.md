@@ -17,7 +17,7 @@ Du kannst die Datei direkt in der GitHub-App oder im Browser bearbeiten. Änderu
 <!-- Neue Einfälle, Bugs und Wünsche hier ungefiltert ergänzen. -->
 - [ https://github.com/balasakthi/EX-Impression evtl für legacy icons ]
 - [ https://react-weather-effects.vercel.app/fog gimic für wallpaper?  ]
-
+- [https://x.com/lucass0x/status/2132604667423064116?s=46&t=Jw5PH7YV6DrkahQcrBKzvw nützlich? ]
 ## Next — als Nächstes
 
 <!-- Die wichtigsten Aufgaben für die nächste Coding-Session. -->
