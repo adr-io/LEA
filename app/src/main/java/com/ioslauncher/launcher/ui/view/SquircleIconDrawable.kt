@@ -14,6 +14,7 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Matrix
 import android.graphics.SweepGradient
 import android.graphics.Shader
@@ -77,9 +78,29 @@ class SquircleIconDrawable(
         buildSquircle(path, wideWidth.toFloat(), wideHeight.toFloat())
         wideCanvas.save()
         if (style == STYLE_PLAIN) {
-            // Android Legacy pack: the artwork exactly as the system
-            // delivers it — no squircle re-mask, no rim, no treatment.
+            // Android Legacy pack, oriented at old Android (Galaxy S3/S4/S5
+            // era): the complete artwork fills the tile edge to edge, with
+            // the period's rounded corners and a soft top gloss — no
+            // squircle re-mask and no rim.
+            val tileClip = Path().apply {
+                addRoundRect(
+                    RectF(0f, 0f, wideWidth.toFloat(), wideHeight.toFloat()),
+                    wideWidth * 0.18f,
+                    wideWidth * 0.18f,
+                    Path.Direction.CW
+                )
+            }
+            wideCanvas.clipPath(tileClip)
             drawSourceDirect(wideCanvas, wideWidth, wideHeight)
+            shadePaint.shader = LinearGradient(
+                0f, 0f, 0f, wideHeight * 0.5f,
+                intArrayOf(0x40FFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            wideCanvas.drawRect(
+                0f, 0f, wideWidth.toFloat(), wideHeight * 0.5f, shadePaint
+            )
         } else {
             wideCanvas.clipPath(path)
             if (style == STYLE_MATERIAL) {
@@ -394,10 +415,6 @@ class SquircleIconDrawable(
     }
 
     private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {
-        if (style == STYLE_PLAIN) {
-            drawPlain(canvas, width, height)
-            return
-        }
         // Material U themed icons keep a margin of container around the glyph.
         val inset = if (style == STYLE_MATERIAL) (width * 0.06f).toInt() else 0
         val target = Rect(inset, inset, width - inset, height - inset)
@@ -429,164 +446,6 @@ class SquircleIconDrawable(
         }
         source.setBounds(target)
         source.draw(canvas)
-    }
-
-    /**
-     * Android Legacy rendering, oriented at the classic Apple icons of
-     * 2000-2014 (OS X / early iOS era): no squircle, no box, no circle —
-     * the artwork keeps its own shape on transparency. Adaptive icons
-     * contribute only their foreground layer, scaled up so the glyph
-     * fills the tile instead of sitting small in its safe zone; legacy
-     * bitmaps are contained with their aspect preserved.
-     */
-    private fun drawPlain(canvas: Canvas, width: Int, height: Int) {
-        val foreground =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                source is AdaptiveIconDrawable
-            ) {
-                try {
-                    (source as AdaptiveIconDrawable).foreground
-                } catch (_: Exception) {
-                    null
-                }
-            } else {
-                null
-            }
-        if (foreground != null) {
-            // If the background layer is mostly transparent, the artwork
-            // is a cutout glyph: draw the foreground alone, scaled up so
-            // it fills the tile. If the background is a solid tile colour,
-            // keep the complete artwork (dark glyphs on light tiles stay
-            // readable on any wallpaper) slightly enlarged instead of
-            // forcing it into a uniform frame.
-            val background =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    source is AdaptiveIconDrawable
-                ) {
-                    try {
-                        (source as AdaptiveIconDrawable).background
-                    } catch (_: Exception) {
-                        null
-                    }
-                } else {
-                    null
-                }
-            val bgCoverage = if (background != null) {
-                val probe = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
-                try {
-                    background.setBounds(0, 0, 24, 24)
-                    background.draw(Canvas(probe))
-                    alphaCoverage(probe)
-                } catch (_: Throwable) {
-                    1f
-                } finally {
-                    probe.recycle()
-                }
-            } else {
-                0f
-            }
-            if (bgCoverage < 0.5f) {
-                val grow = (width * 0.22f).toInt()
-                foreground.setBounds(-grow, -grow, width + grow, height + grow)
-                if (foregroundLuminance(foreground) < 0.42f) {
-                    // Dark glyph on transparency (calculator symbols, clock
-                    // hands, gears) vanishes on dark wallpapers — tint it
-                    // light so the shape stays readable as a cutout.
-                    foreground.mutate().setColorFilter(
-                        0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
-                    )
-                    foreground.draw(canvas)
-                    foreground.setColorFilter(null)
-                } else {
-                    foreground.draw(canvas)
-                }
-            } else {
-                background?.setBounds(0, 0, width, height)
-                background?.draw(canvas)
-                val grow = (width * 0.09f).toInt()
-                foreground.setBounds(-grow, -grow, width + grow, height + grow)
-                foreground.draw(canvas)
-            }
-            return
-        }
-        val intrinsicW = source.intrinsicWidth
-        val intrinsicH = source.intrinsicHeight
-        if (intrinsicW <= 0 || intrinsicH <= 0) {
-            source.setBounds(0, 0, width, height)
-            source.draw(canvas)
-            return
-        }
-        val scale = minOf(
-            width.toFloat() / intrinsicW,
-            height.toFloat() / intrinsicH
-        )
-        val drawW = (intrinsicW * scale).toInt().coerceAtLeast(1)
-        val drawH = (intrinsicH * scale).toInt().coerceAtLeast(1)
-        val left = (width - drawW) / 2
-        val top = (height - drawH) / 2
-        // Render offscreen so a sparse, dark glyph (legible artwork on a
-        // transparent legacy PNG) can be tinted light instead of
-        // disappearing against the wallpaper.
-        val temp = Bitmap.createBitmap(drawW, drawH, Bitmap.Config.ARGB_8888)
-        try {
-            source.setBounds(left, top, left + drawW, top + drawH)
-            val tempCanvas = Canvas(temp)
-            tempCanvas.translate(-left.toFloat(), -top.toFloat())
-            source.draw(tempCanvas)
-            if (alphaCoverage(temp) < 0.6f && bitmapLuminance(temp) < 0.42f) {
-                val tintPaint =
-                    Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-                        colorFilter = PorterDuffColorFilter(
-                            0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
-                        )
-                    }
-                canvas.drawBitmap(temp, left.toFloat(), top.toFloat(), tintPaint)
-            } else {
-                canvas.drawBitmap(temp, left.toFloat(), top.toFloat(), bitmapPaint)
-            }
-        } finally {
-            temp.recycle()
-        }
-    }
-
-    /** Mean relative luminance of the mostly-opaque pixels of a 24px probe. */
-    private fun foregroundLuminance(drawable: Drawable): Float {
-        val probe = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
-        return try {
-            drawable.setBounds(0, 0, 24, 24)
-            drawable.draw(Canvas(probe))
-            bitmapLuminance(probe)
-        } catch (_: Throwable) {
-            1f
-        } finally {
-            probe.recycle()
-        }
-    }
-
-    /** Mean relative luminance over opaque pixels (1f when none/too small). */
-    private fun bitmapLuminance(bitmap: Bitmap): Float {
-        val w = bitmap.width
-        val h = bitmap.height
-        if (w <= 0 || h <= 0) return 1f
-        val step = maxOf(1, minOf(w, h) / 24)
-        var sum = 0f
-        var count = 0
-        var y = 0
-        while (y < h) {
-            var x = 0
-            while (x < w) {
-                val pixel = bitmap.getPixel(x, y)
-                if (android.graphics.Color.alpha(pixel) >= 128) {
-                    sum += 0.2126f * android.graphics.Color.red(pixel) +
-                        0.7152f * android.graphics.Color.green(pixel) +
-                        0.0722f * android.graphics.Color.blue(pixel)
-                    count++
-                }
-                x += step
-            }
-            y += step
-        }
-        return if (count == 0) 1f else (sum / count) / 255f
     }
 
     override fun setAlpha(alpha: Int) {
