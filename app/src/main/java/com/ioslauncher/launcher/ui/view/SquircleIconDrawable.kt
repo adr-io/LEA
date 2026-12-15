@@ -394,6 +394,10 @@ class SquircleIconDrawable(
     }
 
     private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {
+        if (style == STYLE_PLAIN) {
+            drawPlain(canvas, width, height)
+            return
+        }
         // Material U themed icons keep a margin of container around the glyph.
         val inset = if (style == STYLE_MATERIAL) (width * 0.06f).toInt() else 0
         val target = Rect(inset, inset, width - inset, height - inset)
@@ -424,6 +428,52 @@ class SquircleIconDrawable(
             }
         }
         source.setBounds(target)
+        source.draw(canvas)
+    }
+
+    /**
+     * Android Legacy rendering, oriented at the classic Apple icons of
+     * 2000-2014 (OS X / early iOS era): no squircle, no box, no circle —
+     * the artwork keeps its own shape on transparency. Adaptive icons
+     * contribute only their foreground layer, scaled up so the glyph
+     * fills the tile instead of sitting small in its safe zone; legacy
+     * bitmaps are contained with their aspect preserved.
+     */
+    private fun drawPlain(canvas: Canvas, width: Int, height: Int) {
+        val foreground =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                source is AdaptiveIconDrawable
+            ) {
+                try {
+                    (source as AdaptiveIconDrawable).foreground
+                } catch (_: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+        if (foreground != null) {
+            val grow = (width * 0.22f).toInt()
+            foreground.setBounds(-grow, -grow, width + grow, height + grow)
+            foreground.draw(canvas)
+            return
+        }
+        val intrinsicW = source.intrinsicWidth
+        val intrinsicH = source.intrinsicHeight
+        if (intrinsicW <= 0 || intrinsicH <= 0) {
+            source.setBounds(0, 0, width, height)
+            source.draw(canvas)
+            return
+        }
+        val scale = minOf(
+            width.toFloat() / intrinsicW,
+            height.toFloat() / intrinsicH
+        )
+        val drawW = (intrinsicW * scale).toInt().coerceAtLeast(1)
+        val drawH = (intrinsicH * scale).toInt().coerceAtLeast(1)
+        val left = (width - drawW) / 2
+        val top = (height - drawH) / 2
+        source.setBounds(left, top, left + drawW, top + drawH)
         source.draw(canvas)
     }
 
