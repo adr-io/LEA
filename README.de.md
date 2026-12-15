@@ -76,7 +76,9 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   (Samsung-Android-4.x-Kacheln von 2013 (Galaxy S3/S4/S5) plus formtreue Cutouts
   für nicht zugeordnete Apps: kein Squircle, kein Rahmen, kein Glanz – dunkle
   Glyphen werden hell eingefärbt und bleiben lesbar). Die Oberfläche folgt dem Design:
-  Liquid Glass ergänzt die Glas-Squircle-Kante, Material U rendert tonal/monochrom angepasste Icons.
+  Liquid Glass ergänzt die Glas-Squircle-Kante, Material U rendert tonal/monochrom angepasste Icons,
+  deren Farbe unter **Einstellungen → Darstellung → Material-U-Iconfarbe** einstellbar ist:
+  automatisch aus dem System-Hintergrund abgeleitet oder als feste Voreinstellung.
 - **Lokalisierung**: Englisch ist die Standardsprache der Ressourcen, Deutsch liegt als vollständige
   Übersetzung bei. Standardmäßig folgt der Launcher der Android-Systemsprache; unter
   **Einstellungen → Sprache** lässt sich Deutsch oder Englisch auch fest einstellen.
@@ -166,10 +168,10 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.4.4](https://github.com/adr-io/LEA/releases/tag/v1.4.4):
+[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5):
 
 ```bash
-adb install -r LEA-1.4.4-release.apk
+adb install -r LEA-1.4.5-release.apk
 ```
 
 Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
