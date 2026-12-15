@@ -45,6 +45,7 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 ## Done — erledigt
 
 <!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
+- [x] v1.4.4: Legacy-Icons ohne Rahmen finalisiert (formtreue Cutouts wie Apple 2000–2014, dunkle Glyphen hell eingefärbt, verschachtelte Adaptive Icons fallen aufs vollständige Motiv zurück).
 - [x] v1.4.3: Legacy-Icons an altem Android orientiert (Galaxy S3/S4/S5): echte Samsung-4.x-Motive (2013) aus der Drive-Sammlung als Pack; übrige Apps als formtreue Cutouts ohne Rahmen, dunkle Glyphen hell eingefärbt; verschachtelte Adaptive Icons (Vanadium/Chrome) fallen aufs vollständige Motiv zurück.
 - [x] v1.4.2: Legacy-Icons als formtreue Cutouts ohne Rahmen (Apple-Stil 2000–2014); unleserlich dunkle Glyphen werden hell eingefärbt, deckende Motive bleiben vollständig erhalten.
 - [x] v1.4.1: Bedienung ohne Schnickschnack – wandernde Glanzkante beim Seitenwechsel entfernt (statisch), Sheen-Overlays auf Tablets deaktiviert, Haltezeit für den Bearbeitungsmodus auf normales Long-Press-Maß (500 ms), größerer Widget-Optionen-Griff (36 dp).
