@@ -456,8 +456,10 @@ class SquircleIconDrawable(
             }
         if (foreground != null) {
             val grow = (width * 0.22f).toInt()
-            foreground.setBounds(-grow, -grow, width + grow, height + grow)
+            // Probe first: it renders the drawable at 24px and leaves its
+            // bounds there, so the grown bounds are applied afterwards.
             val (lum, spread) = foregroundProbe(foreground)
+            foreground.setBounds(-grow, -grow, width + grow, height + grow)
             if (lum < 0.38f && spread < 48f) {
                 foreground.mutate().setColorFilter(
                     0xFFE8ECF5.toInt(), PorterDuff.Mode.SRC_IN
