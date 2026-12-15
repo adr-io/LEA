@@ -45,6 +45,7 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 ## Done — erledigt
 
 <!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
+- [x] v1.4.1: Bedienung ohne Schnickschnack – wandernde Glanzkante beim Seitenwechsel entfernt (statisch), Sheen-Overlays auf Tablets deaktiviert, Haltezeit für den Bearbeitungsmodus auf normales Long-Press-Maß (500 ms), größerer Widget-Optionen-Griff (36 dp).
 - [x] v1.4.0: Komplettes Theme-Aussehen überarbeitet und feingeschliffen (konsistente Radien/Töne beider Themes, Sidebar-Auswahl tonal, Glas-Flächen Material deckender).
 - [x] v1.4.0: Material-U-Theme weiter ausgearbeitet (alle Icons angepasst: Monochrom-Silhouette/Wash, tonale Sidebar-Pille, Pillen-Buttons).
 - [x] v1.4.0: Optionale Widgets auf Startseiten umgesetzt (per Menü zwischen Widget-Seite und App-Seiten verschiebbar; Hinzufügen von einer App-Seite platziert dort, volle Breite oben).

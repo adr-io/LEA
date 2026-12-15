@@ -166,10 +166,10 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.4.0](https://github.com/adr-io/LEA/releases/tag/v1.4.0):
+[Releases → v1.4.1](https://github.com/adr-io/LEA/releases/tag/v1.4.1):
 
 ```bash
-adb install -r LEA-1.4.0-release.apk
+adb install -r LEA-1.4.1-release.apk
 ```
 
 Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
