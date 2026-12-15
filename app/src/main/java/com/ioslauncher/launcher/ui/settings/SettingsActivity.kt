@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -476,6 +477,14 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
+            findPreference<Preference>("material_icon_color")?.apply {
+                updateTintSummary()
+                setOnPreferenceClickListener {
+                    showMaterialTintDialog()
+                    true
+                }
+            }
+
             findPreference<Preference>("backup_restore")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), BackupRestoreActivity::class.java))
                 true
@@ -752,6 +761,147 @@ class SettingsActivity : AppCompatActivity() {
                 .apply()
             updateWallpaperSummary()
             Toast.makeText(context, R.string.wallpaper, Toast.LENGTH_SHORT).show()
+        }
+
+        private fun updateTintSummary() {
+            val prefs = requireContext()
+                .getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            val value = prefs.getString(LauncherTheme.PREF_TINT, "auto") ?: "auto"
+            val names = resources.getStringArray(R.array.material_tint_names)
+            val values = resources.getStringArray(R.array.material_tint_values)
+            val index = values.indexOfFirst { it.toString() == value }
+            findPreference<Preference>("material_icon_color")?.summary =
+                if (index >= 0) names[index] else getString(R.string.material_icon_color_summary)
+        }
+
+        /** Colour choice for Material U icons: automatic dynamic colour
+         *  from the system wallpaper, or one of the fixed tonal presets.
+         *  Picking a colour re-skins the Material U theme accent and all
+         *  tinted icons at once (settings recreate; the launcher picks the
+         *  new tint up in onResume). */
+        private fun showMaterialTintDialog() {
+            val context = requireContext()
+            val palette = LauncherTheme.palette(context)
+            val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+            val current = prefs.getString(LauncherTheme.PREF_TINT, "auto") ?: "auto"
+            val names = resources.getStringArray(R.array.material_tint_names)
+            val values = resources.getStringArray(R.array.material_tint_values)
+            var dialog: android.app.Dialog? = null
+
+            val card = IosSheets.card(context)
+            card.addView(IosSheets.title(context, getString(R.string.material_icon_color)))
+            card.addView(
+                IosSheets.hairline(context),
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+            values.forEachIndexed { index, rawValue ->
+                val value = rawValue.toString()
+                val swatch = if (value == "auto") {
+                    LauncherTheme.materialIconTint(context)
+                } else {
+                    try {
+                        Color.parseColor(value)
+                    } catch (_: Exception) {
+                        palette.accent
+                    }
+                }
+                if (index > 0) {
+                    card.addView(
+                        IosSheets.hairline(context),
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        )
+                    )
+                }
+                card.addView(
+                    tintRow(context, names[index], swatch, value == current, palette) {
+                        prefs.edit().putString(LauncherTheme.PREF_TINT, value).apply()
+                        LauncherTheme.invalidateTintCache()
+                        updateTintSummary()
+                        dialog?.dismiss()
+                        Handler(Looper.getMainLooper()).post {
+                            if (isAdded) requireActivity().recreate()
+                        }
+                    },
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                )
+            }
+
+            val root = IosSheets.root(context)
+            root.addView(
+                card,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+            root.addView(IosSheets.spacer(context))
+            root.addView(
+                IosSheets.standalone(context, getString(R.string.cancel)) {
+                    dialog?.dismiss()
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+            dialog = IosSheets.show(context, root)
+        }
+
+        private fun tintRow(
+            context: Context,
+            label: String,
+            swatch: Int,
+            selected: Boolean,
+            palette: ThemePalette,
+            onClick: () -> Unit
+        ): LinearLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dpToPx(54)
+            setPadding(dpToPx(18), dpToPx(8), dpToPx(22), dpToPx(8))
+            val dot = View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(swatch)
+                    setStroke(dpToPx(1), palette.cardStroke)
+                }
+                layoutParams = LinearLayout.LayoutParams(dpToPx(30), dpToPx(30))
+            }
+            addView(dot)
+            addView(
+                TextView(context).apply {
+                    text = label
+                    textSize = 16f
+                    setTextColor(palette.textPrimary)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = dpToPx(14) }
+                }
+            )
+            addView(
+                View(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                }
+            )
+            if (selected) {
+                addView(
+                    TextView(context).apply {
+                        text = "✓"
+                        textSize = 18f
+                        setTextColor(palette.accent)
+                    }
+                )
+            }
+            setOnClickListener { onClick() }
         }
 
         private fun showAboutDialog() {

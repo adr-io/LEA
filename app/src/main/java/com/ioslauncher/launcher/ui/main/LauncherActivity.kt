@@ -140,6 +140,7 @@ class LauncherActivity : AppCompatActivity() {
     private var showNotificationCount = true
     private var appliedIconPack: String? = null
     private var appliedIconStyle: String? = null
+    private var appliedTint: Int = SquircleIconDrawable.DEFAULT_TINT
 
     private var isEditMode = false
     private var savedLayoutApplied = false
@@ -286,6 +287,7 @@ class LauncherActivity : AppCompatActivity() {
                 SquircleIconDrawable.STYLE_MATERIAL
             else -> SquircleIconDrawable.STYLE_GLASS
         }
+        appliedTint = LauncherTheme.materialIconTint(this)
     }
 
     private fun animDuration(base: Long): Long =
@@ -822,6 +824,8 @@ class LauncherActivity : AppCompatActivity() {
         val previousGrid = gridColumns
         val previousRows = gridRows
         val previousTheme = appliedTheme
+        val previousTint = appliedTint
+        LauncherTheme.invalidateTintCache()
         val previousIcon = iconScale
         val previousAnimations = animationsEnabled
         val previousSearch = showSearchBar
@@ -833,7 +837,9 @@ class LauncherActivity : AppCompatActivity() {
         if (previousTheme != appliedTheme) {
             applyThemeChrome()
         }
-        if (previousIconPack != appliedIconPack || previousIconStyle != appliedIconStyle) {
+        if (previousIconPack != appliedIconPack || previousIconStyle != appliedIconStyle ||
+            previousTint != appliedTint
+        ) {
             lastAppsHash = 0
             folderItemCache.clear()
         }
@@ -853,7 +859,8 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         if (previousGrid != gridColumns || previousRows != gridRows ||
-            previousTheme != appliedTheme || previousIcon != iconScale ||
+            previousTheme != appliedTheme || previousTint != appliedTint ||
+            previousIcon != iconScale ||
             previousAnimations != animationsEnabled || previousSearch != showSearchBar ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
@@ -894,7 +901,8 @@ class LauncherActivity : AppCompatActivity() {
         appRepository.apps.observe(this, Observer { apps ->
             val hash = (
                 apps.joinToString("|") { it.packageName } + "|" + appliedIconPack + "|" +
-                    appliedIconStyle + "|custom:" + customIconRepository.version()
+                    appliedIconStyle + "|tint:" + appliedTint +
+                    "|custom:" + customIconRepository.version()
                 ).hashCode()
             if (hash == lastAppsHash && savedLayoutApplied) return@Observer
             lastAppsHash = hash
@@ -2590,7 +2598,7 @@ class LauncherActivity : AppCompatActivity() {
                     layoutParams = LinearLayout.LayoutParams(dpToPx(40f), dpToPx(40f))
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     val appIcon = runCatching { pm.getApplicationIcon(item.provider.provider.packageName) }.getOrNull()
-                    setImageDrawable(appIcon?.let { SquircleIconDrawable(it, appliedIconStyle ?: SquircleIconDrawable.STYLE_GLASS) })
+                    setImageDrawable(appIcon?.let { SquircleIconDrawable(it, appliedIconStyle ?: SquircleIconDrawable.STYLE_GLASS, appliedTint) })
                 }
                 val labels = LinearLayout(this@LauncherActivity).apply {
                     orientation = LinearLayout.VERTICAL

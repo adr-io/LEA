@@ -232,6 +232,7 @@ class CustomIconsActivity : AppCompatActivity() {
                     SquircleIconDrawable.STYLE_MATERIAL
                 else -> SquircleIconDrawable.STYLE_GLASS
             }
+            val tint = LauncherTheme.materialIconTint(context)
 
             val items = resolveInfos
                 .asSequence()
@@ -249,7 +250,7 @@ class CustomIconsActivity : AppCompatActivity() {
                         label = runCatching { info.loadLabel(pm).toString() }
                             .getOrElse { packageName },
                         packageName = packageName,
-                        icon = base?.let { SquircleIconDrawable(it, style) },
+                        icon = base?.let { SquircleIconDrawable(it, style, tint) },
                         custom = custom
                     )
                 }

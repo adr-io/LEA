@@ -36,7 +36,8 @@ import kotlin.math.sin
  */
 class SquircleIconDrawable(
     private val source: Drawable,
-    private val style: String = STYLE_GLASS
+    private val style: String = STYLE_GLASS,
+    private val tintColor: Int = DEFAULT_TINT
 ) : Drawable() {
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -216,7 +217,7 @@ class SquircleIconDrawable(
             if (monochrome != null) {
                 monochrome.setBounds(0, 0, width, height)
                 monochrome.mutate()
-                    .setColorFilter(0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN)
+                    .setColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
                 monochrome.draw(canvas)
                 monochrome.setColorFilter(null)
                 return
@@ -253,7 +254,7 @@ class SquircleIconDrawable(
                     }
                     val tintPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
                         colorFilter = PorterDuffColorFilter(
-                            0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN
+                            tintColor, PorterDuff.Mode.SRC_IN
                         )
                     }
                     canvas.drawBitmap(temp, 0f, 0f, tintPaint)
@@ -288,7 +289,7 @@ class SquircleIconDrawable(
                 val tintPaint =
                     Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
                         colorFilter = PorterDuffColorFilter(
-                            0xFFA8C7FA.toInt(), PorterDuff.Mode.SRC_IN
+                            tintColor, PorterDuff.Mode.SRC_IN
                         )
                     }
                 canvas.drawBitmap(temp, inset.toFloat(), inset.toFloat(), tintPaint)
@@ -304,7 +305,7 @@ class SquircleIconDrawable(
                 }
                 mutedCanvas.drawBitmap(temp, 0f, 0f, satPaint)
                 val wash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xFFA8C7FA.toInt()
+                    color = tintColor
                     alpha = 56
                     xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
                 }
@@ -681,6 +682,9 @@ class SquircleIconDrawable(
     }
 
     companion object {
+        /** Fallback Material U tint when no explicit colour is passed. */
+        const val DEFAULT_TINT: Int = 0xFFA8C7FA.toInt()
+
         const val STEPS = 96
         const val EXPONENT = 5f
 

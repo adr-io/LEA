@@ -28,6 +28,19 @@
         <item>legacy</item>
     </string-array>
 
+    <string-array name="material_tint_values">
+        <item>auto</item>
+        <item>#A8C7FA</item>
+        <item>#D0BCFF</item>
+        <item>#FFB1C1</item>
+        <item>#FFB4AB</item>
+        <item>#FFDDB3</item>
+        <item>#F9DE8B</item>
+        <item>#8FD18B</item>
+        <item>#7AD3C3</item>
+        <item>#C4C6D0</item>
+    </string-array>
+
     <string-array name="launcher_theme_entries">
         <item>iOS Liquid Glass</item>
         <item>Material U</item>

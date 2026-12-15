@@ -53,7 +53,17 @@ class AppRepository(private val context: Context) {
                     val customIcon = customIcons.loadIcon(app.packageName)
                     val packedIcon = iconPack?.iconFor(app.intent?.component)
                     val icon = (customIcon ?: packedIcon ?: app.icon)
-                        ?.let { SquircleIconDrawable(it, style) }
+                        ?.let {
+                            SquircleIconDrawable(
+                                it,
+                                style,
+                                if (style == SquircleIconDrawable.STYLE_MATERIAL) {
+                                    LauncherTheme.materialIconTint(context)
+                                } else {
+                                    SquircleIconDrawable.DEFAULT_TINT
+                                }
+                            )
+                        }
                     app.copy(icon = icon)
                 }
                 .filter { it.packageName !in hidden }

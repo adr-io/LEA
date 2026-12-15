@@ -99,6 +99,20 @@
     <string name="settings_backup">Sichern &amp; Wiederherstellen</string>
     <string name="settings_about">Info</string>
     <string name="launcher_theme">Design</string>
+    <string name="material_icon_color">Material-U-Iconfarbe</string>
+    <string name="material_icon_color_summary">Automatisch vom Hintergrundbild oder Farbe wählen</string>
+    <string-array name="material_tint_names">
+        <item>Automatisch (Hintergrundbild)</item>
+        <item>Blau</item>
+        <item>Lila</item>
+        <item>Rosa</item>
+        <item>Rot</item>
+        <item>Orange</item>
+        <item>Gelb</item>
+        <item>Grün</item>
+        <item>Türkis</item>
+        <item>Grau</item>
+    </string-array>
     <string name="launcher_theme_summary">iOS Liquid Glass oder Material U (Material You)</string>
     <string name="wallpaper_summary_default">System-Hintergrundbild aktiv – eigenes auswählen</string>
     <string name="wallpaper_summary_custom">Eigenes Hintergrundbild aktiv – tippen zum Ändern</string>

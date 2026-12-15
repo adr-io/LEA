@@ -43,6 +43,12 @@
                 android:defaultValue="ios"
                 android:dialogTitle="@string/launcher_theme" />
 
+        <Preference
+            android:key="material_icon_color"
+            android:icon="@drawable/settings_ic_tint"
+            android:title="@string/material_icon_color"
+            android:summary="@string/material_icon_color_summary" />
+
             <com.ioslauncher.launcher.ui.settings.ChevronPreference
                 android:key="wallpaper"
                 android:icon="@drawable/settings_ic_wallpaper"

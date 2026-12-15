@@ -99,6 +99,20 @@
     <string name="settings_backup">Backup &amp; restore</string>
     <string name="settings_about">About</string>
     <string name="launcher_theme">Theme</string>
+    <string name="material_icon_color">Material U icon color</string>
+    <string name="material_icon_color_summary">Automatic from wallpaper or pick a tint</string>
+    <string-array name="material_tint_names">
+        <item>Automatic (wallpaper)</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Yellow</item>
+        <item>Green</item>
+        <item>Teal</item>
+        <item>Grey</item>
+    </string-array>
     <string name="launcher_theme_summary">iOS Liquid Glass or Material U (Material You)</string>
     <string name="wallpaper_summary_default">System wallpaper active – tap to choose your own</string>
     <string name="wallpaper_summary_custom">Custom wallpaper active – tap to change</string>
