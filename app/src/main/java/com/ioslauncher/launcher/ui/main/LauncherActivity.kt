@@ -707,6 +707,14 @@ class LauncherActivity : AppCompatActivity() {
         applyThemeChrome()
     }
 
+    /** Phone icons stay at 60 dp until a dense grid would make them overlap. */
+    private fun homeIconSizeDp(): Float {
+        val base = ResponsiveLayout.iconSizeDp(this, iconScale)
+        if (ResponsiveLayout.isTablet(this)) return base
+        val cell = (resources.configuration.screenWidthDp - 44f) / gridColumns.coerceAtLeast(1)
+        return base.coerceAtMost(cell * 0.72f).coerceAtLeast(40f)
+    }
+
     private fun dockHeightPx(): Int {
         val icon = ResponsiveLayout.iconSizeDp(this, iconScale)
         return dpToPx(if (icon > 80f) 104f else 96f)
@@ -1373,8 +1381,7 @@ class LauncherActivity : AppCompatActivity() {
             ).apply { gravity = Gravity.CENTER }
         }
 
-        val iconSize = ResponsiveLayout.iconSizeDp(this@LauncherActivity, iconScale)
-            .toInt().coerceAtLeast(40)
+        val iconSize = homeIconSizeDp().toInt()
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
@@ -1407,7 +1414,7 @@ class LauncherActivity : AppCompatActivity() {
 
         val uninstall = TextView(this).apply {
             id = R.id.uninstall_badge
-            layoutParams = FrameLayout.LayoutParams(dpToPx(36f), dpToPx(36f)).apply {
+            layoutParams = FrameLayout.LayoutParams(dpToPx(44f), dpToPx(44f)).apply {
                 gravity = Gravity.TOP or Gravity.START
                 topMargin = dpToPx(-6f)
                 marginStart = dpToPx(-6f)
