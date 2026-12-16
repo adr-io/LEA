@@ -646,8 +646,10 @@ class LauncherActivity : AppCompatActivity() {
             val dockPalette = LauncherTheme.palette(this@LauncherActivity)
             GlassUi.prepare(
                 this, dockPalette.dockRadiusDp,
+                addSheen = !ResponsiveLayout.isTablet(this@LauncherActivity),
                 tintColor = dockPalette.dockGlassTint
             )
+            edgeHighlightOpacity = 180f
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
             // the pill nearly vanished). The hardware-blur fallback renders a
             // proper frost on every API level, so the dock deliberately uses it.
@@ -1274,8 +1276,7 @@ class LauncherActivity : AppCompatActivity() {
             setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
             addView(TextView(this@LauncherActivity).apply {
                 text = title
-                textSize = 11f
-                letterSpacing = 0.08f
+                textSize = 13f
                 setTextColor(palette.textSecondary)
             })
             addView(TextView(this@LauncherActivity).apply {
@@ -1494,6 +1495,10 @@ class LauncherActivity : AppCompatActivity() {
                 val runnable = Runnable { armed() }
                 view.tag = EditHold(x, y) { view.removeCallbacks(runnable) }
                 view.postDelayed(runnable, editHoldTimeout)
+                if (animationsEnabled && view.findViewById<View>(R.id.app_icon) != null) {
+                    view.animate().scaleX(0.96f).scaleY(0.96f)
+                        .setDuration(animDuration(120)).start()
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 (view.tag as? EditHold)?.let { hold ->
@@ -1505,6 +1510,9 @@ class LauncherActivity : AppCompatActivity() {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 (view.tag as? EditHold)?.let { hold -> hold.onCancel() }
                 view.tag = null
+                if (view.findViewById<View>(R.id.app_icon) != null) {
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(animDuration(120)).start()
+                }
             }
         }
     }
@@ -1699,7 +1707,7 @@ class LauncherActivity : AppCompatActivity() {
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            minHeight = dpToPx(38f)
+            minHeight = dpToPx(44f)
             if (round) {
                 setPadding(dpToPx(14f), dpToPx(8f), dpToPx(14f), dpToPx(8f))
             } else {

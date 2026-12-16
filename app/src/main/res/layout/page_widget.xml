@@ -29,7 +29,7 @@
             app:cornerRadius="18dp"
             app:dispersionStrength="0.05"
             app:glassMaterial="regular"
-            app:glassTint="#59FFFFFF"
+            app:glassTint="#A6FFFFFF"
             app:refractionFalloff="2"
             app:refractionHeight="12dp"
             app:sensorHighlight="true">
@@ -71,7 +71,7 @@
             app:cornerRadius="20dp"
             app:dispersionStrength="0.12"
             app:glassMaterial="regular"
-            app:glassTint="#59FFFFFF"
+            app:glassTint="#A6FFFFFF"
             app:refractionFalloff="2"
             app:refractionHeight="12dp"
             app:sensorHighlight="true">

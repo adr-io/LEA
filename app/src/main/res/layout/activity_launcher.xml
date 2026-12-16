@@ -59,7 +59,7 @@
             app:refractionFalloff="2"
             app:dispersionStrength="0.0"
             app:adaptiveTint="false"
-            app:glassTint="#73FFFFFF"
+            app:glassTint="#B3FFFFFF"
             app:backdropSourceId="@id/wallpaper" />
 
         <LinearLayout
