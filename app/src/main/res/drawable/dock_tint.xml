@@ -1,8 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Ink capsule behind the dock icons. Runtime theme chrome replaces this. -->
+<!-- Soft frost over the wallpaper. The theme chrome replaces this at runtime. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#D214120E" />
-    <corners android:radius="28dp" />
-    <stroke android:width="1dp" android:color="#55E4A15A" />
+    <gradient
+        android:angle="270"
+        android:startColor="#66FFFFFF"
+        android:centerColor="#40FFFFFF"
+        android:endColor="#26FFFFFF" />
+    <corners android:radius="32dp" />
+    <stroke android:width="1dp" android:color="#80FFFFFF" />
 </shape>

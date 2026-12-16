@@ -4,9 +4,10 @@
 
 **LΞA** is a slim Android launcher: every app lives directly on the home
 screen pages — no app drawer — with widgets on their own page on the left.
-The home screen uses the **Atelier** look: warm ink, cream labels and a copper
-accent, with a floating dock instead of a full-width shelf. Search and
-suggestions still sample the wallpaper through the Liquid Glass library.
+The home screen is **Liquid Glass**: frosted translucent surfaces, a thin bright
+rim, soft shadows and large rounded corners over the wallpaper. Atelier keeps a
+warm rim and Material U a cool one, but both sit in that same glass. The dock
+floats. The first home page shows a clock, a weather placeholder and today's date.
 
 > Inspired by the [Bliss Launcher](https://doc.e.foundation/os/apps/bliss-launcher/) and the design
 > language of classic Apple devices ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
@@ -59,7 +60,7 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Bliss-style layout**: widget page at the far left (position 0), followed by the app pages; the
   launcher starts on the first app page.
 - **No app drawer**: every installed app sits directly on a home page (4×6).
-- **Floating dock**: four favorites in a rounded ink capsule, lifted above the navigation bar and width-capped on tablets, visible on all pages.
+- **Floating glass dock**: four favorites in a frosted, rounded capsule with a bright rim and a soft shadow, lifted above the navigation bar.
 - **Widget page**: search bar, suggestions (recently used apps) and a scrollable area that stacks
   **any number of widgets**; each one can be resized, moved up/down, configured and removed through
   its `⋯` handle. Height and order persist across reboots. Widgets can also live on the

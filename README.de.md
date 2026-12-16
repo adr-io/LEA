@@ -4,9 +4,10 @@
 
 **LΞA** (früher „iOS Launcher“) ist ein schlanker Android-Launcher: alle Apps direkt auf
 Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links.
-Der Startbildschirm nutzt **Atelier**: warme Tinte, cremefarbene Beschriftungen und
-einen Kupfer-Akzent, mit einem schwebenden Dock. Suche und Vorschläge lesen das
-Hintergrundbild weiterhin über die Liquid-Glass-Bibliothek.
+Der Startbildschirm ist **Liquid Glass**: mattierte, durchscheinende Flächen, ein
+heller feiner Rand, weiche Schatten und großzügige Rundungen über dem Hintergrundbild.
+Atelier behält einen warmen Rand, Material U einen kühlen; beide sitzen in demselben Glas.
+Das Dock schwebt. Die erste Startseite zeigt Uhr, einen Wetter-Platzhalter und das Datum.
 
 > Inspiriert von [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) und
 > der Designwelt klassischer Apple-Geräte ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
@@ -58,7 +59,7 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
 
 - **Bliss-Layout**: Widget-Seite ganz links (Position 0), danach die App-Seiten; Start auf der ersten App-Seite.
 - **Keine App-Schublade**: Jede installierte App liegt direkt auf einer Startbildschirmseite (4×6).
-- **Schwebendes Dock**: Vier Favoriten in einer abgerundeten Tinten-Kapsel, über der Navigationsleiste und auf Tablets in der Breite begrenzt; auf allen Seiten sichtbar.
+- **Schwebendes Glas-Dock**: Vier Favoriten in einer mattierten Kapsel mit hellem Rand und weichem Schatten, über der Navigationsleiste.
 - **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und ein scrollbarer Bereich,
   der **beliebig viele Widgets** untereinander stapelt. Jedes lässt sich über sein `⋯`-Menü in der
   Höhe ändern, nach oben/unten verschieben, einrichten und entfernen; Reihenfolge und Höhen bleiben

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.ioslauncher.launcher.R
+import com.ioslauncher.launcher.ui.view.GlassIconDrawable
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
@@ -35,7 +36,8 @@ class AppRepository(private val context: Context) {
                         // Only the essentials: treatment follows theme + pack.
             // Legacy pack always draws plain; otherwise the Material U
             // theme uses flat Material U icons, Liquid Glass the glass rim.
-            val pack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+            val pack = prefs.getString("icon_pack", "glass") ?: "glass"
+            val glassPack = pack == "glass"
             val style = when {
                 pack == "legacy" -> SquircleIconDrawable.STYLE_PLAIN
                 LauncherTheme.current(context) == LauncherThemeId.MATERIAL ->
@@ -49,9 +51,11 @@ class AppRepository(private val context: Context) {
                     val app = AppInfo.fromResolveInfo(resolveInfo, pm)
                     // A per-app image always wins over icon packs and system icons.
                     val customIcon = customIcons.loadIcon(app.packageName)
-                    val packedIcon = iconPack?.iconFor(app.intent?.component)
-                    val icon = (customIcon ?: packedIcon ?: app.icon)
-                        ?.let {
+                    val icon = if (customIcon == null && glassPack) {
+                        GlassIconDrawable(app.packageName, app.label)
+                    } else {
+                        val packedIcon = iconPack?.iconFor(app.intent?.component)
+                        (customIcon ?: packedIcon ?: app.icon)?.let {
                             SquircleIconDrawable(
                                 it,
                                 style,
@@ -62,6 +66,7 @@ class AppRepository(private val context: Context) {
                                 }
                             )
                         }
+                    }
                     app.copy(icon = icon)
                 }
                 .filter { it.packageName !in hidden }

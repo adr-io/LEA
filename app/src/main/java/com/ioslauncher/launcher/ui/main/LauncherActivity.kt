@@ -92,6 +92,8 @@ import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.ceil
@@ -203,6 +205,8 @@ class LauncherActivity : AppCompatActivity() {
         const val TYPE_APPS = 1
         const val VIEW_TYPE_APP_ITEM = 2
         const val VIEW_TYPE_WIDGET_ITEM = 3
+        const val VIEW_TYPE_GLANCE = 4
+        const val GLANCE_PREFIX = "__glance__"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -277,12 +281,12 @@ class LauncherActivity : AppCompatActivity() {
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
-        appliedIconPack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+        appliedIconPack = prefs.getString("icon_pack", "glass") ?: "glass"
         // Icon treatment is derived, not chosen: Legacy pack draws plain,
         // Material U theme uses flat Material U icons, Liquid Glass theme
         // the glass rim.
         appliedIconStyle = when {
-            prefs.getString("icon_pack", "plaguesur") == "legacy" ->
+            prefs.getString("icon_pack", "glass") == "legacy" ->
                 SquircleIconDrawable.STYLE_PLAIN
             appliedTheme == LauncherThemeId.MATERIAL ->
                 SquircleIconDrawable.STYLE_MATERIAL
@@ -715,6 +719,7 @@ class LauncherActivity : AppCompatActivity() {
                 params.marginEnd = side
                 dock.layoutParams = params
             }
+            dock.elevation = dpToPxF(10f)
         }
         findViewById<View>(R.id.dock_background)?.let { glass ->
             glass.layoutParams = glass.layoutParams.apply { this.height = dockHeight }
@@ -1155,6 +1160,95 @@ class LauncherActivity : AppCompatActivity() {
             val item = createDockItem()
             bindItem(item, app, compact = true)
             dock.addView(item)
+        }
+    }
+
+    private fun clockText(): String =
+        DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date())
+
+    private fun calendarText(): String =
+        DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date())
+
+    private fun frostCard(): android.graphics.drawable.GradientDrawable {
+        val palette = LauncherTheme.palette(this)
+        return android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dpToPxF(22f)
+            setColor(palette.widgetCardFill)
+            setStroke(dpToPx(1f).coerceAtLeast(1), palette.widgetCardStroke)
+        }
+    }
+
+    /** Clock, weather placeholder and today's date on the first home page. */
+    private fun buildGlanceRow(): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dpToPx(12f) }
+        }
+        row.addView(glanceCard(getString(R.string.glance_clock), clockText(), R.id.glance_clock_value), glanceLayout(1.35f))
+        row.addView(
+            glanceCard(
+                getString(R.string.glance_weather),
+                getString(R.string.glance_weather_value),
+                0,
+                getString(R.string.glance_weather_hint)
+            ),
+            glanceLayout(1f)
+        )
+        row.addView(
+            glanceCard(getString(R.string.glance_calendar), calendarText(), R.id.glance_calendar_value),
+            glanceLayout(1.15f)
+        )
+        return row
+    }
+
+    private fun glanceLayout(weight: Float) = LinearLayout.LayoutParams(0, dpToPx(108f), weight).apply {
+        marginStart = dpToPx(4f)
+        marginEnd = dpToPx(4f)
+    }
+
+    private fun glanceCard(title: String, value: String, valueId: Int, hint: String? = null): LinearLayout {
+        val palette = LauncherTheme.palette(this)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = frostCard()
+            elevation = dpToPxF(6f)
+            setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
+            addView(TextView(this@LauncherActivity).apply {
+                text = title
+                textSize = 11f
+                letterSpacing = 0.08f
+                setTextColor(palette.textSecondary)
+            })
+            addView(TextView(this@LauncherActivity).apply {
+                if (valueId != 0) id = valueId
+                text = value
+                textSize = 20f
+                setTextColor(palette.textPrimary)
+                setShadowLayer(8f, 0f, 1f, 0x66000000)
+            })
+            if (hint != null) {
+                addView(TextView(this@LauncherActivity).apply {
+                    text = hint
+                    textSize = 11f
+                    maxLines = 2
+                    setTextColor(palette.textHint)
+                })
+            }
+        }
+    }
+
+    private fun refreshGlance(grid: RecyclerView) {
+        for (index in 0 until grid.childCount) {
+            val child = grid.getChildAt(index)
+            if (child.tag != GLANCE_PREFIX) continue
+            child.findViewById<TextView>(R.id.glance_clock_value)?.text = clockText()
+            child.findViewById<TextView>(R.id.glance_calendar_value)?.text = calendarText()
         }
     }
 
@@ -3226,18 +3320,22 @@ class LauncherActivity : AppCompatActivity() {
         fun bind(pageIndex: Int) {
             (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
             appsGrid.setPadding(
-                dpToPx(12f),
-                dpToPx(4f),
-                dpToPx(12f),
-                dpToPx(112f)
+                dpToPx(16f),
+                dpToPx(8f),
+                dpToPx(16f),
+                dpToPx(156f)
             )
             val items = homeItems()
             val ranges = pageRanges(items)
             val (start, end) = ranges.getOrElse(pageIndex) { items.size to items.size }
-            val pageItems = if (start < items.size) {
-                items.subList(start, end.coerceAtMost(items.size))
-            } else {
-                emptyList()
+            val pageItems = ArrayList<AppInfo>()
+            if (pageIndex == 0) {
+                pageItems.add(
+                    AppInfo(packageName = GLANCE_PREFIX, label = "", isSystemApp = true)
+                )
+            }
+            if (start < items.size) {
+                pageItems.addAll(items.subList(start, end.coerceAtMost(items.size)))
             }
             // A cached page view is already populated; re-notifying would
             // rebuild every icon and cost an extra frame. Badges and the
@@ -3246,6 +3344,7 @@ class LauncherActivity : AppCompatActivity() {
                 adapter.boundIcons == pageItems.map { it.icon }
             ) {
                 refreshBadges()
+                refreshGlance(appsGrid)
                 return
             }
             adapter.setItems(pageItems)
@@ -3280,8 +3379,10 @@ class LauncherActivity : AppCompatActivity() {
 
         inner class WidgetViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
 
-        fun isWidgetAt(position: Int): Boolean =
-            items.getOrNull(position)?.packageName?.startsWith(WIDGET_PREFIX) == true
+        fun isWidgetAt(position: Int): Boolean {
+            val name = items.getOrNull(position)?.packageName ?: return false
+            return name.startsWith(WIDGET_PREFIX) || name == GLANCE_PREFIX
+        }
 
         fun sameItems(newItems: List<AppInfo>): Boolean {
             if (items.size != newItems.size) return false
@@ -3293,14 +3394,23 @@ class LauncherActivity : AppCompatActivity() {
             items.addAll(newItems)
         }
 
-        override fun getItemViewType(position: Int): Int =
-            if (items[position].packageName.startsWith(WIDGET_PREFIX)) {
-                VIEW_TYPE_WIDGET_ITEM
-            } else {
-                VIEW_TYPE_APP_ITEM
-            }
+        override fun getItemViewType(position: Int): Int = when {
+            items[position].packageName == GLANCE_PREFIX -> VIEW_TYPE_GLANCE
+            items[position].packageName.startsWith(WIDGET_PREFIX) -> VIEW_TYPE_WIDGET_ITEM
+            else -> VIEW_TYPE_APP_ITEM
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            if (viewType == VIEW_TYPE_GLANCE) {
+                val item = FrameLayout(this@LauncherActivity).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                    tag = GLANCE_PREFIX
+                }
+                return GlanceViewHolder(item)
+            }
             if (viewType == VIEW_TYPE_WIDGET_ITEM) {
                 val item = FrameLayout(this@LauncherActivity).apply {
                     layoutParams = RecyclerView.LayoutParams(
@@ -3323,7 +3433,14 @@ class LauncherActivity : AppCompatActivity() {
             return AppViewHolder(item)
         }
 
+        inner class GlanceViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder is GlanceViewHolder) {
+                holder.item.removeAllViews()
+                holder.item.addView(buildGlanceRow())
+                return
+            }
             if (holder is WidgetViewHolder) {
                 bindWidgetHolder(holder, items[position])
                 return

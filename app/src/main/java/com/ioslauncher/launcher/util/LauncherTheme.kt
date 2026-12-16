@@ -165,42 +165,42 @@ object LauncherTheme {
 
     private val IOS_PALETTE = ThemePalette(
         theme = LauncherThemeId.IOS,
-        accent = 0xFFE4A15A.toInt(),
-        destructive = 0xFFE15A45.toInt(),
-        textPrimary = 0xFFF4EFE6.toInt(),
-        textSecondary = 0xFFC9C0B2.toInt(),
-        textHint = 0x99C9C0B2.toInt(),
-        hairline = 0x24F4EFE6.toInt(),
-        cardStroke = 0x55E4A15A.toInt(),
-        sheetFill = 0xF21A1814.toInt(),
-        sheetRadiusDp = 22f,
-        glassTint = 0xC214120E.toInt(),
-        dockGlassTint = 0xD214120E.toInt(),
+        accent = 0xFF8EBAFF.toInt(),
+        destructive = 0xFFFF6B6B.toInt(),
+        textPrimary = 0xFFF7F4EF.toInt(),
+        textSecondary = 0xE6FFFFFF.toInt(),
+        textHint = 0x99FFFFFF.toInt(),
+        hairline = 0x33FFFFFF.toInt(),
+        cardStroke = 0x66FFFFFF.toInt(),
+        sheetFill = 0x8C241F1B.toInt(),
+        sheetRadiusDp = 28f,
+        glassTint = 0x59FFFFFF.toInt(),
+        dockGlassTint = 0x73FFFFFF.toInt(),
         dockTintColors = intArrayOf(
-            0xCC1A1814.toInt(), 0xD914120E.toInt(), 0xE614120E.toInt()
+            0x40FFFFFF.toInt(), 0x66FFFFFF.toInt(), 0x33FFFFFF.toInt()
         ),
-        toolbarRadiusDp = 20f,
-        searchRadiusDp = 18f,
-        searchFieldTint = 0x661A1814.toInt(),
-        searchFieldRadiusDp = 16f,
-        suggestionsRadiusDp = 20f,
-        settingsCardRadiusDp = 18f,
-        settingsCardFill = 0xE61A1814.toInt(),
-        settingsSheenTop = 0x22E4A15A.toInt(),
-        settingsSheenMid = 0x08F4EFE6.toInt(),
-        settingsRimTop = 0x66E4A15A.toInt(),
-        pillFill = 0xF02A241C.toInt(),
+        toolbarRadiusDp = 26f,
+        searchRadiusDp = 26f,
+        searchFieldTint = 0x40FFFFFF.toInt(),
+        searchFieldRadiusDp = 22f,
+        suggestionsRadiusDp = 28f,
+        settingsCardRadiusDp = 22f,
+        settingsCardFill = 0x66FFFFFF.toInt(),
+        settingsSheenTop = 0x55FFFFFF.toInt(),
+        settingsSheenMid = 0x14FFFFFF.toInt(),
+        settingsRimTop = 0x99FFFFFF.toInt(),
+        pillFill = 0x59FFFFFF.toInt(),
         pillRadiusDp = 999f,
-        folderFill = 0xF21C1914.toInt(),
-        folderRadiusDp = 26f,
-        folderOverlay = 0xC40E0D0B.toInt(),
-        widgetCardFill = 0xE61C1914.toInt(),
-        widgetCardStroke = 0x66E4A15A.toInt(),
-        widgetCardRadiusDp = 20f,
-        pageActive = 0xFFE4A15A.toInt(),
-        pageInactive = 0x66F4EFE6.toInt(),
-        sliderTrack = 0x33F4EFE6.toInt(),
-        dockRadiusDp = 28f
+        folderFill = 0x66FFFFFF.toInt(),
+        folderRadiusDp = 32f,
+        folderOverlay = 0x99110F0C.toInt(),
+        widgetCardFill = 0x55FFFFFF.toInt(),
+        widgetCardStroke = 0x80FFFFFF.toInt(),
+        widgetCardRadiusDp = 28f,
+        pageActive = 0xFFFFFFFF.toInt(),
+        pageInactive = 0x66FFFFFF.toInt(),
+        sliderTrack = 0x33FFFFFF.toInt(),
+        dockRadiusDp = 32f
     )
 
     private val MATERIAL_PALETTE = ThemePalette(
@@ -212,35 +212,35 @@ object LauncherTheme {
         textHint = 0x80C4C6D0.toInt(),
         hairline = 0x26FFFFFF.toInt(),
         cardStroke = 0x1FFFFFFF.toInt(),
-        sheetFill = 0xFF1E2027.toInt(), // surfaceContainer
+        sheetFill = 0x8C1A2030.toInt(),
         sheetRadiusDp = 28f, // M3 large shape
-        glassTint = 0xCC1A1C22.toInt(),
-        dockGlassTint = 0x66111318.toInt(), // surfaceDim
+        glassTint = 0x66A8C7FA.toInt(),
+        dockGlassTint = 0x73C2E7FF.toInt(),
         dockTintColors = intArrayOf(
-            0x66111318.toInt(), 0x80111318.toInt(), 0x99111318.toInt()
+            0x40C2E7FF.toInt(), 0x66A8C7FA.toInt(), 0x33FFFFFF.toInt()
         ),
-        toolbarRadiusDp = 16f,
-        searchRadiusDp = 26f, // M3 search bar is a full pill
-        searchFieldTint = 0x80232632.toInt(), // surfaceContainerHigh
+        toolbarRadiusDp = 26f,
+        searchRadiusDp = 28f,
+        searchFieldTint = 0x40FFFFFF.toInt(),
         searchFieldRadiusDp = 22f,
-        suggestionsRadiusDp = 16f,
-        settingsCardRadiusDp = 16f,
-        settingsCardFill = 0xD91E2027.toInt(),
-        settingsSheenTop = 0x08FFFFFF.toInt(),
-        settingsSheenMid = 0x00FFFFFF.toInt(),
-        settingsRimTop = 0x33A8C7FA.toInt(), // faint primary catch-light
-        pillFill = 0xFF004A77.toInt(), // primaryContainer
-        pillRadiusDp = 999f, // M3 buttons are full pills
-        folderFill = 0xF21E2027.toInt(),
-        folderRadiusDp = 28f,
+        suggestionsRadiusDp = 28f,
+        settingsCardRadiusDp = 24f,
+        settingsCardFill = 0x55FFFFFF.toInt(),
+        settingsSheenTop = 0x44FFFFFF.toInt(),
+        settingsSheenMid = 0x10A8C7FA.toInt(),
+        settingsRimTop = 0x66A8C7FA.toInt(),
+        pillFill = 0x66A8C7FA.toInt(),
+        pillRadiusDp = 999f,
+        folderFill = 0x55FFFFFF.toInt(),
+        folderRadiusDp = 32f,
         folderOverlay = 0xB3111318.toInt(),
-        widgetCardFill = 0xB31E2027.toInt(),
-        widgetCardStroke = 0x2644474F.toInt(), // outlineVariant
-        widgetCardRadiusDp = 16f,
+        widgetCardFill = 0x55FFFFFF.toInt(),
+        widgetCardStroke = 0x66A8C7FA.toInt(),
+        widgetCardRadiusDp = 28f,
         pageActive = 0xFFA8C7FA.toInt(),
         pageInactive = 0x80C4C6D0.toInt(),
         sliderTrack = 0x3344474F.toInt(),
-        dockRadiusDp = 24f
+        dockRadiusDp = 32f
     )
 
     fun current(context: Context): LauncherThemeId {

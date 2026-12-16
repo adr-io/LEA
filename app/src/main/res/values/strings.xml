@@ -53,8 +53,14 @@
     <string name="widget_unavailable">Widget unavailable – remove it and add it again</string>
     <string name="widget_options">Widget options</string>
     <string name="icon_pack">Icon pack</string>
-    <string name="icon_pack_summary">PlagueSur, Android Material U or Android Legacy icons</string>
+    <string name="icon_pack_summary">Glass, PlagueSur, Android Material U or Android Legacy</string>
+    <string name="icon_pack_glass">Glass</string>
     <string name="icon_pack_plaguesur">PlagueSur</string>
+    <string name="glance_clock">Clock</string>
+    <string name="glance_weather">Weather</string>
+    <string name="glance_weather_value">—</string>
+    <string name="glance_weather_hint">Add a weather source later</string>
+    <string name="glance_calendar">Calendar</string>
     <string name="icon_pack_materialu">Android Material U</string>
     <string name="icon_pack_legacy">Android Legacy</string>
     <string name="wallpaper_picker_missing">No image picker available</string>
