@@ -1,5 +1,6 @@
 package com.ioslauncher.launcher.ui.settings
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -59,6 +60,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
 
     private data class Info(val index: Int, val count: Int, val isHeader: Boolean = false)
 
+    @SuppressLint("RestrictedApi")
     private fun infoFor(parent: RecyclerView, view: View): Info? {
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return null

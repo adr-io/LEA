@@ -43,7 +43,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit"
+            android:letterSpacing="0.01"
             android:textColor="@color/on_surface"
             android:textSize="16sp" />
 
@@ -73,7 +74,7 @@
         android:importantForAccessibility="no"
         android:paddingStart="2dp"
         android:text="›"
-        android:textColor="#66EBEBF5"
+        android:textColor="#99E4A15A"
         android:textSize="22sp"
         android:visibility="gone" />
 </LinearLayout>

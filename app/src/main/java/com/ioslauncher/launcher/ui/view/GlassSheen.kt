@@ -32,15 +32,6 @@ object GlassSheen {
     fun unregister(target: Target) {
         targets.removeAll { it.get() === target || it.get() == null }
     }
-
-    /**
-     * @param positionFraction pager position plus scroll offset, e.g. 1.0 = page 1.
-     */
-    fun updateFromScroll(positionFraction: Float) {
-        targets.removeAll { it.get() == null }
-        val angle = positionFraction * 110f
-        targets.forEach { it.get()?.setSheenAngle(angle) }
-    }
 }
 
 /**

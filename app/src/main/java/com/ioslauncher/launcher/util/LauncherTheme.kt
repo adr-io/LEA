@@ -10,10 +10,10 @@ import android.graphics.drawable.GradientDrawable
 /**
  * Visual themes of the launcher.
  *
- * [IOS] is the original liquid-glass look. [MATERIAL] follows Google's
- * Material U (Material You) design: the dark tonal baseline palette
- * (primary #A8C7FA on surface #111318, containers #1E2027/#232632),
- * large rounded corners and full pill buttons instead of glass sheen.
+ * [IOS] is the Atelier look: warm ink, cream type and a copper accent on a
+ * floating dock. The preference value stays "ios" so saved theme choices
+ * keep working. [MATERIAL] follows Google's Material U (Material You) on a
+ * warmer dark surface, with large rounded corners and full pill buttons.
  */
 enum class LauncherThemeId(val prefValue: String) {
     IOS("ios"),
@@ -62,7 +62,8 @@ data class ThemePalette(
     val widgetCardRadiusDp: Float,
     val pageActive: Int,
     val pageInactive: Int,
-    val sliderTrack: Int
+    val sliderTrack: Int,
+    val dockRadiusDp: Float
 )
 
 object LauncherTheme {
@@ -164,41 +165,42 @@ object LauncherTheme {
 
     private val IOS_PALETTE = ThemePalette(
         theme = LauncherThemeId.IOS,
-        accent = 0xFF0A84FF.toInt(),
-        destructive = 0xFFFF453A.toInt(),
-        textPrimary = 0xFFFFFFFF.toInt(),
-        textSecondary = 0xFF98989E.toInt(),
-        textHint = 0x80FFFFFF.toInt(),
-        hairline = 0x1AFFFFFF.toInt(),
-        cardStroke = 0x24FFFFFF.toInt(),
-        sheetFill = 0xFF14141C.toInt(),
-        sheetRadiusDp = 16f,
-        glassTint = 0x2EFFFFFF.toInt(),
-        dockGlassTint = 0x52000000.toInt(),
+        accent = 0xFFE4A15A.toInt(),
+        destructive = 0xFFE15A45.toInt(),
+        textPrimary = 0xFFF4EFE6.toInt(),
+        textSecondary = 0xFFC9C0B2.toInt(),
+        textHint = 0x99C9C0B2.toInt(),
+        hairline = 0x24F4EFE6.toInt(),
+        cardStroke = 0x55E4A15A.toInt(),
+        sheetFill = 0xF21A1814.toInt(),
+        sheetRadiusDp = 22f,
+        glassTint = 0xC214120E.toInt(),
+        dockGlassTint = 0xD214120E.toInt(),
         dockTintColors = intArrayOf(
-            0x40000000.toInt(), 0x4D000000.toInt(), 0x66000000.toInt()
+            0xCC1A1814.toInt(), 0xD914120E.toInt(), 0xE614120E.toInt()
         ),
-        toolbarRadiusDp = 26f,
-        searchRadiusDp = 26f,
-        searchFieldTint = 0x26FFFFFF.toInt(),
-        searchFieldRadiusDp = 12f,
-        suggestionsRadiusDp = 24f,
-        settingsCardRadiusDp = 15f,
-        settingsCardFill = 0x66121A26.toInt(),
-        settingsSheenTop = 0x30FFFFFF.toInt(),
-        settingsSheenMid = 0x0FFFFFFF.toInt(),
-        settingsRimTop = 0x59FFFFFF.toInt(),
-        pillFill = 0x4D3C3C43.toInt(),
+        toolbarRadiusDp = 20f,
+        searchRadiusDp = 18f,
+        searchFieldTint = 0x661A1814.toInt(),
+        searchFieldRadiusDp = 16f,
+        suggestionsRadiusDp = 20f,
+        settingsCardRadiusDp = 18f,
+        settingsCardFill = 0xE61A1814.toInt(),
+        settingsSheenTop = 0x22E4A15A.toInt(),
+        settingsSheenMid = 0x08F4EFE6.toInt(),
+        settingsRimTop = 0x66E4A15A.toInt(),
+        pillFill = 0xF02A241C.toInt(),
         pillRadiusDp = 999f,
-        folderFill = 0xB312202E.toInt(),
-        folderRadiusDp = 28f,
-        folderOverlay = 0xD90A1622.toInt(),
-        widgetCardFill = 0x14FFFFFF.toInt(),
-        widgetCardStroke = 0x26FFFFFF.toInt(),
-        widgetCardRadiusDp = 24f,
-        pageActive = 0xFFFFFFFF.toInt(),
-        pageInactive = 0x80FFFFFF.toInt(),
-        sliderTrack = 0x33FFFFFF.toInt()
+        folderFill = 0xF21C1914.toInt(),
+        folderRadiusDp = 26f,
+        folderOverlay = 0xC40E0D0B.toInt(),
+        widgetCardFill = 0xE61C1914.toInt(),
+        widgetCardStroke = 0x66E4A15A.toInt(),
+        widgetCardRadiusDp = 20f,
+        pageActive = 0xFFE4A15A.toInt(),
+        pageInactive = 0x66F4EFE6.toInt(),
+        sliderTrack = 0x33F4EFE6.toInt(),
+        dockRadiusDp = 28f
     )
 
     private val MATERIAL_PALETTE = ThemePalette(
@@ -237,7 +239,8 @@ object LauncherTheme {
         widgetCardRadiusDp = 16f,
         pageActive = 0xFFA8C7FA.toInt(),
         pageInactive = 0x80C4C6D0.toInt(),
-        sliderTrack = 0x3344474F.toInt()
+        sliderTrack = 0x3344474F.toInt(),
+        dockRadiusDp = 24f
     )
 
     fun current(context: Context): LauncherThemeId {
@@ -300,16 +303,14 @@ object LauncherTheme {
 
     fun dockBackground(context: Context): Drawable {
         val p = palette(context)
-        return GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            p.dockTintColors
-        ).apply { shape = GradientDrawable.RECTANGLE }
+        return rounded(context, p.dockGlassTint, p.dockRadiusDp, p.cardStroke)
     }
 
     fun dotBackground(context: Context, active: Boolean): Drawable {
         val p = palette(context)
         return GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpToPx(context, 99f)
             setColor(if (active) p.pageActive else p.pageInactive)
         }
     }

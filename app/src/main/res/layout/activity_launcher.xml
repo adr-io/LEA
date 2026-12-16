@@ -35,19 +35,23 @@
         android:layout_height="match_parent"
         android:orientation="horizontal" />
 
-    <!-- Dock: classic iOS 7-10 full-width frosted shelf, flush with the bottom -->
+    <!-- Dock: floating capsule, lifted off the navigation bar -->
     <FrameLayout
         android:id="@+id/dock_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom">
+        android:layout_gravity="bottom"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="12dp"
+        android:clipChildren="false">
 
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
-            android:layout_height="96dp"
+            android:layout_height="78dp"
             android:layout_gravity="bottom"
-            app:cornerRadius="0dp"
+            app:cornerRadius="28dp"
             app:glassMaterial="regular"
             app:blurAmount="0.65"
             app:refractionHeight="0dp"
@@ -55,19 +59,13 @@
             app:refractionFalloff="2"
             app:dispersionStrength="0.0"
             app:adaptiveTint="false"
-            app:glassTint="#52000000"
+            app:glassTint="#D214120E"
             app:backdropSourceId="@id/wallpaper" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_gravity="top"
-            android:background="#26FFFFFF" />
 
         <LinearLayout
             android:id="@+id/dock_layout"
             android:layout_width="match_parent"
-            android:layout_height="96dp"
+            android:layout_height="78dp"
             android:layout_gravity="bottom"
             android:background="@drawable/dock_tint"
             android:orientation="horizontal"
@@ -76,7 +74,7 @@
             android:gravity="center_vertical" />
     </FrameLayout>
 
-    <!-- Page indicator (dots) -->
+    <!-- Page marks sit just above the floating dock -->
     <LinearLayout
         android:id="@+id/page_indicator"
         android:layout_width="wrap_content"
@@ -91,7 +89,7 @@
         android:id="@+id/folder_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#D90A1622"
+        android:background="#C40E0D0B"
         android:visibility="gone" />
 
     <!-- Bottom sheet overlay (home menu, search, widget picker, sliders) -->

@@ -3,8 +3,10 @@
 # LΞA — Liquid. Elevated. Aesthetic.
 
 **LΞA** (früher „iOS Launcher“) ist ein schlanker Android-Launcher: alle Apps direkt auf
-Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links – kombiniert mit
-modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
+Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links.
+Der Startbildschirm nutzt **Atelier**: warme Tinte, cremefarbene Beschriftungen und
+einen Kupfer-Akzent, mit einem schwebenden Dock. Suche und Vorschläge lesen das
+Hintergrundbild weiterhin über die Liquid-Glass-Bibliothek.
 
 > Inspiriert von [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) und
 > der Designwelt klassischer Apple-Geräte ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
@@ -48,14 +50,15 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
 | ![Einstellungen](screenshots/lea_settings.png) | ![Eigene Icons](screenshots/lea_custom_icons.png) |
 | **Gruppierte iOS-Karten** mit Sprache, Wallpaper-Effekten, Icon-Pack u. a. | **Bilder pro App** mit eigenem Badge, ZIP-Import/-Export und Zurücksetzen |
 
-> Die Screenshots wurden auf einem Pixel 7a (GrapheneOS) mit dem eingebauten iOS-Icon-Satz
-> des Launchers aufgenommen.
+> Die Screenshots stammen von einem Pixel 7a (GrapheneOS) aus Version 1.4.5, vor dem
+> Atelier-Umbau (schwebendes Dock, kupferfarbene Seitenmarken, cremefarbene Beschriftungen).
+> In dieser Umgebung gibt es kein Emulator-Display, daher wurde 1.4.6 nicht neu aufgenommen.
 
 ## Funktionen
 
 - **Bliss-Layout**: Widget-Seite ganz links (Position 0), danach die App-Seiten; Start auf der ersten App-Seite.
 - **Keine App-Schublade**: Jede installierte App liegt direkt auf einer Startbildschirmseite (4×6).
-- **iOS-Dock**: Vier Favoriten auf einer schwebenden Liquid-Glass-Pille; bleibt auf allen Seiten sichtbar.
+- **Schwebendes Dock**: Vier Favoriten in einer abgerundeten Tinten-Kapsel, über der Navigationsleiste und auf Tablets in der Breite begrenzt; auf allen Seiten sichtbar.
 - **Widget-Seite**: Suchleiste, Vorschläge (zuletzt verwendete Apps) und ein scrollbarer Bereich,
   der **beliebig viele Widgets** untereinander stapelt. Jedes lässt sich über sein `⋯`-Menü in der
   Höhe ändern, nach oben/unten verschieben, einrichten und entfernen; Reihenfolge und Höhen bleiben
@@ -91,7 +94,7 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
   Benachrichtigungs-Badges, versteckten Apps, Backup/Wiederherstellung und Info-Bereich mit Version.
   Auf Tablets im Querformat nutzt die Einstellungsseite ein iPad-artiges Zwei-Spalten-Layout
   (Sidebar + Detail); Hochformat und Handys zeigen die einspaltige Liste mit Kategorie-Seiten.
-- **Designs**: der Standard-Look iOS Liquid Glass, plus ein optionales **Material-U**-Design
+- **Designs**: der Standard-Look **Atelier** (weiter unter dem gespeicherten Wert `ios`, damit vorhandene Theme-Wahl erhalten bleibt), plus ein optionales **Material-U**-Design
   (Googles Material You, dunkle Tonale-Palette: Primärfarbe #A8C7FA auf tiefem Blaugrau,
   große Rundungen, Pillen-Buttons) — umschaltbar unter **Einstellungen → Darstellung → Design**.
   Das Icon-Artwork kommt aus einem der drei Packs oben (PlagueSur, Android Material U,
@@ -117,13 +120,11 @@ Das stilisierte **Ξ** ist Absicht: Es gehört zur visuellen Identität des Proj
 ```
 com.ioslauncher.launcher/
 ├── data/                 # AppInfo, FolderInfo, AppRepository, LayoutRepository
-├── receiver/             # SystemEventReceiver (Boot, Paket-Änderungen)
 ├── service/              # Notification-Listener + Badge-Store
 ├── ui/
 │   ├── main/             # LauncherActivity: Paging, Icons, Dock, Ordner, Drag & Drop
 │   ├── settings/         # Einstellungen, eigene Icons, versteckte Apps, Backup/Restore
-│   ├── view/             # Eigene LiquidGlass-Views (Fallback/Komponenten)
-│   └── widget/           # Widget-Host und Widget-Auswahl
+│   └── view/             # Squircle-Icons und Glanzkante unter Android 13
 ├── util/                 # Extensions, Haptik, Interpolatoren
 └── widget/               # AppWidgetHost-Anbindung + Widget-Layout-Persistenz
 ```
@@ -132,9 +133,8 @@ com.ioslauncher.launcher/
 
 - **`LauncherActivity`** – zentrale Oberfläche: `ViewPager2` mit Widget-Seite + App-Seiten,
   `GridLayoutManager`, Dock, Ordner-Overlay, Bearbeitungsmodus, Persistenz.
-- **`LiquidGlassView` (extern)** – Suchleiste und Vorschlags-Karte; rendert den Hintergrund
-  live weich und refraktiv.
-- **`LiquidGlassCard` / `LiquidGlassView` (eigen)** – leichte Glas-Komponenten für übrige Ansichten.
+- **`LiquidGlassView` (extern)** – Suchleiste, Vorschlags-Karte und Dock; der Hintergrund
+  wird einmal gerendert und nur bei Wallpaper-Wechsel neu gezeichnet.
 - **`SquircleIconDrawable`** – maskiert jedes App-Icon als iOS-Squircle und zeichnet Glanzkante/Highlight.
 - **`IconPackRepository`** – liest ADW/Nova-Icon-Packs (`appfilter.xml`) und bevorzugt Liquid-Glass-Varianten.
 - **`WidgetHost`** – bindet System-Widgets in den Widget-Container ein.
@@ -167,15 +167,18 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 
 ### Installieren (offizielle Version)
 
-Die aktuelle offizielle Version gibt es unter
-[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5):
+Die aktuelle Version gibt es unter
+[Releases → v1.4.6](https://github.com/adr-io/LEA/releases/tag/v1.4.6):
 
 ```bash
-adb install -r LEA-1.4.5-release.apk
+adb install -r LEA-1.4.6-release.apk
 ```
 
-Hinweis: Frühere Versionen (v1.0-beta/v1.0.0) liefen unter einer anderen
-Paket-ID und müssen vor dem Update deinstalliert werden.
+1.4.6 ist mit einem neuen Schlüssel signiert, nicht mit dem Keystore von 1.4.5
+und früher. Android lehnt das als Update über diese Installationen ab. Die
+bisherige LEA zuerst deinstallieren, dann 1.4.6 installieren. v1.0-beta und
+v1.0.0 nutzten außerdem eine andere Paket-ID und müssen vor jedem späteren
+Build deinstalliert werden.
 
 Zum Testen den Launcher explizit starten:
 
@@ -203,18 +206,28 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 ## Berechtigungen
 
 - `QUERY_ALL_PACKAGES` – alle installierten Apps anzeigen
-- `READ_MEDIA_IMAGES` – System-Hintergrundbild abdunkeln/weichzeichnen (Angezeigt wird es auch
-  ohne diese Berechtigung; eigene Hintergrundbilder brauchen sie nie)
+- `VIBRATE` – haptisches Feedback bei langem Druck, Bearbeitungsmodus und Ziehen
+- `REQUEST_DELETE_PACKAGES` – im Bearbeitungsmodus die Deinstallation anfragen
+- `READ_EXTERNAL_STORAGE` – System-Hintergrundbild abdunkeln oder weichzeichnen. Der Code
+  fordert diese Berechtigung an, nicht `READ_MEDIA_IMAGES`: `WallpaperManager` prüft
+  für `getWallpaperFile()` weiterhin `READ_EXTERNAL_STORAGE`, auch unter Android 13+.
+  Angezeigt wird das System-Hintergrundbild über das transparente Fenster auch ohne
+  die Berechtigung. Eigene Hintergrundbilder brauchen sie nie.
 - `BIND_APPWIDGET` – Widgets einbinden
-- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` – Hintergrundbild ändern
-- `RECEIVE_BOOT_COMPLETED` – Neustart-Handling
-- `BIND_NOTIFICATION_LISTENER_SERVICE` – Benachrichtigungsabzeichen (Freigabe in den Systemeinstellungen nötig)
+- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` – deklariert für Hintergrundwechsel; LEA ruft
+  `WallpaperManager.set` selbst nicht auf
+- Benachrichtigungsabzeichen laufen über einen `NotificationListenerService`. Android
+  gibt diesen Zugriff in den Systemeinstellungen frei; es ist keine `uses-permission`
+  der App.
+
+`MANAGE_EXTERNAL_STORAGE`, `SYSTEM_ALERT_WINDOW`, `WRITE_EXTERNAL_STORAGE` und
+`RECEIVE_BOOT_COMPLETED` werden nicht angefordert. Nichts im Code hat sie benutzt.
 
 ## Hinweise
 
 - Das System-Hintergrundbild wird über das transparente Launcher-Fenster angezeigt und funktioniert
   immer – ganz ohne Speicherzugriff. Für Abdunkeln/Weichzeichnen fragt LΞA einmalig nach der
-  Foto-Berechtigung; ein eigenes Hintergrundbild geht auch ohne. LΞA ändert das System-Hintergrundbild
+  Speicher-Berechtigung `READ_EXTERNAL_STORAGE`; ein eigenes Hintergrundbild geht auch ohne. LΞA ändert das System-Hintergrundbild
   selbst nie.
 - Der eingebaute Icon-Satz deckt 171 populäre Apps ab; alle übrigen behalten ihr System-Symbol
   (als Squircle maskiert). Zusätzlich kann ein beliebiges ADW/Nova-kompatibles Icon-Pack

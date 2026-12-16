@@ -7,4 +7,5 @@
     <item name="uninstall_badge" type="id" />
     <item name="wiggle_animator" type="id" />
     <item name="edit_hold" type="id" />
+    <item name="bound_app" type="id" />
 </resources>

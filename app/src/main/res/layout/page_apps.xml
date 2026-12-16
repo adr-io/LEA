@@ -12,6 +12,6 @@
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
         android:paddingTop="4dp"
-        android:paddingBottom="112dp" />
+        android:paddingBottom="148dp" />
 
 </FrameLayout>

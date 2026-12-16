@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base theme for the launcher -->
     <style name="Theme.IOSLauncher" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">@color/launcher_background</item>
@@ -17,14 +17,11 @@
         <item name="android:statusBarColor">@color/launcher_background</item>
         <item name="android:navigationBarColor">@color/launcher_background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:fontFamily">@font/outfit</item>
+        <item name="fontFamily">@font/outfit</item>
     </style>
     
-    <style name="Theme.IOSLauncher.AppDrawer" parent="Theme.IOSLauncher">
-        <item name="android:windowEnterAnimation">@anim/slide_up</item>
-        <item name="android:windowExitAnimation">@anim/fade_out</item>
-    </style>
-
     <!--
         The home screen can show the real system wallpaper through the window
         without reading it (which would require All-files access). Keeping the
@@ -109,10 +106,11 @@
 
     <style name="Preference.Category.Title.IOS" parent="TextAppearance.AppCompat.Body2">
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/on_surface</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/accent_blue</item>
+        <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.0</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:fontFamily">@font/outfit</item>
     </style>
 
     <style name="Preference.IOS" parent="Preference.Material">
@@ -181,6 +179,8 @@
     <style name="ToolbarTitle.IOS" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:fontFamily">@font/outfit</item>
         <item name="android:textColor">@color/on_surface</item>
     </style>
 

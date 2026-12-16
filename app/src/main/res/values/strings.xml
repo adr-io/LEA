@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">LΞA</string>
     <string name="search_hint">Search apps and web</string>
-    <string name="app_drawer_title">App Library</string>
     <string name="settings_title">Settings</string>
     <string name="folder_name_hint">Folder name</string>
     <string name="add_to_home_screen">Add to home screen</string>
@@ -113,7 +112,7 @@
         <item>Teal</item>
         <item>Grey</item>
     </string-array>
-    <string name="launcher_theme_summary">iOS Liquid Glass or Material U (Material You)</string>
+    <string name="launcher_theme_summary">Atelier or Material U (Material You)</string>
     <string name="wallpaper_summary_default">System wallpaper active – tap to choose your own</string>
     <string name="wallpaper_summary_custom">Custom wallpaper active – tap to change</string>
     <string name="wallpaper_dim">Dim wallpaper</string>

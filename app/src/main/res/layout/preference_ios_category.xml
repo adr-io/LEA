@@ -8,7 +8,8 @@
     android:paddingEnd="20dp"
     android:paddingBottom="9dp"
     android:textAllCaps="false"
-    android:textColor="@color/on_surface"
-    android:textSize="20sp"
-    android:textStyle="bold"
-    android:letterSpacing="0.0" />
+    android:fontFamily="@font/outfit"
+    android:letterSpacing="0.08"
+    android:textColor="@color/accent_blue"
+    android:textSize="13sp"
+    android:textStyle="bold" />

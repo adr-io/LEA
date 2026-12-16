@@ -1,9 +1,14 @@
 package com.ioslauncher.launcher.util
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.system.Os
+import android.system.OsConstants
+import java.io.FileDescriptor
+import java.io.InputStream
 import kotlin.math.max
 import kotlin.math.min
 
@@ -17,6 +22,60 @@ import kotlin.math.min
  * works on every API level.
  */
 object ImageUtils {
+
+    /**
+     * Largest power-of-two sample size that still leaves the bitmap at least
+     * twice the requested size, matching the launcher wallpaper path.
+     */
+    fun sampleSizeFor(width: Int, height: Int, reqWidth: Int, reqHeight: Int): Int {
+        var sample = 1
+        if (width <= 0 || height <= 0 || reqWidth <= 0 || reqHeight <= 0) return 1
+        while (width / sample > reqWidth * 2 || height / sample > reqHeight * 2) {
+            val next = sample * 2
+            if (next > 64) break
+            sample = next
+        }
+        return sample
+    }
+
+    /** True when [open] yields an image header. Does not decode pixels. */
+    fun canDecode(open: () -> InputStream?): Boolean {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        return try {
+            open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            bounds.outWidth > 0 && bounds.outHeight > 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Decodes [open] twice: once for bounds, then again with [inSampleSize].
+     * Callers that only need to know an image is valid should use [canDecode].
+     */
+    fun decodeSampled(open: () -> InputStream?, reqWidth: Int, reqHeight: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return open()?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
+
+    /** Downsamples a seekable wallpaper file descriptor to about the screen size. */
+    fun decodeSampled(fd: FileDescriptor, reqWidth: Int, reqHeight: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFileDescriptor(fd, null, bounds)
+        runCatching { Os.lseek(fd, 0, OsConstants.SEEK_SET) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeFileDescriptor(fd, null, options)
+    }
 
     /** Scales and center-crops [source] so it exactly fills [width] x [height]. */
     fun centerCrop(source: Bitmap, width: Int, height: Int): Bitmap {
