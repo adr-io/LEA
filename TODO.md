@@ -46,6 +46,7 @@ Diese Ideen sind ausdrücklich langfristig gedacht und haben aktuell keine Umset
 ## Done — erledigt
 
 <!-- Abgeschlossene Punkte; bei Bedarf ältere Einträge später archivieren. -->
+- [x] v1.4.6: Atelier-Oberfläche (schwebendes Dock, Kupfer/Tinte), Layout-Import lehnt fremdes JSON ab, Hintergrundbilder werden verkleinert dekodiert, Benachrichtigungszähler bauen die Seiten nicht mehr neu, ungenutzte Berechtigungen und toter Code entfernt, CI mit Build, Lint und Unit-Tests.
 - [x] v1.4.5: Material-U-Iconfarbe einstellbar – automatisch aus dem System-Hintergrund (Material You) oder manuelle Ton-Voreinstellung; gilt für Monochrom-, Silhouetten- und Wash-Icons sowie die Material-Akzente.
 - [x] v1.4.4: Legacy-Icons ohne Rahmen finalisiert (formtreue Cutouts wie Apple 2000–2014, dunkle Glyphen hell eingefärbt, verschachtelte Adaptive Icons fallen aufs vollständige Motiv zurück).
 - [x] v1.4.3: Legacy-Icons an altem Android orientiert (Galaxy S3/S4/S5): echte Samsung-4.x-Motive (2013) aus der Drive-Sammlung als Pack; übrige Apps als formtreue Cutouts ohne Rahmen, dunkle Glyphen hell eingefärbt; verschachtelte Adaptive Icons (Vanadium/Chrome) fallen aufs vollständige Motiv zurück.

@@ -3,8 +3,11 @@
 # LΞA — Liquid. Elevated. Aesthetic. Android Launcher
 
 **LΞA** is a slim Android launcher: every app lives directly on the home
-screen pages — no app drawer — with widgets on their own page on the left, combined with modern
-**Liquid Glass** effects for search and suggestions.
+screen pages — no app drawer — with widgets on their own page on the left.
+The home screen is **Liquid Glass**: frosted translucent surfaces, a thin bright
+rim, soft shadows and large rounded corners over the wallpaper. Atelier keeps a
+warm rim and Material U a cool one, but both sit in that same glass. The dock
+floats. The first home page shows a clock, a weather placeholder and today's date.
 
 > Inspired by the [Bliss Launcher](https://doc.e.foundation/os/apps/bliss-launcher/) and the design
 > language of classic Apple devices ([iOS 26 / Liquid Glass](https://github.com/QWEA0/Liquid-Glass-Android)).
@@ -48,14 +51,16 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 | ![Settings](screenshots/lea_settings.png) | ![Custom icons](screenshots/lea_custom_icons.png) |
 | **iOS grouped cards** on the blurred wallpaper: large section headers, dark liquid-glass rows and colored icon chips | **Per-app images** with custom badge, ZIP import/export and reset |
 
-> Screenshots were taken on a Pixel 7a (GrapheneOS) using the launcher's built-in iOS icon set.
+> Screenshots were taken on a Pixel 7a (GrapheneOS) for 1.4.5, before the Atelier
+> redesign (floating dock, copper page marks, cream labels). This environment
+> has no emulator display, so 1.4.6 was not re-captured.
 
 ## Features
 
 - **Bliss-style layout**: widget page at the far left (position 0), followed by the app pages; the
   launcher starts on the first app page.
 - **No app drawer**: every installed app sits directly on a home page (4×6).
-- **iOS-style dock**: four favorites in a full-width, dark translucent Liquid Glass shelf flush with the bottom edge — inspired by iOS 7–10 — visible on all pages.
+- **Floating glass dock**: four favorites in a frosted, rounded capsule with a bright rim and a soft shadow, lifted above the navigation bar.
 - **Widget page**: search bar, suggestions (recently used apps) and a scrollable area that stacks
   **any number of widgets**; each one can be resized, moved up/down, configured and removed through
   its `⋯` handle. Height and order persist across reboots. Widgets can also live on the
@@ -85,14 +90,14 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 - **Custom icon sets**: assign any image to an individual app, reset single icons, or export/import
   a complete set as a ZIP (`<package>.png` per app). Own icons take precedence over icon packs
   and system icons and are stored privately in the app.
-- **Settings**: iOS-style grouped lists on the blurred wallpaper — large bold section headers,
-  rounded dark liquid-glass cards, hairline separators and colored icon chips — with language,
+- **Settings**: grouped lists on the blurred wallpaper — small copper section labels,
+  rounded ink cards, hairline separators and colored icon chips — with language,
   default-launcher status, wallpaper (picker, dim, blur, reset to the system wallpaper), icon
   style, icon pack, grid size (3–8 columns), icon size, animations, layout lock, notification
   badges, hidden apps, backup/restore and an about section with the current version. On
   tablets in landscape the settings use an iPad-style two-pane layout (sidebar + detail);
   portrait and phones show the single list with category screens.
-- **Themes**: the default iOS Liquid Glass look, plus an optional **Material U** theme (Google's
+- **Themes**: the default **Atelier** look (saved under the existing `ios` preference so current layouts keep their theme choice), plus an optional **Material U** theme (Google's
   Material You, dark tonal palette: primary #A8C7FA on deep blue-grey surfaces, large rounded
   corners, pill buttons) — switchable under **Settings → Appearance → Theme**. The Material U
   theme pairs with its own flat icon style (tonal container tiles, no glass gloss), also
@@ -117,13 +122,11 @@ The stylized **Ξ** is intentional: it's part of the project's visual identity, 
 ```
 com.ioslauncher.launcher/   (namespace; shipped as de.jonasadrio.lea)
 ├── data/                 # AppInfo, FolderInfo, AppRepository, LayoutRepository
-├── receiver/             # SystemEventReceiver (boot, package changes)
 ├── service/              # Notification listener + badge store
 ├── ui/
 │   ├── main/             # LauncherActivity: paging, icons, dock, folders, drag & drop
 │   ├── settings/         # Settings, custom icons, hidden apps, backup/restore
-│   ├── view/             # Own LiquidGlass views (fallback/components)
-│   └── widget/           # Widget host and widget picker
+│   └── view/             # Squircle icons and the pre-13 glass rim
 ├── util/                 # Extensions, haptics, interpolators
 └── widget/               # AppWidgetHost integration + widget layout persistence
 ```
@@ -132,9 +135,8 @@ com.ioslauncher.launcher/   (namespace; shipped as de.jonasadrio.lea)
 
 - **`LauncherActivity`** — the main surface: `ViewPager2` with the widget page + app pages,
   `GridLayoutManager`, dock, folder overlay, edit mode, persistence.
-- **`LiquidGlassView` (external)** — search bar and suggestion card; renders the backdrop live with
-  blur and refraction.
-- **`LiquidGlassCard` / `LiquidGlassView` (own)** — lightweight glass components for other views.
+- **`LiquidGlassView` (external)** — search bar, suggestion card and dock; the backdrop is
+  rendered once and invalidated when the wallpaper changes.
 - **`SquircleIconDrawable`** — masks every app icon as an iOS squircle and draws the edge
   material/gloss.
 - **`IconPackRepository`** — reads ADW/Nova icon packs (`appfilter.xml`) and prefers Liquid Glass
@@ -168,15 +170,17 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 
 ### Installing (official build)
 
-The latest official release is available at
-[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5):
+The current release is
+[Releases → v1.4.6](https://github.com/adr-io/LEA/releases/tag/v1.4.6):
 
 ```bash
-adb install -r LEA-1.4.5-release.apk
+adb install -r LEA-1.4.6-release.apk
 ```
 
-Note: earlier versions (v1.0-beta/v1.0.0) used a different package ID and must be uninstalled
-before updating.
+1.4.6 is signed with a new key, not the keystore used for 1.4.5 and earlier.
+Android will refuse it as an update over those installs. Uninstall the previous
+LEA first, then install 1.4.6. Versions v1.0-beta and v1.0.0 also used a
+different package ID and must be uninstalled before any later build.
 
 To test explicitly, start the launcher with:
 
@@ -204,17 +208,26 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 ## Permissions
 
 - `QUERY_ALL_PACKAGES` — show all installed apps
-- `READ_MEDIA_IMAGES` — dim/blur the system wallpaper (the launcher shows it even without
-  this permission; custom wallpapers never need it)
+- `VIBRATE` — haptic feedback on long-press, edit mode and drag
+- `REQUEST_DELETE_PACKAGES` — ask the system to uninstall an app from edit mode
+- `READ_EXTERNAL_STORAGE` — dim or blur the system wallpaper. The code requests this
+  permission, not `READ_MEDIA_IMAGES`: `WallpaperManager` still checks
+  `READ_EXTERNAL_STORAGE` for `getWallpaperFile()`, including on Android 13+.
+  The launcher shows the system wallpaper through the transparent window even
+  without it. Custom wallpapers never need it.
 - `BIND_APPWIDGET` — embed widgets
-- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` — change the wallpaper
-- `RECEIVE_BOOT_COMPLETED` — handle reboots
-- `BIND_NOTIFICATION_LISTENER_SERVICE` — notification badges (must be granted in system settings)
+- `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` — declared for wallpaper changes; LEA does not
+  call `WallpaperManager.set` itself
+- Notification badges use a `NotificationListenerService`. Android grants that
+  access in system settings; it is not a `uses-permission` on the app.
+
+`MANAGE_EXTERNAL_STORAGE`, `SYSTEM_ALERT_WINDOW`, `WRITE_EXTERNAL_STORAGE` and
+`RECEIVE_BOOT_COMPLETED` are not requested. Nothing in the app used them.
 
 ## Notes
 
 - The system wallpaper is shown through the transparent launcher window, so it always works —
-  no storage access needed. To blur or dim it, LΞA asks once for the photo permission; a custom
+  no storage access needed. To blur or dim it, LΞA asks once for `READ_EXTERNAL_STORAGE`; a custom
   wallpaper can be blurred without it. LΞA never changes the system wallpaper itself.
 - The search opens web search; app search filters the installed apps in parallel.
 - The built-in icon set covers 171 popular apps; everything else keeps its system icon (masked as

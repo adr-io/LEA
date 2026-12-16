@@ -6,11 +6,10 @@ import android.content.pm.PackageManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.ioslauncher.launcher.R
+import com.ioslauncher.launcher.ui.view.GlassIconDrawable
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
-import org.json.JSONArray
-import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -37,7 +36,8 @@ class AppRepository(private val context: Context) {
                         // Only the essentials: treatment follows theme + pack.
             // Legacy pack always draws plain; otherwise the Material U
             // theme uses flat Material U icons, Liquid Glass the glass rim.
-            val pack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+            val pack = prefs.getString("icon_pack", "glass") ?: "glass"
+            val glassPack = pack == "glass"
             val style = when {
                 pack == "legacy" -> SquircleIconDrawable.STYLE_PLAIN
                 LauncherTheme.current(context) == LauncherThemeId.MATERIAL ->
@@ -51,9 +51,11 @@ class AppRepository(private val context: Context) {
                     val app = AppInfo.fromResolveInfo(resolveInfo, pm)
                     // A per-app image always wins over icon packs and system icons.
                     val customIcon = customIcons.loadIcon(app.packageName)
-                    val packedIcon = iconPack?.iconFor(app.intent?.component)
-                    val icon = (customIcon ?: packedIcon ?: app.icon)
-                        ?.let {
+                    val icon = if (customIcon == null && glassPack) {
+                        GlassIconDrawable(app.packageName, app.label)
+                    } else {
+                        val packedIcon = iconPack?.iconFor(app.intent?.component)
+                        (customIcon ?: packedIcon ?: app.icon)?.let {
                             SquircleIconDrawable(
                                 it,
                                 style,
@@ -64,6 +66,7 @@ class AppRepository(private val context: Context) {
                                 }
                             )
                         }
+                    }
                     app.copy(icon = icon)
                 }
                 .filter { it.packageName !in hidden }
@@ -94,28 +97,19 @@ class AppRepository(private val context: Context) {
     }
 }
 
-/** Layout as it is stored on disk: only package names, never serialized drawables. */
-data class SavedFolder(val id: String, val name: String, val apps: List<String>)
-
-data class SavedLayout(
-    val appOrder: List<String> = emptyList(),
-    val dock: List<String> = emptyList(),
-    val folders: List<SavedFolder> = emptyList()
-)
-
 class LayoutRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("launcher_layout", Context.MODE_PRIVATE)
 
     fun saveLayout(layout: SavedLayout) {
-        prefs.edit().putString(KEY_LAYOUT, layoutToJson(layout)).apply()
+        prefs.edit().putString(KEY_LAYOUT, LayoutCodec.toJson(layout)).apply()
     }
 
     fun loadLayout(): SavedLayout? {
         val json = prefs.getString(KEY_LAYOUT, null) ?: return null
         if (json.isBlank()) return null
         return try {
-            jsonToLayout(json)
+            localize(LayoutCodec.parse(json))
         } catch (e: Exception) {
             null
         }
@@ -127,79 +121,36 @@ class LayoutRepository(private val context: Context) {
 
     fun exportJson(): String? {
         val layout = loadLayout() ?: return null
-        return layoutToJson(layout)
-    }
-
-    fun importJson(json: String): Boolean {
-        return try {
-            val layout = jsonToLayout(json)
-            saveLayout(layout)
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    private fun layoutToJson(layout: SavedLayout): String {
-        val root = JSONObject()
-        root.put("version", 1)
-        root.put("apps", JSONArray(layout.appOrder))
-        root.put("dock", JSONArray(layout.dock))
-        val foldersJson = JSONArray()
-        layout.folders.forEach { folder ->
-            foldersJson.put(
-                JSONObject().apply {
-                    put("id", folder.id)
-                    put("name", folder.name)
-                    put("apps", JSONArray(folder.apps))
-                }
-            )
-        }
-        root.put("folders", foldersJson)
-        return root.toString()
-    }
-
-    private fun jsonToLayout(json: String): SavedLayout {
-        val root = JSONObject(json)
-        fun readList(name: String): List<String> {
-            val array = root.optJSONArray(name) ?: return emptyList()
-            return (0 until array.length()).mapNotNull { i -> array.optString(i, null) }
-        }
-
-        val folders = mutableListOf<SavedFolder>()
-        val foldersArray = root.optJSONArray("folders") ?: JSONArray()
-        for (i in 0 until foldersArray.length()) {
-            val folder = foldersArray.optJSONObject(i) ?: continue
-            val appsArray = folder.optJSONArray("apps") ?: JSONArray()
-            val apps = (0 until appsArray.length()).mapNotNull { index -> appsArray.optString(index, null) }
-            folders.add(
-                SavedFolder(
-                    id = folder.optString("id"),
-                    name = localizeFolderName(folder.optString("name", "")),
-                    apps = apps
-                )
-            )
-        }
-
-        return SavedLayout(
-            appOrder = readList("apps"),
-            dock = readList("dock"),
-            folders = folders
-        )
+        return LayoutCodec.toJson(layout)
     }
 
     /**
-     * Older versions persisted the German/English placeholder as the real
-     * folder name. Treat these as "untitled" so the label follows the UI
-     * language, while user-chosen names stay untouched.
+     * Replaces the saved layout only when [json] is a version-1 layout.
+     * Unrelated clipboard text returns false and leaves the saved layout alone.
      */
+    fun importJson(json: String): Boolean {
+        val layout = try {
+            LayoutCodec.parse(json)
+        } catch (e: Exception) {
+            return false
+        }
+        saveLayout(localize(layout))
+        return true
+    }
+
+    private fun localize(layout: SavedLayout): SavedLayout {
+        return layout.copy(
+            folders = layout.folders.map { folder ->
+                folder.copy(name = localizeFolderName(folder.name))
+            }
+        )
+    }
+
     private fun localizeFolderName(raw: String): String {
-        val trimmed = raw.trim()
-        val placeholders = setOf("", "Untitled", "Unbenannt", "Ordner", "Folder")
-        return if (trimmed in placeholders) {
+        return if (FolderNames.isPlaceholder(raw)) {
             context.getString(R.string.untitled_group)
         } else {
-            trimmed
+            raw.trim()
         }
     }
 

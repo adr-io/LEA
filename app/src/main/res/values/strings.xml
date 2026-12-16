@@ -2,7 +2,9 @@
 <resources>
     <string name="app_name">LΞA</string>
     <string name="search_hint">Search apps and web</string>
-    <string name="app_drawer_title">App Library</string>
+    <string name="search_pill">Search</string>
+    <string name="show_glance">Show glance row</string>
+    <string name="show_glance_summary">Clock, weather and date on the first home page</string>
     <string name="settings_title">Settings</string>
     <string name="folder_name_hint">Folder name</string>
     <string name="add_to_home_screen">Add to home screen</string>
@@ -27,7 +29,7 @@
     <string name="no_apps_found">No apps found</string>
     <string name="search_results">Search results</string>
     <string name="recently_added">Recently added</string>
-    <string name="suggestions">SUGGESTIONS</string>
+    <string name="suggestions">Suggestions</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Show app</string>
@@ -54,8 +56,14 @@
     <string name="widget_unavailable">Widget unavailable – remove it and add it again</string>
     <string name="widget_options">Widget options</string>
     <string name="icon_pack">Icon pack</string>
-    <string name="icon_pack_summary">PlagueSur, Android Material U or Android Legacy icons</string>
+    <string name="icon_pack_summary">Glass, PlagueSur, Android Material U or Android Legacy</string>
+    <string name="icon_pack_glass">Glass</string>
     <string name="icon_pack_plaguesur">PlagueSur</string>
+    <string name="glance_clock">Clock</string>
+    <string name="glance_weather">Weather</string>
+    <string name="glance_weather_value">—</string>
+    <string name="glance_weather_hint">Add a weather source later</string>
+    <string name="glance_calendar">Calendar</string>
     <string name="icon_pack_materialu">Android Material U</string>
     <string name="icon_pack_legacy">Android Legacy</string>
     <string name="wallpaper_picker_missing">No image picker available</string>
@@ -113,7 +121,7 @@
         <item>Teal</item>
         <item>Grey</item>
     </string-array>
-    <string name="launcher_theme_summary">iOS Liquid Glass or Material U (Material You)</string>
+    <string name="launcher_theme_summary">Atelier or Material U (Material You)</string>
     <string name="wallpaper_summary_default">System wallpaper active – tap to choose your own</string>
     <string name="wallpaper_summary_custom">Custom wallpaper active – tap to change</string>
     <string name="wallpaper_dim">Dim wallpaper</string>

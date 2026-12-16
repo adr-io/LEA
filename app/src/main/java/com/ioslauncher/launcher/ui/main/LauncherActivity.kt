@@ -1,5 +1,6 @@
 package com.ioslauncher.launcher.ui.main
 
+import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.Dialog
 import android.app.SearchManager
@@ -14,7 +15,6 @@ import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -71,11 +71,12 @@ import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.AppInfo
 import com.ioslauncher.launcher.data.AppRepository
 import com.ioslauncher.launcher.data.CustomIconRepository
-import com.ioslauncher.launcher.ui.view.GlassSheen
 import com.ioslauncher.launcher.ui.view.GlassSheenView
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
 import com.ioslauncher.launcher.data.FolderInfo
 import com.ioslauncher.launcher.data.LayoutRepository
+import com.ioslauncher.launcher.data.ArrangedHome
+import com.ioslauncher.launcher.data.LayoutMerge
 import com.ioslauncher.launcher.data.SavedFolder
 import com.ioslauncher.launcher.data.SavedLayout
 import com.ioslauncher.launcher.service.NotificationBadgeStore
@@ -84,13 +85,15 @@ import com.ioslauncher.launcher.ui.settings.SettingsActivity
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.GlassUi
+import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
 import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.HapticFeedback
-import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.ceil
@@ -136,6 +139,7 @@ class LauncherActivity : AppCompatActivity() {
     private var loadedSystemWallpaperId: Int = -1
     private var isLayoutLocked = false
     private var showSearchBar = true
+    private var showGlance = false
     private var showNotificationBadges = true
     private var showNotificationCount = true
     private var appliedIconPack: String? = null
@@ -165,6 +169,8 @@ class LauncherActivity : AppCompatActivity() {
     private var pendingConfigureWidgetId: Int = -1
 
     private var dockContainer: View? = null
+    private var searchPill: View? = null
+    private var systemBarTop = 0
     private var systemBarBottom = 0
 
     private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -202,6 +208,8 @@ class LauncherActivity : AppCompatActivity() {
         const val TYPE_APPS = 1
         const val VIEW_TYPE_APP_ITEM = 2
         const val VIEW_TYPE_WIDGET_ITEM = 3
+        const val VIEW_TYPE_GLANCE = 4
+        const val GLANCE_PREFIX = "__glance__"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -274,14 +282,15 @@ class LauncherActivity : AppCompatActivity() {
         animationsEnabled = animationScale > 0f
         isLayoutLocked = prefs.getBoolean("layout_lock", false)
         showSearchBar = prefs.getBoolean("show_search_bar", true)
+        showGlance = prefs.getBoolean("show_glance", false)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
-        appliedIconPack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+        appliedIconPack = prefs.getString("icon_pack", "glass") ?: "glass"
         // Icon treatment is derived, not chosen: Legacy pack draws plain,
         // Material U theme uses flat Material U icons, Liquid Glass theme
         // the glass rim.
         appliedIconStyle = when {
-            prefs.getString("icon_pack", "plaguesur") == "legacy" ->
+            prefs.getString("icon_pack", "glass") == "legacy" ->
                 SquircleIconDrawable.STYLE_PLAIN
             appliedTheme == LauncherThemeId.MATERIAL ->
                 SquircleIconDrawable.STYLE_MATERIAL
@@ -393,38 +402,39 @@ class LauncherActivity : AppCompatActivity() {
         )
     }
 
+    @SuppressLint("MissingPermission") // Checked via hasWallpaperAccess(); all-files access is not requested.
     private fun readSystemWallpaperBitmap(): Bitmap? {
         // No media permission is needed for the system wallpaper itself, and
-        // it is the only backdrop the liquid-glass surfaces can sample. Skip
+        // it is the only backdrop the glass surfaces can sample. Skip
         // it and their capture stays empty, which rendered the dock opaque
         // (Galaxy Pixel 7a).
         // Prefer the cropped wallpaper file: the live drawable may be a dark
-        // fallback image on some devices.
+        // fallback image on some devices. Decode it downsampled, and always
+        // close the descriptor, including when the decode throws.
+        val metrics = resources.displayMetrics
+        val width = metrics.widthPixels.coerceAtLeast(1)
+        val height = metrics.heightPixels.coerceAtLeast(1)
         try {
             val pfd = WallpaperManager.getInstance(this)
                 .getWallpaperFile(WallpaperManager.FLAG_SYSTEM)
             if (pfd != null) {
-                val file = BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
-                if (file != null && !file.isRecycled) {
-                    pfd.close()
-                    val metrics = resources.displayMetrics
-                    val width = metrics.widthPixels.coerceAtLeast(1)
-                    val height = metrics.heightPixels.coerceAtLeast(1)
-                    val cropped = ImageUtils.centerCrop(file, width, height)
-                    if (file != cropped) file.recycle()
-                    Log.i(TAG, "System wallpaper loaded from file ${cropped.width}x${cropped.height}")
-                    return cropped
+                try {
+                    val file = ImageUtils.decodeSampled(pfd.fileDescriptor, width, height)
+                    if (file != null && !file.isRecycled) {
+                        val cropped = ImageUtils.centerCrop(file, width, height)
+                        if (file != cropped) file.recycle()
+                        Log.i(TAG, "System wallpaper loaded from file ${cropped.width}x${cropped.height}")
+                        return cropped
+                    }
+                } finally {
+                    runCatching { pfd.close() }
                 }
-                pfd.close()
             } else {
                 Log.i(TAG, "getWallpaperFile returned null")
             }
         } catch (e: Exception) {
             Log.w(TAG, "Could not read wallpaper file", e)
         }
-        val metrics = resources.displayMetrics
-        val width = metrics.widthPixels.coerceAtLeast(1)
-        val height = metrics.heightPixels.coerceAtLeast(1)
         val drawable = try {
             WallpaperManager.getInstance(this).drawable
         } catch (e: Exception) {
@@ -588,21 +598,11 @@ class LauncherActivity : AppCompatActivity() {
     private fun applyWallpaperUri(uri: Uri) {
         try {
             val metrics = resources.displayMetrics
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            var sample = 1
-            while (options.outWidth / sample > metrics.widthPixels * 2 ||
-                options.outHeight / sample > metrics.heightPixels * 2
-            ) {
-                sample *= 2
-            }
-            val decodeOptions = BitmapFactory.Options().apply {
-                inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-            val bitmap = contentResolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it, null, decodeOptions)
-            } ?: return
+            val bitmap = ImageUtils.decodeSampled(
+                { contentResolver.openInputStream(uri) },
+                metrics.widthPixels.coerceAtLeast(1),
+                metrics.heightPixels.coerceAtLeast(1)
+            ) ?: return
             loadedWallpaperUri = uri.toString()
             wallpaperSource = bitmap
             invalidateBlurCache()
@@ -623,41 +623,16 @@ class LauncherActivity : AppCompatActivity() {
         dockContainer = findViewById(R.id.dock_container)
         pageIndicator = findViewById(R.id.page_indicator)
         folderOverlay = findViewById(R.id.folder_overlay)
+        searchPill = findViewById(R.id.search_pill)
+        searchPill?.setOnClickListener { openSearch() }
 
         val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            systemBarTop = bars.top
             systemBarBottom = bars.bottom
             viewPager?.setPadding(0, bars.top, 0, 0)
-            dockContainer?.let { dock ->
-                (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = 0
-                    dock.layoutParams = params
-                }
-            }
-            // The classic dock is flush with the bottom edge; the icons sit
-            // in the 96dp shelf above the navigation inset.
-            val dockHeight = dpToPx(96f) + bars.bottom
-            findViewById<View>(R.id.dock_background)?.let { glass ->
-                glass.layoutParams = glass.layoutParams.apply { height = dockHeight }
-            }
-            dockLayout?.let { layout ->
-                layout.layoutParams = layout.layoutParams.apply { height = dockHeight }
-                val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
-                layout.setPadding(side, 0, side, bars.bottom)
-            }
-            pageIndicator?.let { indicator ->
-                (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(108f) + bars.bottom
-                    indicator.layoutParams = params
-                }
-            }
-            editModeBar?.let { bar ->
-                (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(146f) + bars.bottom
-                    bar.layoutParams = params
-                }
-            }
+            applyDockChrome()
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -673,12 +648,16 @@ class LauncherActivity : AppCompatActivity() {
             // Slightly stronger specular rim: the glare reads better on both
             // test devices and drives the moving lens highlight.
             edgeHighlightOpacity = 140f
-            // Classic iOS 7-10 shelf: a flat, full-width frosted strip.
-            // The Material U theme swaps in its dark M3 panel tint.
+            // Floating capsule: the radius follows the theme. The Material U
+            // theme swaps in its own panel tint and a slightly tighter curve.
+            val dockPalette = LauncherTheme.palette(this@LauncherActivity)
             GlassUi.prepare(
-                this, 0f,
-                tintColor = LauncherTheme.palette(this@LauncherActivity).dockGlassTint
+                this, dockPalette.dockRadiusDp,
+                addSheen = true,
+                tintColor = dockPalette.dockGlassTint,
+                sheenOnTablet = true
             )
+            edgeHighlightOpacity = 180f
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
             // the pill nearly vanished). The hardware-blur fallback renders a
             // proper frost on every API level, so the dock deliberately uses it.
@@ -728,9 +707,74 @@ class LauncherActivity : AppCompatActivity() {
         applyThemeChrome()
     }
 
+    /** Phone icons stay at 60 dp until a dense grid would make them overlap. */
+    private fun homeIconSizeDp(): Float {
+        val base = ResponsiveLayout.iconSizeDp(this, iconScale)
+        if (ResponsiveLayout.isTablet(this)) return base
+        val cell = (resources.configuration.screenWidthDp - 44f) / gridColumns.coerceAtLeast(1)
+        return base.coerceAtMost(cell * 0.72f).coerceAtLeast(40f)
+    }
+
+    private fun dockHeightPx(): Int {
+        val icon = ResponsiveLayout.iconSizeDp(this, iconScale)
+        return dpToPx(if (icon > 80f) 104f else 96f)
+    }
+
+    private fun dockLiftPx(): Int = systemBarBottom + dpToPx(8f)
+
+    private fun indicatorBottomPx(): Int = dockLiftPx() + dockHeightPx() + dpToPx(10f)
+
+    private fun editBarBottomPx(): Int = indicatorBottomPx() + dpToPx(28f)
+
+    /** Floats the dock capsule above the navigation bar and clears the page marks. */
+    private fun applyDockChrome() {
+        val lift = dockLiftPx()
+        val dockHeight = dockHeightPx()
+        val screen = resources.displayMetrics.widthPixels
+        val max = if (ResponsiveLayout.isTablet(this)) dpToPx(640f) else screen
+        val side = ((screen - max) / 2).coerceAtLeast(dpToPx(8f))
+        dockContainer?.let { dock ->
+            (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = lift
+                params.marginStart = side
+                params.marginEnd = side
+                dock.layoutParams = params
+            }
+            dock.elevation = dpToPxF(10f)
+        }
+        findViewById<View>(R.id.dock_background)?.let { glass ->
+            glass.layoutParams = glass.layoutParams.apply { this.height = dockHeight }
+        }
+        dockLayout?.let { layout ->
+            layout.layoutParams = layout.layoutParams.apply { this.height = dockHeight }
+        }
+        pageIndicator?.let { indicator ->
+            (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = indicatorBottomPx()
+                indicator.layoutParams = params
+            }
+        }
+        searchPill?.let { pill ->
+            (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = indicatorBottomPx() + dpToPx(18f)
+                pill.layoutParams = params
+            }
+            pill.visibility = if (showSearchBar) View.VISIBLE else View.GONE
+        }
+        editModeBar?.let { bar ->
+            (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.gravity = Gravity.TOP or Gravity.END
+                params.topMargin = systemBarTop + dpToPx(8f)
+                params.marginEnd = dpToPx(16f)
+                params.bottomMargin = 0
+                bar.layoutParams = params
+            }
+        }
+    }
+
     /**
-     * Re-skins the always-visible chrome (dock shelf, folder scrim, edit
-     * pills, page dots) for the active theme. Pages, widgets and sheets are
+     * Re-skins the always-visible chrome (dock capsule, folder scrim, edit
+     * pills, page marks) for the active theme. Pages, widgets and sheets are
      * (re)built by refreshAll()/bind() and read the palette at creation
      * time, so a theme switch only needs this plus a refreshAll().
      */
@@ -739,7 +783,12 @@ class LauncherActivity : AppCompatActivity() {
         dockLayout?.background = LauncherTheme.dockBackground(this)
         folderOverlay?.setBackgroundColor(palette.folderOverlay)
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.let {
-            GlassUi.prepare(it, 0f, tintColor = palette.dockGlassTint)
+            GlassUi.prepare(
+                it, palette.dockRadiusDp,
+                addSheen = true,
+                tintColor = palette.dockGlassTint,
+                sheenOnTablet = true
+            )
         }
         // Existing edit-mode pills keep their old look until recreated.
         editModeBar?.let { bar ->
@@ -808,12 +857,58 @@ class LauncherActivity : AppCompatActivity() {
         )
     }
 
+    private val timeTickReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshVisibleGlance()
+        }
+    }
+    private var timeTickRegistered = false
+
+    private fun registerTimeTick() {
+        if (timeTickRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            timeTickReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        timeTickRegistered = true
+    }
+
+    private fun unregisterTimeTick() {
+        if (!timeTickRegistered) return
+        try {
+            unregisterReceiver(timeTickReceiver)
+        } catch (_: Exception) {
+            // already unregistered
+        }
+        timeTickRegistered = false
+    }
+
+    private fun refreshVisibleGlance() {
+        val recycler = viewPager?.getChildAt(0) as? RecyclerView ?: return
+        for (index in 0 until recycler.childCount) {
+            val grid = recycler.getChildAt(index)
+                .findViewById<RecyclerView>(R.id.apps_grid) ?: continue
+            refreshGlance(grid)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         widgetHost.startListening()
+        registerTimeTick()
+        refreshVisibleGlance()
     }
 
     override fun onStop() {
+        unregisterTimeTick()
         super.onStop()
         widgetHost.stopListening()
         saveLayout()
@@ -829,6 +924,7 @@ class LauncherActivity : AppCompatActivity() {
         val previousIcon = iconScale
         val previousAnimations = animationsEnabled
         val previousSearch = showSearchBar
+        val previousGlance = showGlance
         val previousDots = showNotificationBadges
         val previousCount = showNotificationCount
         val previousIconPack = appliedIconPack
@@ -862,6 +958,7 @@ class LauncherActivity : AppCompatActivity() {
             previousTheme != appliedTheme || previousTint != appliedTint ||
             previousIcon != iconScale ||
             previousAnimations != animationsEnabled || previousSearch != showSearchBar ||
+            previousGlance != showGlance ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
             refreshAll()
@@ -925,122 +1022,42 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun applySavedLayout(apps: List<AppInfo>) {
-        val byPackage = apps.associateBy { it.packageName }
-        val saved = layoutRepository.loadLayout()
+        val arranged = LayoutMerge.apply(
+            apps.map { it.packageName },
+            layoutRepository.loadLayout()
+        )
+        applyArrangement(arranged, apps.associateBy { it.packageName })
+    }
 
+    private fun mergeApps(apps: List<AppInfo>) {
+        val current = ArrangedHome(
+            home = allApps.map { it.packageName },
+            dock = dockApps.map { it.packageName },
+            folders = folders.map { folder ->
+                SavedFolder(
+                    id = folder.id,
+                    name = folder.name,
+                    apps = folder.apps.map { it.packageName }
+                )
+            }
+        )
+        val arranged = LayoutMerge.merge(current, apps.map { it.packageName })
+        applyArrangement(arranged, apps.associateBy { it.packageName })
+    }
+
+    private fun applyArrangement(arranged: ArrangedHome, byPackage: Map<String, AppInfo>) {
         allApps.clear()
         dockApps.clear()
         folders.clear()
         folderItemCache.clear()
-
-        if (saved == null) {
-            allApps.addAll(apps)
-            buildDefaultDock()
-            return
-        }
-
-        val used = mutableSetOf<String>()
-
-        saved.dock.forEach { pkg ->
-            byPackage[pkg]?.let {
-                if (used.add(pkg)) dockApps.add(it)
-            }
-        }
-
-        saved.appOrder.forEach { pkg ->
-            byPackage[pkg]?.let {
-                if (used.add(pkg)) allApps.add(it)
-            }
-        }
-
-        // Reserve the apps that belong to groups before adding leftovers, so a
-        // grouped app is never shown twice (once in the grid and once in a group).
-        saved.folders.forEach { savedFolder ->
-            val folderApps = savedFolder.apps
-                .mapNotNull { byPackage[it] }
-                .filter { used.add(it.packageName) }
-                .toMutableList()
+        arranged.home.mapNotNullTo(allApps) { byPackage[it] }
+        arranged.dock.mapNotNullTo(dockApps) { byPackage[it] }
+        arranged.folders.forEach { savedFolder ->
+            val folderApps = savedFolder.apps.mapNotNull { byPackage[it] }.toMutableList()
             if (folderApps.size >= 2) {
                 folders.add(FolderInfo(savedFolder.id, savedFolder.name, folderApps))
-            } else {
-                allApps.addAll(folderApps)
             }
         }
-
-        apps.forEach { app ->
-            if (used.add(app.packageName)) allApps.add(app)
-        }
-
-        val folderPackages = folders.flatMap { it.apps }.map { it.packageName }.toSet()
-        allApps.removeAll { it.packageName in folderPackages }
-
-        if (dockApps.isEmpty()) buildDefaultDock()
-    }
-
-    private fun mergeApps(apps: List<AppInfo>) {
-        val fresh = apps.associateBy { it.packageName }
-        val dockPackages = dockApps.map { it.packageName }.toSet()
-        val newOrder = allApps
-            .filter { it.packageName !in dockPackages }
-            .mapNotNull { fresh[it.packageName] }
-            .toMutableList()
-        apps.forEach { app ->
-            if (app.packageName !in dockPackages &&
-                newOrder.none { it.packageName == app.packageName }
-            ) {
-                newOrder.add(app)
-            }
-        }
-
-        // Refresh dock and folder entries with the freshly loaded AppInfos;
-        // keeping the old objects left their icons in the previous style
-        // (theme/icon-style switch) until the next cold start.
-        for (i in dockApps.indices) {
-            fresh[dockApps[i].packageName]?.let { dockApps[i] = it }
-        }
-        folders.forEach { folder ->
-            for (i in folder.apps.indices) {
-                fresh[folder.apps[i].packageName]?.let { folder.apps[i] = it }
-            }
-            folder.apps.removeAll { fresh[it.packageName] == null }
-        }
-        val dissolved = folders.filter { it.apps.size < 2 }
-        folders.removeAll(dissolved)
-        dissolved.forEach { folder -> newOrder.addAll(folder.apps) }
-
-        dockApps.removeAll { fresh[it.packageName] == null }
-
-        val folderPackages = folders.flatMap { it.apps }.map { it.packageName }.toSet()
-        val dockPackagesNow = dockApps.map { it.packageName }.toSet()
-        allApps.clear()
-        allApps.addAll(newOrder.filter {
-            it.packageName !in folderPackages && it.packageName !in dockPackagesNow
-        })
-
-        if (dockApps.isEmpty()) buildDefaultDock()
-        folderItemCache.clear()
-    }
-
-    private fun buildDefaultDock() {
-        val preferred = listOf(
-            "dialer", "phone", "messaging", "messages", "mms",
-            "chrome", "browser", "vanadium", "firefox", "camera", "gallery"
-        )
-        val chosen = mutableListOf<AppInfo>()
-        preferred.forEach { token ->
-            if (chosen.size >= 4) return@forEach
-            allApps.firstOrNull { app ->
-                chosen.none { it.packageName == app.packageName } &&
-                    app.packageName.lowercase(Locale.getDefault()).contains(token)
-            }?.let { chosen.add(it) }
-        }
-        allApps.forEach { app ->
-            if (chosen.size < 4 && chosen.none { it.packageName == app.packageName }) {
-                chosen.add(app)
-            }
-        }
-        dockApps.addAll(chosen)
-        allApps.removeAll { app -> chosen.any { it.packageName == app.packageName } }
     }
 
     private fun saveLayout() {
@@ -1087,18 +1104,29 @@ class LauncherActivity : AppCompatActivity() {
     private fun itemCost(item: AppInfo): Int =
         if (item.packageName.startsWith(WIDGET_PREFIX)) gridColumns else 1
 
-    /** Splits [items] into pages of at most [iconsPerPage] grid slots. */
+    /**
+     * Slots available on a page. When the glance row is on, the first home
+     * page keeps one row free for the clock, weather and date cards.
+     */
+    private fun pageCapacity(pageIndex: Int): Int {
+        val reserved = if (pageIndex == 0 && showGlance) gridColumns else 0
+        return (iconsPerPage - reserved).coerceAtLeast(gridColumns)
+    }
+
+    /** Splits [items] into pages. Apps that do not fit move to the next page. */
     private fun pageRanges(items: List<AppInfo>): List<Pair<Int, Int>> {
         if (items.isEmpty()) return listOf(0 to 0)
         val ranges = mutableListOf<Pair<Int, Int>>()
         var start = 0
         var cost = 0
+        var page = 0
         for (i in items.indices) {
             val itemSlots = itemCost(items[i])
-            if (cost + itemSlots > iconsPerPage && i > start) {
+            if (cost + itemSlots > pageCapacity(page) && i > start) {
                 ranges.add(start to i)
                 start = i
                 cost = 0
+                page++
             }
             cost += itemSlots
         }
@@ -1128,22 +1156,30 @@ class LauncherActivity : AppCompatActivity() {
 
         // Folder tile: a frosted rounded square so the grid reads as one folder,
         // even when only one or two slots are filled.
-        val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
+        val palette = LauncherTheme.palette(this)
+        val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.folderFill }
         val tileStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x40FFFFFF
+            color = palette.cardStroke
             style = Paint.Style.STROKE
             strokeWidth = dpToPx(1f).toFloat().coerceAtLeast(1f)
         }
         val tile = RectF(0f, 0f, size.toFloat(), size.toFloat())
         canvas.drawRoundRect(tile, radius, radius, tilePaint)
+        val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, size * 0.55f,
+                0x66FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(tile, radius, radius, sheen)
         canvas.drawRoundRect(tile, radius, radius, tileStroke)
 
-        val count = folder.apps.size.coerceAtMost(4)
-        val columns = 2
+        val count = folder.apps.size.coerceAtMost(9)
+        val columns = 3
         val inner = size * 0.10f
         val gap = size * 0.035f
         val cell = (size - 2 * inner - gap) / columns
-        val slotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
+        val slotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.hairline }
         val slotRadius = cell * 0.24f
         folder.apps.take(count).forEachIndexed { index, app ->
             val col = index % columns
@@ -1189,7 +1225,10 @@ class LauncherActivity : AppCompatActivity() {
         indicator.removeAllViews()
         for (i in 0 until pageCount) {
             val dot = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dpToPx(7f), dpToPx(7f)).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    dpToPx(7f),
+                    dpToPx(7f)
+                ).apply {
                     marginStart = dpToPx(4f)
                     marginEnd = dpToPx(4f)
                 }
@@ -1215,16 +1254,107 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun updateDock() {
         val dock = dockLayout ?: return
-        // Tablets: cluster the four icons in the middle (max ~480dp) like
-        // the iPad dock instead of spreading them across the full width.
-        // Phones keep the classic edge-to-edge distribution.
-        val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
-        dock.setPadding(side, dock.paddingTop, side, dock.paddingBottom)
+        val cluster = dpToPx(480f)
+        val inner = if (ResponsiveLayout.isTablet(this) && dock.width > cluster) {
+            (dock.width - cluster) / 2
+        } else {
+            dpToPx(8f)
+        }
+        dock.setPadding(inner, 0, inner, 0)
         dock.removeAllViews()
         dockApps.forEach { app ->
             val item = createDockItem()
             bindItem(item, app, compact = true)
             dock.addView(item)
+        }
+    }
+
+    private fun clockText(): String =
+        DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date())
+
+    private fun calendarText(): String =
+        DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date())
+
+    /** Clock, weather placeholder and today's date on the first home page. */
+    private fun buildGlanceRow(): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dpToPx(12f) }
+        }
+        row.addView(glanceCard(getString(R.string.glance_clock), clockText(), R.id.glance_clock_value), glanceLayout(1.35f))
+        row.addView(
+            glanceCard(
+                getString(R.string.glance_weather),
+                getString(R.string.glance_weather_value),
+                0,
+                getString(R.string.glance_weather_hint)
+            ),
+            glanceLayout(1f)
+        )
+        row.addView(
+            glanceCard(getString(R.string.glance_calendar), calendarText(), R.id.glance_calendar_value),
+            glanceLayout(1.15f)
+        )
+        return row
+    }
+
+    private fun glanceLayout(weight: Float) = LinearLayout.LayoutParams(0, dpToPx(108f), weight).apply {
+        marginStart = dpToPx(4f)
+        marginEnd = dpToPx(4f)
+    }
+
+    private fun glanceCard(title: String, value: String, valueId: Int, hint: String? = null): View {
+        val palette = LauncherTheme.palette(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
+            addView(TextView(this@LauncherActivity).apply {
+                text = title
+                textSize = 13f
+                setTextColor(palette.textSecondary)
+            })
+            addView(TextView(this@LauncherActivity).apply {
+                if (valueId != 0) id = valueId
+                text = value
+                textSize = 20f
+                setTextColor(palette.textPrimary)
+                setShadowLayer(8f, 0f, 1f, 0x66000000)
+            })
+            if (hint != null) {
+                addView(TextView(this@LauncherActivity).apply {
+                    text = hint
+                    textSize = 11f
+                    maxLines = 2
+                    setTextColor(palette.textHint)
+                })
+            }
+        }
+        val glass = com.example.liquidglass.LiquidGlassView(this)
+        GlassUi.prepare(glass, 22f, addSheen = true, tintColor = palette.glassTint)
+        glass.enableBackdropBlur = true
+        glass.enableShadow = true
+        findViewById<View>(R.id.wallpaper)?.let { glass.backdropSource = it }
+        glass.addView(
+            content,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        return glass
+    }
+
+    private fun refreshGlance(grid: RecyclerView) {
+        for (index in 0 until grid.childCount) {
+            val child = grid.getChildAt(index)
+            if (child.tag != GLANCE_PREFIX) continue
+            child.findViewById<TextView>(R.id.glance_clock_value)?.text = clockText()
+            child.findViewById<TextView>(R.id.glance_calendar_value)?.text = calendarText()
         }
     }
 
@@ -1251,8 +1381,7 @@ class LauncherActivity : AppCompatActivity() {
             ).apply { gravity = Gravity.CENTER }
         }
 
-        val iconSize = ResponsiveLayout.iconSizeDp(this@LauncherActivity, iconScale)
-            .toInt().coerceAtLeast(40)
+        val iconSize = homeIconSizeDp().toInt()
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
@@ -1277,7 +1406,7 @@ class LauncherActivity : AppCompatActivity() {
             }
             gravity = Gravity.CENTER
             textSize = 10f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(0xFF1A1814.toInt())
             setBackgroundResource(R.drawable.notification_badge_bg)
             visibility = View.GONE
             typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
@@ -1285,10 +1414,10 @@ class LauncherActivity : AppCompatActivity() {
 
         val uninstall = TextView(this).apply {
             id = R.id.uninstall_badge
-            layoutParams = FrameLayout.LayoutParams(dpToPx(21f), dpToPx(21f)).apply {
-                gravity = Gravity.TOP or Gravity.END
-                topMargin = dpToPx(-4f)
-                rightMargin = dpToPx(-4f)
+            layoutParams = FrameLayout.LayoutParams(dpToPx(44f), dpToPx(44f)).apply {
+                gravity = Gravity.TOP or Gravity.START
+                topMargin = dpToPx(-6f)
+                marginStart = dpToPx(-6f)
             }
             gravity = Gravity.CENTER
             text = "−"
@@ -1310,19 +1439,19 @@ class LauncherActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dpToPx(4f) }
             textSize = 12f
+            letterSpacing = 0f
             setTextColor(0xFFFFFFFF.toInt())
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
             setPadding(dpToPx(2f), 0, dpToPx(2f), 0)
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt())
+            setShadowLayer(8f, 0f, 1.5f, 0xCC0E0D0B.toInt())
         }
         // Long app names ("Microsoft 365 (Office)", "ESET Password Manager")
         // used to be cut off on narrow screens. Shrink the text slightly
         // instead, like iOS does, before falling back to an ellipsis.
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-            label, 8, 12, 1, TypedValue.COMPLEX_UNIT_SP
+            label, 10, 12, 1, TypedValue.COMPLEX_UNIT_SP
         )
 
         content.addView(iconBox)
@@ -1367,7 +1496,7 @@ class LauncherActivity : AppCompatActivity() {
             }
             gravity = Gravity.CENTER
             textSize = 9f
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(0xFF1A1814.toInt())
             setBackgroundResource(R.drawable.notification_badge_bg)
             visibility = View.GONE
             typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
@@ -1404,6 +1533,10 @@ class LauncherActivity : AppCompatActivity() {
                 val runnable = Runnable { armed() }
                 view.tag = EditHold(x, y) { view.removeCallbacks(runnable) }
                 view.postDelayed(runnable, editHoldTimeout)
+                if (animationsEnabled && view.findViewById<View>(R.id.app_icon) != null) {
+                    view.animate().scaleX(0.96f).scaleY(0.96f)
+                        .setDuration(animDuration(120)).start()
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 (view.tag as? EditHold)?.let { hold ->
@@ -1415,6 +1548,9 @@ class LauncherActivity : AppCompatActivity() {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 (view.tag as? EditHold)?.let { hold -> hold.onCancel() }
                 view.tag = null
+                if (view.findViewById<View>(R.id.app_icon) != null) {
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(animDuration(120)).start()
+                }
             }
         }
     }
@@ -1449,6 +1585,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun bindItem(view: View, app: AppInfo, compact: Boolean = false) {
         view.tag = app
+        view.setTag(R.id.bound_app, app)
         val icon = view.findViewById<ImageView>(R.id.app_icon)
         val label = view.findViewById<TextView>(R.id.app_label)
         val uninstall = view.findViewById<TextView>(R.id.uninstall_badge)
@@ -1548,8 +1685,9 @@ class LauncherActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    bottomMargin = dpToPx(146f)
+                    gravity = Gravity.TOP or Gravity.END
+                    topMargin = systemBarTop + dpToPx(8f)
+                    marginEnd = dpToPx(16f)
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
@@ -1608,7 +1746,7 @@ class LauncherActivity : AppCompatActivity() {
             textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            minHeight = dpToPx(38f)
+            minHeight = dpToPx(44f)
             if (round) {
                 setPadding(dpToPx(14f), dpToPx(8f), dpToPx(14f), dpToPx(8f))
             } else {
@@ -2098,17 +2236,17 @@ class LauncherActivity : AppCompatActivity() {
         val title = TextView(this).apply {
             text = folder.name
             setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
-            textSize = 22f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = 20f
+            letterSpacing = 0.02f
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dpToPx(14f))
             setOnClickListener { showRenameGroupDialog(folder) }
         }
 
-        val rows = ceil(folder.apps.size / 4.0).toInt().coerceIn(1, 3)
+        val rows = ceil(folder.apps.size / 3.0).toInt().coerceIn(1, 3)
         val folderRowDp = ResponsiveLayout.folderItemHeightDp(this, iconScale)
         val grid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(this@LauncherActivity, 4)
+            layoutManager = GridLayoutManager(this@LauncherActivity, 3)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dpToPx(rows * folderRowDp)
@@ -2129,7 +2267,7 @@ class LauncherActivity : AppCompatActivity() {
             ).apply {
                 gravity = Gravity.CENTER
                 // Tablets: keep the folder card within 560dp centred.
-                val side = ResponsiveLayout.centeredSidePaddingPx(this@LauncherActivity, 560, 28f)
+                val side = ResponsiveLayout.centeredSidePaddingPx(this@LauncherActivity, 640, 20f)
                 marginStart = side
                 marginEnd = side
             }
@@ -2893,7 +3031,7 @@ class LauncherActivity : AppCompatActivity() {
         // resize/move/configure/remove reachable at all times.
         val handle = TextView(this).apply {
             text = "⋯"
-            setTextColor(0xCCFFFFFF.toInt())
+            setTextColor(0x66FFFFFF.toInt())
             textSize = 16f
             gravity = Gravity.CENTER
             includeFontPadding = false
@@ -3113,8 +3251,29 @@ class LauncherActivity : AppCompatActivity() {
     private fun observeNotifications() {
         NotificationBadgeStore.counts.observe(this) {
             if (isDragging) return@observe
-            pagerAdapter?.notifyDataSetChanged()
-            updateDock()
+            refreshVisibleBadges()
+        }
+    }
+
+    /**
+     * Rewrites badge labels on icons that are already on screen. A full pager
+     * rebind would rebuild every page, including widgets and glass, on each
+     * notification.
+     */
+    private fun refreshVisibleBadges() {
+        val root = findViewById<View>(R.id.root_layout) ?: return
+        refreshBadgesIn(root)
+    }
+
+    private fun refreshBadgesIn(view: View) {
+        val app = view.getTag(R.id.bound_app) as? AppInfo
+        if (app != null && view.findViewById<View>(R.id.notification_badge) != null) {
+            applyBadge(view, app)
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                refreshBadgesIn(view.getChildAt(index))
+            }
         }
     }
 
@@ -3274,18 +3433,22 @@ class LauncherActivity : AppCompatActivity() {
         fun bind(pageIndex: Int) {
             (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
             appsGrid.setPadding(
-                dpToPx(12f),
-                dpToPx(4f),
-                dpToPx(12f),
-                dpToPx(112f)
+                dpToPx(22f),
+                dpToPx(8f),
+                dpToPx(22f),
+                dpToPx(188f)
             )
             val items = homeItems()
             val ranges = pageRanges(items)
             val (start, end) = ranges.getOrElse(pageIndex) { items.size to items.size }
-            val pageItems = if (start < items.size) {
-                items.subList(start, end.coerceAtMost(items.size))
-            } else {
-                emptyList()
+            val pageItems = ArrayList<AppInfo>()
+            if (pageIndex == 0 && showGlance) {
+                pageItems.add(
+                    AppInfo(packageName = GLANCE_PREFIX, label = "", isSystemApp = true)
+                )
+            }
+            if (start < items.size) {
+                pageItems.addAll(items.subList(start, end.coerceAtMost(items.size)))
             }
             // A cached page view is already populated; re-notifying would
             // rebuild every icon and cost an extra frame. Badges and the
@@ -3294,6 +3457,7 @@ class LauncherActivity : AppCompatActivity() {
                 adapter.boundIcons == pageItems.map { it.icon }
             ) {
                 refreshBadges()
+                refreshGlance(appsGrid)
                 return
             }
             adapter.setItems(pageItems)
@@ -3328,8 +3492,10 @@ class LauncherActivity : AppCompatActivity() {
 
         inner class WidgetViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
 
-        fun isWidgetAt(position: Int): Boolean =
-            items.getOrNull(position)?.packageName?.startsWith(WIDGET_PREFIX) == true
+        fun isWidgetAt(position: Int): Boolean {
+            val name = items.getOrNull(position)?.packageName ?: return false
+            return name.startsWith(WIDGET_PREFIX) || name == GLANCE_PREFIX
+        }
 
         fun sameItems(newItems: List<AppInfo>): Boolean {
             if (items.size != newItems.size) return false
@@ -3341,14 +3507,23 @@ class LauncherActivity : AppCompatActivity() {
             items.addAll(newItems)
         }
 
-        override fun getItemViewType(position: Int): Int =
-            if (items[position].packageName.startsWith(WIDGET_PREFIX)) {
-                VIEW_TYPE_WIDGET_ITEM
-            } else {
-                VIEW_TYPE_APP_ITEM
-            }
+        override fun getItemViewType(position: Int): Int = when {
+            items[position].packageName == GLANCE_PREFIX -> VIEW_TYPE_GLANCE
+            items[position].packageName.startsWith(WIDGET_PREFIX) -> VIEW_TYPE_WIDGET_ITEM
+            else -> VIEW_TYPE_APP_ITEM
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            if (viewType == VIEW_TYPE_GLANCE) {
+                val item = FrameLayout(this@LauncherActivity).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                    tag = GLANCE_PREFIX
+                }
+                return GlanceViewHolder(item)
+            }
             if (viewType == VIEW_TYPE_WIDGET_ITEM) {
                 val item = FrameLayout(this@LauncherActivity).apply {
                     layoutParams = RecyclerView.LayoutParams(
@@ -3362,7 +3537,7 @@ class LauncherActivity : AppCompatActivity() {
             val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
                 ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
             } else {
-                112f
+                106f
             }
             item.layoutParams = RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3371,7 +3546,14 @@ class LauncherActivity : AppCompatActivity() {
             return AppViewHolder(item)
         }
 
+        inner class GlanceViewHolder(val item: FrameLayout) : RecyclerView.ViewHolder(item)
+
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder is GlanceViewHolder) {
+                holder.item.removeAllViews()
+                holder.item.addView(buildGlanceRow())
+                return
+            }
             if (holder is WidgetViewHolder) {
                 bindWidgetHolder(holder, items[position])
                 return
@@ -3383,7 +3565,7 @@ class LauncherActivity : AppCompatActivity() {
             val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
                 ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
             } else {
-                112f
+                106f
             }
             appHolder.item.layoutParams?.height = dpToPx(rowHeightDp)
             if (position < items.size) bindItem(appHolder.item, items[position])

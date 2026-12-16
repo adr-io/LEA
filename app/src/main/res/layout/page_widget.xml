@@ -10,7 +10,7 @@
     android:paddingStart="16dp"
     android:paddingTop="12dp"
     android:paddingEnd="16dp"
-    android:paddingBottom="124dp"
+    android:paddingBottom="156dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -22,14 +22,14 @@
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/search_bar"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             app:adaptiveTint="false"
             app:backdropSourceId="@id/wallpaper"
-            app:bevelWidth="24dp"
-            app:cornerRadius="26dp"
+            app:bevelWidth="18dp"
+            app:cornerRadius="24dp"
             app:dispersionStrength="0.05"
             app:glassMaterial="regular"
-            app:glassTint="#2EFFFFFF"
+            app:glassTint="#A6FFFFFF"
             app:refractionFalloff="2"
             app:refractionHeight="12dp"
             app:sensorHighlight="true">
@@ -46,15 +46,16 @@
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:src="@drawable/ic_search"
-                    android:tint="@color/on_surface_variant" />
+                    app:tint="@color/on_surface_variant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="14dp"
                     android:text="@string/search_hint"
+                    android:letterSpacing="0.02"
                     android:textColor="@color/on_surface_variant"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
             </LinearLayout>
         </com.example.liquidglass.LiquidGlassView>
 
@@ -67,10 +68,10 @@
             app:adaptiveTint="false"
             app:backdropSourceId="@id/wallpaper"
             app:bevelWidth="30dp"
-            app:cornerRadius="24dp"
+            app:cornerRadius="22dp"
             app:dispersionStrength="0.12"
             app:glassMaterial="regular"
-            app:glassTint="#2EFFFFFF"
+            app:glassTint="#A6FFFFFF"
             app:refractionFalloff="2"
             app:refractionHeight="12dp"
             app:sensorHighlight="true">
@@ -89,11 +90,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:letterSpacing="0.08"
+                    android:letterSpacing="0"
                     android:text="@string/suggestions"
-                    android:textColor="@color/on_surface"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textColor="#F7F4EF"
+                    android:textSize="14sp" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/suggestions_recycler"

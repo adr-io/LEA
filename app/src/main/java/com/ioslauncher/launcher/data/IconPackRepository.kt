@@ -31,16 +31,25 @@ class IconPackRepository(private val context: Context) {
      * differ in how AppRepository renders the system artwork.
      */
     fun installedPacks(): List<Pack> = listOf(
+        Pack(PACK_GLASS, context.getString(R.string.icon_pack_glass)),
         Pack(PACK_PLAGUE, context.getString(R.string.icon_pack_plaguesur)),
         Pack(PACK_MATERIALU, context.getString(R.string.icon_pack_materialu)),
         Pack(PACK_LEGACY, context.getString(R.string.icon_pack_legacy))
     )
 
+    /** The drawn-in glass set. It does not load another project's artwork. */
+    fun usesGlassPack(): Boolean {
+        val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
+        val value = prefs.getString(KEY_ICON_PACK, PACK_GLASS) ?: PACK_GLASS
+        return value == PACK_GLASS
+    }
+
     /** `null` means the system icons should be used. */
     fun selectedPackage(): String? {
         val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-        val value = prefs.getString(KEY_ICON_PACK, PACK_PLAGUE) ?: PACK_PLAGUE
+        val value = prefs.getString(KEY_ICON_PACK, PACK_GLASS) ?: PACK_GLASS
         return when (value) {
+            PACK_GLASS -> null
             // "auto"/"builtin" are pre-simplification values; the built-in
             // iOS pack is gone, so they migrate to PlagueSur.
             PACK_PLAGUE, PACK_BUILTIN, "auto", "" -> PACK_PLAGUE
@@ -67,6 +76,7 @@ class IconPackRepository(private val context: Context) {
         const val ACTION_THEMES = "org.adw.launcher.THEMES"
         const val KEY_ICON_PACK = "icon_pack"
         const val PACK_BUILTIN = "builtin"
+        const val PACK_GLASS = "glass"
         const val PACK_PLAGUE = "plaguesur"
         const val PACK_MATERIALU = "materialu"
         const val PACK_LEGACY = "legacy"

@@ -8,3 +8,4 @@ pluginManagement {
 
 rootProject.name = "IOSLauncher"
 include(":app")
+include(":layout-logic")

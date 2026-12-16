@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ioslauncher.launcher.util.ThemePalette
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -355,7 +354,10 @@ class SettingsActivity : AppCompatActivity() {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             val roleManager = requireContext()
                                 .getSystemService(android.app.role.RoleManager::class.java)
-                            if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                                roleManager != null &&
+                                roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+                            ) {
                                 startActivity(roleManager.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
                             } else {
                                 startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
@@ -510,9 +512,9 @@ class SettingsActivity : AppCompatActivity() {
                 // removed built-in pack, system, external packs) migrate
                 // once: PlagueSur for auto/builtin, Material U otherwise.
                 fun migrate(value: String?): String = when (value) {
-                    "plaguesur", "materialu", "legacy" -> value
+                    "glass", "plaguesur", "materialu", "legacy" -> value ?: "glass"
                     "system" -> "materialu"
-                    else -> "plaguesur"
+                    else -> "glass"
                 }
                 val current = migrate(preference.value)
                 if (current != preference.value) preference.value = current
@@ -601,7 +603,10 @@ class SettingsActivity : AppCompatActivity() {
                 } else {
                     null
                 }
-                if (roleManager != null && roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    roleManager != null &&
+                    roleManager.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+                ) {
                     roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
                 } else {
                     context.packageManager
@@ -746,12 +751,14 @@ class SettingsActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 // Not every provider supports persistable grants.
             }
-            val bitmap = try {
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            val readable = try {
+                com.ioslauncher.launcher.util.ImageUtils.canDecode {
+                    context.contentResolver.openInputStream(uri)
+                }
             } catch (_: Exception) {
-                null
+                false
             }
-            if (bitmap == null) {
+            if (!readable) {
                 Toast.makeText(context, R.string.wallpaper_load_failed, Toast.LENGTH_SHORT).show()
                 return
             }

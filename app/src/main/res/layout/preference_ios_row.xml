@@ -43,9 +43,10 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit"
+            android:letterSpacing="0.01"
             android:textColor="@color/on_surface"
-            android:textSize="16sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@android:id/summary"
@@ -73,7 +74,7 @@
         android:importantForAccessibility="no"
         android:paddingStart="2dp"
         android:text="›"
-        android:textColor="#66EBEBF5"
+        android:textColor="#4DFFFFFF"
         android:textSize="22sp"
         android:visibility="gone" />
 </LinearLayout>

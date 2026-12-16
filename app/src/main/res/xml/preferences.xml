@@ -81,7 +81,7 @@
                 android:summary="@string/icon_pack_summary"
                 android:entries="@array/icon_pack_entries"
                 android:entryValues="@array/icon_pack_values"
-                android:defaultValue="plaguesur"
+                android:defaultValue="glass"
                 android:dialogTitle="@string/icon_pack" />
 
             <ListPreference
@@ -110,6 +110,12 @@
                 android:title="@string/show_search_bar"
                 android:summary="@string/show_search_bar_summary"
                 android:defaultValue="true" />
+
+            <SwitchPreferenceCompat
+                android:key="show_glance"
+                android:title="@string/show_glance"
+                android:summary="@string/show_glance_summary"
+                android:defaultValue="false" />
         </PreferenceCategory>
     </PreferenceScreen>
 

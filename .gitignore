@@ -28,6 +28,7 @@ out/
 *.dex
 *.class
 *.jar
+!/gradle/wrapper/gradle-wrapper.jar
 *.aar
 
 # Generated files

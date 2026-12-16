@@ -1,30 +1,34 @@
 package com.ioslauncher.launcher.util
 
+import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Point
 import android.net.Uri
 import android.view.View
 import android.widget.ImageView
-import com.ioslauncher.launcher.util.ImageUtils
 
 /**
  * Loads the launcher's current wallpaper (custom URI or system wallpaper) so
  * screens like the settings can show the same background and use it as the
- * Liquid Glass backdrop.
+ * glass backdrop. Both sources are downsampled to the screen before decode.
  */
 object WallpaperPreview {
 
+    @SuppressLint("MissingPermission") // System wallpaper reads are skipped unless storage access was granted.
     fun load(context: Context): Bitmap? {
+        val metrics = context.resources.displayMetrics
+        val reqWidth = metrics.widthPixels.coerceAtLeast(1)
+        val reqHeight = metrics.heightPixels.coerceAtLeast(1)
         val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
         val uri = prefs.getString("wallpaper_uri", null)
         if (!uri.isNullOrEmpty()) {
             return try {
-                context.contentResolver.openInputStream(Uri.parse(uri))?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
+                ImageUtils.decodeSampled(
+                    { context.contentResolver.openInputStream(Uri.parse(uri)) },
+                    reqWidth,
+                    reqHeight
+                )
             } catch (_: Throwable) {
                 // Includes OutOfMemoryError on low-memory tablets.
                 null
@@ -32,12 +36,12 @@ object WallpaperPreview {
         }
         return try {
             val manager = WallpaperManager.getInstance(context)
-            manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.let { pfd ->
-                try {
-                    BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
-                } finally {
-                    runCatching { pfd.close() }
-                }
+            val descriptor = manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)
+                ?: return null
+            try {
+                ImageUtils.decodeSampled(descriptor.fileDescriptor, reqWidth, reqHeight)
+            } finally {
+                runCatching { descriptor.close() }
             }
         } catch (_: Throwable) {
             null
@@ -47,7 +51,7 @@ object WallpaperPreview {
     /** Scales [bitmap] to the screen and shows it in [view]; no-op if null. */
     fun show(view: ImageView, bitmap: Bitmap?) {
         if (bitmap == null) return
-        val size = Point(
+        val size = android.graphics.Point(
             view.resources.displayMetrics.widthPixels,
             view.resources.displayMetrics.heightPixels
         )
@@ -67,10 +71,9 @@ object WallpaperPreview {
             // ImageView centre-crops it instead of crashing the settings.
             bitmap
         }
-        // Soften the backdrop so the translucent glass cards and the liquid
-        // glass header read as one frosted surface. The radius stays moderate:
-        // a full wash-out made the settings page feel grey and disconnected
-        // from the launcher's colourful blurred wallpaper.
+        // Soften the backdrop so the translucent cards and the header read
+        // as one surface. The radius stays moderate: a full wash-out made
+        // the settings page feel grey and disconnected from the wallpaper.
         val blurred = try {
             ImageUtils.blur(scaled, size.y / 55)
         } catch (_: Throwable) {

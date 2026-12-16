@@ -2,7 +2,9 @@
 <resources>
     <string name="app_name">LΞA</string>
     <string name="search_hint">Apps und Web durchsuchen</string>
-    <string name="app_drawer_title">App Library</string>
+    <string name="search_pill">Suchen</string>
+    <string name="show_glance">Übersichtszeile anzeigen</string>
+    <string name="show_glance_summary">Uhr, Wetter und Datum auf der ersten Seite</string>
     <string name="settings_title">Einstellungen</string>
     <string name="folder_name_hint">Ordnername</string>
     <string name="add_to_home_screen">Zum Startbildschirm</string>
@@ -27,7 +29,7 @@
     <string name="no_apps_found">Keine Apps gefunden</string>
     <string name="search_results">Suchergebnisse</string>
     <string name="recently_added">Kürzlich hinzugefügt</string>
-    <string name="suggestions">VORSCHLÄGE</string>
+    <string name="suggestions">Vorschläge</string>
     <string name="hidden_apps">Ausgeblendete Apps</string>
     <string name="hide_app">App ausblenden</string>
     <string name="unhide_app">App einblenden</string>
@@ -54,8 +56,14 @@
     <string name="widget_unavailable">Widget nicht verfügbar – bitte entfernen und neu hinzufügen</string>
     <string name="widget_options">Widget-Optionen</string>
     <string name="icon_pack">Icon-Pack</string>
-    <string name="icon_pack_summary">PlagueSur, Android Material U oder Android Legacy Icons</string>
+    <string name="icon_pack_summary">Glas, PlagueSur, Android Material U oder Android Legacy</string>
+    <string name="icon_pack_glass">Glas</string>
     <string name="icon_pack_plaguesur">PlagueSur</string>
+    <string name="glance_clock">Uhr</string>
+    <string name="glance_weather">Wetter</string>
+    <string name="glance_weather_value">—</string>
+    <string name="glance_weather_hint">Noch keine Wetterquelle</string>
+    <string name="glance_calendar">Kalender</string>
     <string name="icon_pack_materialu">Android Material U</string>
     <string name="icon_pack_legacy">Android Legacy</string>
     <string name="wallpaper_picker_missing">Keine Bildauswahl verfügbar</string>
@@ -113,7 +121,7 @@
         <item>Türkis</item>
         <item>Grau</item>
     </string-array>
-    <string name="launcher_theme_summary">iOS Liquid Glass oder Material U (Material You)</string>
+    <string name="launcher_theme_summary">Atelier oder Material U (Material You)</string>
     <string name="wallpaper_summary_default">System-Hintergrundbild aktiv – eigenes auswählen</string>
     <string name="wallpaper_summary_custom">Eigenes Hintergrundbild aktiv – tippen zum Ändern</string>
     <string name="wallpaper_dim">Hintergrund abdunkeln</string>

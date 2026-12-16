@@ -4,16 +4,17 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.graphics.drawable.GradientDrawable
 
 /**
  * Visual themes of the launcher.
  *
- * [IOS] is the original liquid-glass look. [MATERIAL] follows Google's
- * Material U (Material You) design: the dark tonal baseline palette
- * (primary #A8C7FA on surface #111318, containers #1E2027/#232632),
- * large rounded corners and full pill buttons instead of glass sheen.
+ * [IOS] is the Atelier look: warm ink, cream type and a copper accent on a
+ * floating dock. The preference value stays "ios" so saved theme choices
+ * keep working. [MATERIAL] follows Google's Material U (Material You) on a
+ * warmer dark surface, with large rounded corners and full pill buttons.
  */
 enum class LauncherThemeId(val prefValue: String) {
     IOS("ios"),
@@ -62,7 +63,8 @@ data class ThemePalette(
     val widgetCardRadiusDp: Float,
     val pageActive: Int,
     val pageInactive: Int,
-    val sliderTrack: Int
+    val sliderTrack: Int,
+    val dockRadiusDp: Float
 )
 
 object LauncherTheme {
@@ -164,41 +166,42 @@ object LauncherTheme {
 
     private val IOS_PALETTE = ThemePalette(
         theme = LauncherThemeId.IOS,
-        accent = 0xFF0A84FF.toInt(),
-        destructive = 0xFFFF453A.toInt(),
-        textPrimary = 0xFFFFFFFF.toInt(),
-        textSecondary = 0xFF98989E.toInt(),
-        textHint = 0x80FFFFFF.toInt(),
-        hairline = 0x1AFFFFFF.toInt(),
-        cardStroke = 0x24FFFFFF.toInt(),
-        sheetFill = 0xFF14141C.toInt(),
-        sheetRadiusDp = 16f,
-        glassTint = 0x2EFFFFFF.toInt(),
-        dockGlassTint = 0x52000000.toInt(),
+        accent = 0xFFE8C9A8.toInt(),
+        destructive = 0xFFFF6B6B.toInt(),
+        textPrimary = 0xFFF7F4EF.toInt(),
+        textSecondary = 0xE6FFFFFF.toInt(),
+        textHint = 0x99FFFFFF.toInt(),
+        hairline = 0x1FFFFFFF.toInt(),
+        cardStroke = 0x99E4A15A.toInt(),
+        sheetFill = 0x99241F1B.toInt(),
+        sheetRadiusDp = 28f,
+        glassTint = 0xA6FFFFFF.toInt(),
+        dockGlassTint = 0x66FFFFFF.toInt(),
         dockTintColors = intArrayOf(
-            0x40000000.toInt(), 0x4D000000.toInt(), 0x66000000.toInt()
+            0x73FFFFFF.toInt(), 0x1AFFFFFF.toInt(), 0x40000000.toInt()
         ),
         toolbarRadiusDp = 26f,
-        searchRadiusDp = 26f,
-        searchFieldTint = 0x26FFFFFF.toInt(),
-        searchFieldRadiusDp = 12f,
-        suggestionsRadiusDp = 24f,
-        settingsCardRadiusDp = 15f,
-        settingsCardFill = 0x66121A26.toInt(),
-        settingsSheenTop = 0x30FFFFFF.toInt(),
-        settingsSheenMid = 0x0FFFFFFF.toInt(),
-        settingsRimTop = 0x59FFFFFF.toInt(),
-        pillFill = 0x4D3C3C43.toInt(),
+        searchRadiusDp = 24f,
+        searchFieldTint = 0x99FFFFFF.toInt(),
+        searchFieldRadiusDp = 22f,
+        suggestionsRadiusDp = 22f,
+        settingsCardRadiusDp = 26f,
+        settingsCardFill = 0xB3FFFFFF.toInt(),
+        settingsSheenTop = 0x88FFFFFF.toInt(),
+        settingsSheenMid = 0x22FFFFFF.toInt(),
+        settingsRimTop = 0xCCE4A15A.toInt(),
+        pillFill = 0xA6FFFFFF.toInt(),
         pillRadiusDp = 999f,
-        folderFill = 0xB312202E.toInt(),
-        folderRadiusDp = 28f,
-        folderOverlay = 0xD90A1622.toInt(),
-        widgetCardFill = 0x14FFFFFF.toInt(),
-        widgetCardStroke = 0x26FFFFFF.toInt(),
-        widgetCardRadiusDp = 24f,
+        folderFill = 0xA6FFFFFF.toInt(),
+        folderRadiusDp = 38f,
+        folderOverlay = 0x99110F0C.toInt(),
+        widgetCardFill = 0xA6FFFFFF.toInt(),
+        widgetCardStroke = 0x33FFFFFF.toInt(),
+        widgetCardRadiusDp = 22f,
         pageActive = 0xFFFFFFFF.toInt(),
-        pageInactive = 0x80FFFFFF.toInt(),
-        sliderTrack = 0x33FFFFFF.toInt()
+        pageInactive = 0x59FFFFFF.toInt(),
+        sliderTrack = 0x33FFFFFF.toInt(),
+        dockRadiusDp = 18f
     )
 
     private val MATERIAL_PALETTE = ThemePalette(
@@ -209,35 +212,36 @@ object LauncherTheme {
         textSecondary = 0xFFC4C6D0.toInt(), // onSurfaceVariant
         textHint = 0x80C4C6D0.toInt(),
         hairline = 0x26FFFFFF.toInt(),
-        cardStroke = 0x1FFFFFFF.toInt(),
-        sheetFill = 0xFF1E2027.toInt(), // surfaceContainer
+        cardStroke = 0x99C2E7FF.toInt(),
+        sheetFill = 0x99202838.toInt(),
         sheetRadiusDp = 28f, // M3 large shape
-        glassTint = 0xCC1A1C22.toInt(),
-        dockGlassTint = 0x66111318.toInt(), // surfaceDim
+        glassTint = 0xA6E8F1FF.toInt(),
+        dockGlassTint = 0x66D6E8FF.toInt(),
         dockTintColors = intArrayOf(
-            0x66111318.toInt(), 0x80111318.toInt(), 0x99111318.toInt()
+            0x66E8F4FF.toInt(), 0x1AC2E7FF.toInt(), 0x33081422.toInt()
         ),
-        toolbarRadiusDp = 16f,
-        searchRadiusDp = 26f, // M3 search bar is a full pill
-        searchFieldTint = 0x80232632.toInt(), // surfaceContainerHigh
+        toolbarRadiusDp = 26f,
+        searchRadiusDp = 24f,
+        searchFieldTint = 0x99FFFFFF.toInt(),
         searchFieldRadiusDp = 22f,
-        suggestionsRadiusDp = 16f,
-        settingsCardRadiusDp = 16f,
-        settingsCardFill = 0xD91E2027.toInt(),
-        settingsSheenTop = 0x08FFFFFF.toInt(),
-        settingsSheenMid = 0x00FFFFFF.toInt(),
-        settingsRimTop = 0x33A8C7FA.toInt(), // faint primary catch-light
-        pillFill = 0xFF004A77.toInt(), // primaryContainer
-        pillRadiusDp = 999f, // M3 buttons are full pills
-        folderFill = 0xF21E2027.toInt(),
-        folderRadiusDp = 28f,
+        suggestionsRadiusDp = 22f,
+        settingsCardRadiusDp = 26f,
+        settingsCardFill = 0xB3E8F1FF.toInt(),
+        settingsSheenTop = 0x44FFFFFF.toInt(),
+        settingsSheenMid = 0x10A8C7FA.toInt(),
+        settingsRimTop = 0x66A8C7FA.toInt(),
+        pillFill = 0xA6E4EEFF.toInt(),
+        pillRadiusDp = 999f,
+        folderFill = 0xA6E8F1FF.toInt(),
+        folderRadiusDp = 38f,
         folderOverlay = 0xB3111318.toInt(),
-        widgetCardFill = 0xB31E2027.toInt(),
-        widgetCardStroke = 0x2644474F.toInt(), // outlineVariant
-        widgetCardRadiusDp = 16f,
-        pageActive = 0xFFA8C7FA.toInt(),
-        pageInactive = 0x80C4C6D0.toInt(),
-        sliderTrack = 0x3344474F.toInt()
+        widgetCardFill = 0xA6E8F1FF.toInt(),
+        widgetCardStroke = 0x33FFFFFF.toInt(),
+        widgetCardRadiusDp = 22f,
+        pageActive = 0xFFFFFFFF.toInt(),
+        pageInactive = 0x59FFFFFF.toInt(),
+        sliderTrack = 0x3344474F.toInt(),
+        dockRadiusDp = 18f
     )
 
     fun current(context: Context): LauncherThemeId {
@@ -251,7 +255,6 @@ object LauncherTheme {
         val tint = materialIconTint(context)
         return base.copy(
             accent = tint,
-            pageActive = tint,
             settingsRimTop = (tint and 0x00FFFFFF) or 0x33000000
         )
     }
@@ -298,12 +301,42 @@ object LauncherTheme {
         return rounded(context, p.widgetCardFill, p.widgetCardRadiusDp, p.widgetCardStroke)
     }
 
+    /**
+     * Vista-style glass pane: a light gloss on the top half, a clear middle
+     * so the blur behind it shows, a reflection along the bottom, and a rim.
+     */
     fun dockBackground(context: Context): Drawable {
         val p = palette(context)
-        return GradientDrawable(
+        val radius = dpToPx(context, p.dockRadiusDp)
+        val pane = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, p.dockTintColors).apply {
+            cornerRadius = radius
+        }
+        val gloss = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            p.dockTintColors
-        ).apply { shape = GradientDrawable.RECTANGLE }
+            intArrayOf(0x80FFFFFF.toInt(), 0x00FFFFFF)
+        ).apply { cornerRadius = radius }
+        val reflection = GradientDrawable(
+            GradientDrawable.Orientation.BOTTOM_TOP,
+            intArrayOf(0x40FFFFFF.toInt(), 0x00FFFFFF)
+        ).apply { cornerRadius = radius }
+        val rim = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(0x00000000)
+            setStroke(dpToPx(context, 1.25f).toInt().coerceAtLeast(1), 0x99FFFFFF.toInt())
+        }
+        val inner = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(0x00000000)
+            setStroke(dpToPx(context, 3f).toInt().coerceAtLeast(1), 0x33000000)
+        }
+        val glossBottom = dpToPx(context, 46f).toInt()
+        val reflectionTop = dpToPx(context, 70f).toInt()
+        return LayerDrawable(arrayOf(pane, gloss, reflection, inner, rim)).apply {
+            setLayerInset(1, 0, 0, 0, glossBottom)
+            setLayerInset(2, 0, reflectionTop, 0, 0)
+        }
     }
 
     fun dotBackground(context: Context, active: Boolean): Drawable {
