@@ -41,17 +41,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginStart="18dp"
-        android:layout_marginEnd="18dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="8dp"
         android:clipChildren="false">
 
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
-            android:layout_height="78dp"
+            android:layout_height="96dp"
             android:layout_gravity="bottom"
-            app:cornerRadius="32dp"
+            app:cornerRadius="18dp"
             app:glassMaterial="regular"
             app:blurAmount="0.65"
             app:refractionHeight="0dp"
@@ -59,13 +59,13 @@
             app:refractionFalloff="2"
             app:dispersionStrength="0.0"
             app:adaptiveTint="false"
-            app:glassTint="#B3FFFFFF"
+            app:glassTint="#66FFFFFF"
             app:backdropSourceId="@id/wallpaper" />
 
         <LinearLayout
             android:id="@+id/dock_layout"
             android:layout_width="match_parent"
-            android:layout_height="78dp"
+            android:layout_height="96dp"
             android:layout_gravity="bottom"
             android:background="@drawable/dock_tint"
             android:orientation="horizontal"
@@ -73,6 +73,20 @@
             android:paddingEnd="8dp"
             android:gravity="center_vertical" />
     </FrameLayout>
+
+    <TextView
+        android:id="@+id/search_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="140dp"
+        android:background="@drawable/search_pill_bg"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/search_pill"
+        android:textColor="#CCFFFFFF"
+        android:textSize="13sp" />
 
     <!-- Page marks sit just above the floating dock -->
     <LinearLayout

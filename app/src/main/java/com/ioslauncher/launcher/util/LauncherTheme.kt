@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.graphics.drawable.GradientDrawable
 
@@ -175,16 +176,16 @@ object LauncherTheme {
         sheetFill = 0x99241F1B.toInt(),
         sheetRadiusDp = 28f,
         glassTint = 0xA6FFFFFF.toInt(),
-        dockGlassTint = 0xB3FFFFFF.toInt(),
+        dockGlassTint = 0x66FFFFFF.toInt(),
         dockTintColors = intArrayOf(
-            0x66FFFFFF.toInt(), 0x99FFFFFF.toInt(), 0x55FFFFFF.toInt()
+            0x73FFFFFF.toInt(), 0x1AFFFFFF.toInt(), 0x40000000.toInt()
         ),
         toolbarRadiusDp = 26f,
-        searchRadiusDp = 26f,
+        searchRadiusDp = 24f,
         searchFieldTint = 0x99FFFFFF.toInt(),
         searchFieldRadiusDp = 22f,
-        suggestionsRadiusDp = 28f,
-        settingsCardRadiusDp = 22f,
+        suggestionsRadiusDp = 22f,
+        settingsCardRadiusDp = 26f,
         settingsCardFill = 0xB3FFFFFF.toInt(),
         settingsSheenTop = 0x88FFFFFF.toInt(),
         settingsSheenMid = 0x22FFFFFF.toInt(),
@@ -192,15 +193,15 @@ object LauncherTheme {
         pillFill = 0xA6FFFFFF.toInt(),
         pillRadiusDp = 999f,
         folderFill = 0xA6FFFFFF.toInt(),
-        folderRadiusDp = 32f,
+        folderRadiusDp = 38f,
         folderOverlay = 0x99110F0C.toInt(),
         widgetCardFill = 0xA6FFFFFF.toInt(),
-        widgetCardStroke = 0x99E4A15A.toInt(),
-        widgetCardRadiusDp = 28f,
-        pageActive = 0xFFF6E6D4.toInt(),
-        pageInactive = 0x66FFFFFF.toInt(),
+        widgetCardStroke = 0x33FFFFFF.toInt(),
+        widgetCardRadiusDp = 22f,
+        pageActive = 0xFFFFFFFF.toInt(),
+        pageInactive = 0x59FFFFFF.toInt(),
         sliderTrack = 0x33FFFFFF.toInt(),
-        dockRadiusDp = 32f
+        dockRadiusDp = 18f
     )
 
     private val MATERIAL_PALETTE = ThemePalette(
@@ -215,16 +216,16 @@ object LauncherTheme {
         sheetFill = 0x99202838.toInt(),
         sheetRadiusDp = 28f, // M3 large shape
         glassTint = 0xA6E8F1FF.toInt(),
-        dockGlassTint = 0xB3E4EEFF.toInt(),
+        dockGlassTint = 0x66D6E8FF.toInt(),
         dockTintColors = intArrayOf(
-            0x40C2E7FF.toInt(), 0x66A8C7FA.toInt(), 0x33FFFFFF.toInt()
+            0x66E8F4FF.toInt(), 0x1AC2E7FF.toInt(), 0x33081422.toInt()
         ),
         toolbarRadiusDp = 26f,
-        searchRadiusDp = 28f,
+        searchRadiusDp = 24f,
         searchFieldTint = 0x99FFFFFF.toInt(),
         searchFieldRadiusDp = 22f,
-        suggestionsRadiusDp = 28f,
-        settingsCardRadiusDp = 24f,
+        suggestionsRadiusDp = 22f,
+        settingsCardRadiusDp = 26f,
         settingsCardFill = 0xB3E8F1FF.toInt(),
         settingsSheenTop = 0x44FFFFFF.toInt(),
         settingsSheenMid = 0x10A8C7FA.toInt(),
@@ -232,15 +233,15 @@ object LauncherTheme {
         pillFill = 0xA6E4EEFF.toInt(),
         pillRadiusDp = 999f,
         folderFill = 0xA6E8F1FF.toInt(),
-        folderRadiusDp = 32f,
+        folderRadiusDp = 38f,
         folderOverlay = 0xB3111318.toInt(),
         widgetCardFill = 0xA6E8F1FF.toInt(),
-        widgetCardStroke = 0x99C2E7FF.toInt(),
-        widgetCardRadiusDp = 28f,
-        pageActive = 0xFFA8C7FA.toInt(),
-        pageInactive = 0x80C4C6D0.toInt(),
+        widgetCardStroke = 0x33FFFFFF.toInt(),
+        widgetCardRadiusDp = 22f,
+        pageActive = 0xFFFFFFFF.toInt(),
+        pageInactive = 0x59FFFFFF.toInt(),
         sliderTrack = 0x3344474F.toInt(),
-        dockRadiusDp = 32f
+        dockRadiusDp = 18f
     )
 
     fun current(context: Context): LauncherThemeId {
@@ -254,7 +255,6 @@ object LauncherTheme {
         val tint = materialIconTint(context)
         return base.copy(
             accent = tint,
-            pageActive = tint,
             settingsRimTop = (tint and 0x00FFFFFF) or 0x33000000
         )
     }
@@ -301,16 +301,48 @@ object LauncherTheme {
         return rounded(context, p.widgetCardFill, p.widgetCardRadiusDp, p.widgetCardStroke)
     }
 
+    /**
+     * Vista-style glass pane: a light gloss on the top half, a clear middle
+     * so the blur behind it shows, a reflection along the bottom, and a rim.
+     */
     fun dockBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.dockGlassTint, p.dockRadiusDp, p.cardStroke)
+        val radius = dpToPx(context, p.dockRadiusDp)
+        val pane = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, p.dockTintColors).apply {
+            cornerRadius = radius
+        }
+        val gloss = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x80FFFFFF.toInt(), 0x00FFFFFF)
+        ).apply { cornerRadius = radius }
+        val reflection = GradientDrawable(
+            GradientDrawable.Orientation.BOTTOM_TOP,
+            intArrayOf(0x40FFFFFF.toInt(), 0x00FFFFFF)
+        ).apply { cornerRadius = radius }
+        val rim = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(0x00000000)
+            setStroke(dpToPx(context, 1.25f).toInt().coerceAtLeast(1), 0x99FFFFFF.toInt())
+        }
+        val inner = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(0x00000000)
+            setStroke(dpToPx(context, 3f).toInt().coerceAtLeast(1), 0x33000000)
+        }
+        val glossBottom = dpToPx(context, 46f).toInt()
+        val reflectionTop = dpToPx(context, 70f).toInt()
+        return LayerDrawable(arrayOf(pane, gloss, reflection, inner, rim)).apply {
+            setLayerInset(1, 0, 0, 0, glossBottom)
+            setLayerInset(2, 0, reflectionTop, 0, 0)
+        }
     }
 
     fun dotBackground(context: Context, active: Boolean): Drawable {
         val p = palette(context)
         return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dpToPx(context, 99f)
+            shape = GradientDrawable.OVAL
             setColor(if (active) p.pageActive else p.pageInactive)
         }
     }

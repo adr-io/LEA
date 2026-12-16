@@ -26,7 +26,7 @@
             app:adaptiveTint="false"
             app:backdropSourceId="@id/wallpaper"
             app:bevelWidth="18dp"
-            app:cornerRadius="18dp"
+            app:cornerRadius="24dp"
             app:dispersionStrength="0.05"
             app:glassMaterial="regular"
             app:glassTint="#A6FFFFFF"
@@ -68,7 +68,7 @@
             app:adaptiveTint="false"
             app:backdropSourceId="@id/wallpaper"
             app:bevelWidth="30dp"
-            app:cornerRadius="20dp"
+            app:cornerRadius="22dp"
             app:dispersionStrength="0.12"
             app:glassMaterial="regular"
             app:glassTint="#A6FFFFFF"
@@ -90,11 +90,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:letterSpacing="0.16"
+                    android:letterSpacing="0"
                     android:text="@string/suggestions"
-                    android:textColor="@color/accent_blue"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:textColor="#F7F4EF"
+                    android:textSize="14sp" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/suggestions_recycler"

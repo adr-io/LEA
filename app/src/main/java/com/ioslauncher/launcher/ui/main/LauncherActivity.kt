@@ -139,6 +139,7 @@ class LauncherActivity : AppCompatActivity() {
     private var loadedSystemWallpaperId: Int = -1
     private var isLayoutLocked = false
     private var showSearchBar = true
+    private var showGlance = false
     private var showNotificationBadges = true
     private var showNotificationCount = true
     private var appliedIconPack: String? = null
@@ -168,6 +169,8 @@ class LauncherActivity : AppCompatActivity() {
     private var pendingConfigureWidgetId: Int = -1
 
     private var dockContainer: View? = null
+    private var searchPill: View? = null
+    private var systemBarTop = 0
     private var systemBarBottom = 0
 
     private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -279,6 +282,7 @@ class LauncherActivity : AppCompatActivity() {
         animationsEnabled = animationScale > 0f
         isLayoutLocked = prefs.getBoolean("layout_lock", false)
         showSearchBar = prefs.getBoolean("show_search_bar", true)
+        showGlance = prefs.getBoolean("show_glance", false)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
         appliedIconPack = prefs.getString("icon_pack", "glass") ?: "glass"
@@ -619,10 +623,13 @@ class LauncherActivity : AppCompatActivity() {
         dockContainer = findViewById(R.id.dock_container)
         pageIndicator = findViewById(R.id.page_indicator)
         folderOverlay = findViewById(R.id.folder_overlay)
+        searchPill = findViewById(R.id.search_pill)
+        searchPill?.setOnClickListener { openSearch() }
 
         val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            systemBarTop = bars.top
             systemBarBottom = bars.bottom
             viewPager?.setPadding(0, bars.top, 0, 0)
             applyDockChrome()
@@ -646,8 +653,9 @@ class LauncherActivity : AppCompatActivity() {
             val dockPalette = LauncherTheme.palette(this@LauncherActivity)
             GlassUi.prepare(
                 this, dockPalette.dockRadiusDp,
-                addSheen = !ResponsiveLayout.isTablet(this@LauncherActivity),
-                tintColor = dockPalette.dockGlassTint
+                addSheen = true,
+                tintColor = dockPalette.dockGlassTint,
+                sheenOnTablet = true
             )
             edgeHighlightOpacity = 180f
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
@@ -699,9 +707,12 @@ class LauncherActivity : AppCompatActivity() {
         applyThemeChrome()
     }
 
-    private fun dockHeightPx(): Int = dpToPx(78f)
+    private fun dockHeightPx(): Int {
+        val icon = ResponsiveLayout.iconSizeDp(this, iconScale)
+        return dpToPx(if (icon > 80f) 104f else 96f)
+    }
 
-    private fun dockLiftPx(): Int = systemBarBottom + dpToPx(12f)
+    private fun dockLiftPx(): Int = systemBarBottom + dpToPx(8f)
 
     private fun indicatorBottomPx(): Int = dockLiftPx() + dockHeightPx() + dpToPx(10f)
 
@@ -712,8 +723,8 @@ class LauncherActivity : AppCompatActivity() {
         val lift = dockLiftPx()
         val dockHeight = dockHeightPx()
         val screen = resources.displayMetrics.widthPixels
-        val max = if (ResponsiveLayout.isTablet(this)) dpToPx(560f) else screen
-        val side = ((screen - max) / 2).coerceAtLeast(dpToPx(18f))
+        val max = if (ResponsiveLayout.isTablet(this)) dpToPx(640f) else screen
+        val side = ((screen - max) / 2).coerceAtLeast(dpToPx(8f))
         dockContainer?.let { dock ->
             (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
                 params.bottomMargin = lift
@@ -735,9 +746,19 @@ class LauncherActivity : AppCompatActivity() {
                 indicator.layoutParams = params
             }
         }
+        searchPill?.let { pill ->
+            (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = indicatorBottomPx() + dpToPx(18f)
+                pill.layoutParams = params
+            }
+            pill.visibility = if (showSearchBar) View.VISIBLE else View.GONE
+        }
         editModeBar?.let { bar ->
             (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                params.bottomMargin = editBarBottomPx()
+                params.gravity = Gravity.TOP or Gravity.END
+                params.topMargin = systemBarTop + dpToPx(8f)
+                params.marginEnd = dpToPx(16f)
+                params.bottomMargin = 0
                 bar.layoutParams = params
             }
         }
@@ -754,7 +775,12 @@ class LauncherActivity : AppCompatActivity() {
         dockLayout?.background = LauncherTheme.dockBackground(this)
         folderOverlay?.setBackgroundColor(palette.folderOverlay)
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.let {
-            GlassUi.prepare(it, palette.dockRadiusDp, tintColor = palette.dockGlassTint)
+            GlassUi.prepare(
+                it, palette.dockRadiusDp,
+                addSheen = true,
+                tintColor = palette.dockGlassTint,
+                sheenOnTablet = true
+            )
         }
         // Existing edit-mode pills keep their old look until recreated.
         editModeBar?.let { bar ->
@@ -890,6 +916,7 @@ class LauncherActivity : AppCompatActivity() {
         val previousIcon = iconScale
         val previousAnimations = animationsEnabled
         val previousSearch = showSearchBar
+        val previousGlance = showGlance
         val previousDots = showNotificationBadges
         val previousCount = showNotificationCount
         val previousIconPack = appliedIconPack
@@ -923,6 +950,7 @@ class LauncherActivity : AppCompatActivity() {
             previousTheme != appliedTheme || previousTint != appliedTint ||
             previousIcon != iconScale ||
             previousAnimations != animationsEnabled || previousSearch != showSearchBar ||
+            previousGlance != showGlance ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
             refreshAll()
@@ -1069,12 +1097,11 @@ class LauncherActivity : AppCompatActivity() {
         if (item.packageName.startsWith(WIDGET_PREFIX)) gridColumns else 1
 
     /**
-     * Slots available on a page. The first home page keeps one row free for
-     * the clock, weather and date cards so that row does not push icons
-     * under the dock.
+     * Slots available on a page. When the glance row is on, the first home
+     * page keeps one row free for the clock, weather and date cards.
      */
     private fun pageCapacity(pageIndex: Int): Int {
-        val reserved = if (pageIndex == 0) gridColumns else 0
+        val reserved = if (pageIndex == 0 && showGlance) gridColumns else 0
         return (iconsPerPage - reserved).coerceAtLeast(gridColumns)
     }
 
@@ -1139,8 +1166,8 @@ class LauncherActivity : AppCompatActivity() {
         canvas.drawRoundRect(tile, radius, radius, sheen)
         canvas.drawRoundRect(tile, radius, radius, tileStroke)
 
-        val count = folder.apps.size.coerceAtMost(4)
-        val columns = 2
+        val count = folder.apps.size.coerceAtMost(9)
+        val columns = 3
         val inner = size * 0.10f
         val gap = size * 0.035f
         val cell = (size - 2 * inner - gap) / columns
@@ -1190,13 +1217,12 @@ class LauncherActivity : AppCompatActivity() {
         indicator.removeAllViews()
         for (i in 0 until pageCount) {
             val dot = View(this).apply {
-                val active = i == currentPage
                 layoutParams = LinearLayout.LayoutParams(
-                    dpToPx(if (active) 18f else 6f),
-                    dpToPx(6f)
+                    dpToPx(7f),
+                    dpToPx(7f)
                 ).apply {
-                    marginStart = dpToPx(3f)
-                    marginEnd = dpToPx(3f)
+                    marginStart = dpToPx(4f)
+                    marginEnd = dpToPx(4f)
                 }
                 background = LauncherTheme.dotBackground(
                     this@LauncherActivity, i == currentPage
@@ -1220,8 +1246,13 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun updateDock() {
         val dock = dockLayout ?: return
-        // The capsule itself is already inset (and width-capped on tablets).
-        dock.setPadding(dpToPx(8f), 0, dpToPx(8f), 0)
+        val cluster = dpToPx(480f)
+        val inner = if (ResponsiveLayout.isTablet(this) && dock.width > cluster) {
+            (dock.width - cluster) / 2
+        } else {
+            dpToPx(8f)
+        }
+        dock.setPadding(inner, 0, inner, 0)
         dock.removeAllViews()
         dockApps.forEach { app ->
             val item = createDockItem()
@@ -1376,10 +1407,10 @@ class LauncherActivity : AppCompatActivity() {
 
         val uninstall = TextView(this).apply {
             id = R.id.uninstall_badge
-            layoutParams = FrameLayout.LayoutParams(dpToPx(21f), dpToPx(21f)).apply {
-                gravity = Gravity.TOP or Gravity.END
-                topMargin = dpToPx(-4f)
-                rightMargin = dpToPx(-4f)
+            layoutParams = FrameLayout.LayoutParams(dpToPx(36f), dpToPx(36f)).apply {
+                gravity = Gravity.TOP or Gravity.START
+                topMargin = dpToPx(-6f)
+                marginStart = dpToPx(-6f)
             }
             gravity = Gravity.CENTER
             text = "−"
@@ -1400,9 +1431,9 @@ class LauncherActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dpToPx(4f) }
-            textSize = 11f
-            letterSpacing = 0.03f
-            setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
+            textSize = 12f
+            letterSpacing = 0f
+            setTextColor(0xFFFFFFFF.toInt())
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
@@ -1413,7 +1444,7 @@ class LauncherActivity : AppCompatActivity() {
         // used to be cut off on narrow screens. Shrink the text slightly
         // instead, like iOS does, before falling back to an ellipsis.
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-            label, 8, 12, 1, TypedValue.COMPLEX_UNIT_SP
+            label, 10, 12, 1, TypedValue.COMPLEX_UNIT_SP
         )
 
         content.addView(iconBox)
@@ -1647,8 +1678,9 @@ class LauncherActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    bottomMargin = editBarBottomPx()
+                    gravity = Gravity.TOP or Gravity.END
+                    topMargin = systemBarTop + dpToPx(8f)
+                    marginEnd = dpToPx(16f)
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
@@ -2204,10 +2236,10 @@ class LauncherActivity : AppCompatActivity() {
             setOnClickListener { showRenameGroupDialog(folder) }
         }
 
-        val rows = ceil(folder.apps.size / 4.0).toInt().coerceIn(1, 3)
+        val rows = ceil(folder.apps.size / 3.0).toInt().coerceIn(1, 3)
         val folderRowDp = ResponsiveLayout.folderItemHeightDp(this, iconScale)
         val grid = RecyclerView(this).apply {
-            layoutManager = GridLayoutManager(this@LauncherActivity, 4)
+            layoutManager = GridLayoutManager(this@LauncherActivity, 3)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dpToPx(rows * folderRowDp)
@@ -2228,7 +2260,7 @@ class LauncherActivity : AppCompatActivity() {
             ).apply {
                 gravity = Gravity.CENTER
                 // Tablets: keep the folder card within 560dp centred.
-                val side = ResponsiveLayout.centeredSidePaddingPx(this@LauncherActivity, 560, 28f)
+                val side = ResponsiveLayout.centeredSidePaddingPx(this@LauncherActivity, 640, 20f)
                 marginStart = side
                 marginEnd = side
             }
@@ -2992,7 +3024,7 @@ class LauncherActivity : AppCompatActivity() {
         // resize/move/configure/remove reachable at all times.
         val handle = TextView(this).apply {
             text = "⋯"
-            setTextColor(0xCCFFFFFF.toInt())
+            setTextColor(0x66FFFFFF.toInt())
             textSize = 16f
             gravity = Gravity.CENTER
             includeFontPadding = false
@@ -3394,16 +3426,16 @@ class LauncherActivity : AppCompatActivity() {
         fun bind(pageIndex: Int) {
             (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
             appsGrid.setPadding(
-                dpToPx(16f),
+                dpToPx(22f),
                 dpToPx(8f),
-                dpToPx(16f),
-                dpToPx(156f)
+                dpToPx(22f),
+                dpToPx(188f)
             )
             val items = homeItems()
             val ranges = pageRanges(items)
             val (start, end) = ranges.getOrElse(pageIndex) { items.size to items.size }
             val pageItems = ArrayList<AppInfo>()
-            if (pageIndex == 0) {
+            if (pageIndex == 0 && showGlance) {
                 pageItems.add(
                     AppInfo(packageName = GLANCE_PREFIX, label = "", isSystemApp = true)
                 )
@@ -3498,7 +3530,7 @@ class LauncherActivity : AppCompatActivity() {
             val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
                 ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
             } else {
-                112f
+                106f
             }
             item.layoutParams = RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -3526,7 +3558,7 @@ class LauncherActivity : AppCompatActivity() {
             val rowHeightDp = if (ResponsiveLayout.isTablet(this@LauncherActivity)) {
                 ResponsiveLayout.gridRowHeightDp(this@LauncherActivity)
             } else {
-                112f
+                106f
             }
             appHolder.item.layoutParams?.height = dpToPx(rowHeightDp)
             if (position < items.size) bindItem(appHolder.item, items[position])

@@ -28,7 +28,7 @@ object ResponsiveLayout {
 
     /** iPad app icons are drawn at 76pt (152px @2x asset), phones at ~60pt. */
     private const val TABLET_ICON_BASE_DP = 76f
-    private const val PHONE_ICON_BASE_DP = 64f
+    private const val PHONE_ICON_BASE_DP = 60f
 
     fun isTablet(context: Context): Boolean =
         context.resources.configuration.smallestScreenWidthDp >= TABLET_MIN_SMALLEST_WIDTH_DP

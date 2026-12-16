@@ -110,6 +110,12 @@
                 android:title="@string/show_search_bar"
                 android:summary="@string/show_search_bar_summary"
                 android:defaultValue="true" />
+
+            <SwitchPreferenceCompat
+                android:key="show_glance"
+                android:title="@string/show_glance"
+                android:summary="@string/show_glance_summary"
+                android:defaultValue="false" />
         </PreferenceCategory>
     </PreferenceScreen>
 

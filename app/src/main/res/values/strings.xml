@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">LΞA</string>
     <string name="search_hint">Search apps and web</string>
+    <string name="search_pill">Search</string>
+    <string name="show_glance">Show glance row</string>
+    <string name="show_glance_summary">Clock, weather and date on the first home page</string>
     <string name="settings_title">Settings</string>
     <string name="folder_name_hint">Folder name</string>
     <string name="add_to_home_screen">Add to home screen</string>
@@ -26,7 +29,7 @@
     <string name="no_apps_found">No apps found</string>
     <string name="search_results">Search results</string>
     <string name="recently_added">Recently added</string>
-    <string name="suggestions">SUGGESTIONS</string>
+    <string name="suggestions">Suggestions</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="hide_app">Hide app</string>
     <string name="unhide_app">Show app</string>

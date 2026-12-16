@@ -28,7 +28,8 @@ object GlassUi {
         cornerRadiusDp: Float,
         addSheen: Boolean = false,
         adaptive: Boolean = false,
-        tintColor: Int? = null
+        tintColor: Int? = null,
+        sheenOnTablet: Boolean = false
     ) {
         val radius = view.resources.displayMetrics.density * cornerRadiusDp
         view.outlineProvider = object : ViewOutlineProvider() {
@@ -54,7 +55,8 @@ object GlassUi {
         // their per-frame gradient fills are exactly the kind of decorative
         // work that makes page slides jank on weaker GPUs; the library's
         // own edge highlight still gives the rim there.
-        if (addSheen && view is ViewGroup && !ResponsiveLayout.isTablet(view.context)) {
+        val tablet = ResponsiveLayout.isTablet(view.context)
+        if (addSheen && view is ViewGroup && (!tablet || sheenOnTablet)) {
             val existing = view.findViewWithTag<View>(SHEEN_TAG)
             if (existing == null) {
                 view.addView(
