@@ -226,7 +226,7 @@ class CustomIconsActivity : AppCompatActivity() {
             val resolveInfos = pm.queryIntentActivities(intent, 0)
                         val iconPrefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
             val style = when {
-                iconPrefs.getString("icon_pack", "plaguesur") == "legacy" ->
+                iconPrefs.getString("icon_pack", "glass") == "legacy" ->
                     SquircleIconDrawable.STYLE_PLAIN
                 LauncherTheme.current(context) == LauncherThemeId.MATERIAL ->
                     SquircleIconDrawable.STYLE_MATERIAL

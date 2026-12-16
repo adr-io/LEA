@@ -165,13 +165,13 @@ object LauncherTheme {
 
     private val IOS_PALETTE = ThemePalette(
         theme = LauncherThemeId.IOS,
-        accent = 0xFF8EBAFF.toInt(),
+        accent = 0xFFE8C9A8.toInt(),
         destructive = 0xFFFF6B6B.toInt(),
         textPrimary = 0xFFF7F4EF.toInt(),
         textSecondary = 0xE6FFFFFF.toInt(),
         textHint = 0x99FFFFFF.toInt(),
         hairline = 0x33FFFFFF.toInt(),
-        cardStroke = 0x66FFFFFF.toInt(),
+        cardStroke = 0x99E4A15A.toInt(),
         sheetFill = 0x8C241F1B.toInt(),
         sheetRadiusDp = 28f,
         glassTint = 0x59FFFFFF.toInt(),
@@ -188,7 +188,7 @@ object LauncherTheme {
         settingsCardFill = 0x66FFFFFF.toInt(),
         settingsSheenTop = 0x55FFFFFF.toInt(),
         settingsSheenMid = 0x14FFFFFF.toInt(),
-        settingsRimTop = 0x99FFFFFF.toInt(),
+        settingsRimTop = 0xCCE4A15A.toInt(),
         pillFill = 0x59FFFFFF.toInt(),
         pillRadiusDp = 999f,
         folderFill = 0x66FFFFFF.toInt(),
@@ -197,7 +197,7 @@ object LauncherTheme {
         widgetCardFill = 0x55FFFFFF.toInt(),
         widgetCardStroke = 0x80FFFFFF.toInt(),
         widgetCardRadiusDp = 28f,
-        pageActive = 0xFFFFFFFF.toInt(),
+        pageActive = 0xFFF6E6D4.toInt(),
         pageInactive = 0x66FFFFFF.toInt(),
         sliderTrack = 0x33FFFFFF.toInt(),
         dockRadiusDp = 32f

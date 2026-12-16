@@ -81,7 +81,7 @@
                 android:summary="@string/icon_pack_summary"
                 android:entries="@array/icon_pack_entries"
                 android:entryValues="@array/icon_pack_values"
-                android:defaultValue="plaguesur"
+                android:defaultValue="glass"
                 android:dialogTitle="@string/icon_pack" />
 
             <ListPreference

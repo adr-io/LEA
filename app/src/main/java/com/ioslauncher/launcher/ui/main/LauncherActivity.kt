@@ -821,12 +821,58 @@ class LauncherActivity : AppCompatActivity() {
         )
     }
 
+    private val timeTickReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshVisibleGlance()
+        }
+    }
+    private var timeTickRegistered = false
+
+    private fun registerTimeTick() {
+        if (timeTickRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            timeTickReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        timeTickRegistered = true
+    }
+
+    private fun unregisterTimeTick() {
+        if (!timeTickRegistered) return
+        try {
+            unregisterReceiver(timeTickReceiver)
+        } catch (_: Exception) {
+            // already unregistered
+        }
+        timeTickRegistered = false
+    }
+
+    private fun refreshVisibleGlance() {
+        val recycler = viewPager?.getChildAt(0) as? RecyclerView ?: return
+        for (index in 0 until recycler.childCount) {
+            val grid = recycler.getChildAt(index)
+                .findViewById<RecyclerView>(R.id.apps_grid) ?: continue
+            refreshGlance(grid)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         widgetHost.startListening()
+        registerTimeTick()
+        refreshVisibleGlance()
     }
 
     override fun onStop() {
+        unregisterTimeTick()
         super.onStop()
         widgetHost.stopListening()
         saveLayout()
@@ -1020,18 +1066,30 @@ class LauncherActivity : AppCompatActivity() {
     private fun itemCost(item: AppInfo): Int =
         if (item.packageName.startsWith(WIDGET_PREFIX)) gridColumns else 1
 
-    /** Splits [items] into pages of at most [iconsPerPage] grid slots. */
+    /**
+     * Slots available on a page. The first home page keeps one row free for
+     * the clock, weather and date cards so that row does not push icons
+     * under the dock.
+     */
+    private fun pageCapacity(pageIndex: Int): Int {
+        val reserved = if (pageIndex == 0) gridColumns else 0
+        return (iconsPerPage - reserved).coerceAtLeast(gridColumns)
+    }
+
+    /** Splits [items] into pages. Apps that do not fit move to the next page. */
     private fun pageRanges(items: List<AppInfo>): List<Pair<Int, Int>> {
         if (items.isEmpty()) return listOf(0 to 0)
         val ranges = mutableListOf<Pair<Int, Int>>()
         var start = 0
         var cost = 0
+        var page = 0
         for (i in items.indices) {
             val itemSlots = itemCost(items[i])
-            if (cost + itemSlots > iconsPerPage && i > start) {
+            if (cost + itemSlots > pageCapacity(page) && i > start) {
                 ranges.add(start to i)
                 start = i
                 cost = 0
+                page++
             }
             cost += itemSlots
         }
@@ -1070,6 +1128,13 @@ class LauncherActivity : AppCompatActivity() {
         }
         val tile = RectF(0f, 0f, size.toFloat(), size.toFloat())
         canvas.drawRoundRect(tile, radius, radius, tilePaint)
+        val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, size * 0.55f,
+                0x66FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(tile, radius, radius, sheen)
         canvas.drawRoundRect(tile, radius, radius, tileStroke)
 
         val count = folder.apps.size.coerceAtMost(4)
@@ -1169,16 +1234,6 @@ class LauncherActivity : AppCompatActivity() {
     private fun calendarText(): String =
         DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date())
 
-    private fun frostCard(): android.graphics.drawable.GradientDrawable {
-        val palette = LauncherTheme.palette(this)
-        return android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            cornerRadius = dpToPxF(22f)
-            setColor(palette.widgetCardFill)
-            setStroke(dpToPx(1f).coerceAtLeast(1), palette.widgetCardStroke)
-        }
-    }
-
     /** Clock, weather placeholder and today's date on the first home page. */
     private fun buildGlanceRow(): LinearLayout {
         val row = LinearLayout(this).apply {
@@ -1211,13 +1266,11 @@ class LauncherActivity : AppCompatActivity() {
         marginEnd = dpToPx(4f)
     }
 
-    private fun glanceCard(title: String, value: String, valueId: Int, hint: String? = null): LinearLayout {
+    private fun glanceCard(title: String, value: String, valueId: Int, hint: String? = null): View {
         val palette = LauncherTheme.palette(this)
-        return LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            background = frostCard()
-            elevation = dpToPxF(6f)
             setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
             addView(TextView(this@LauncherActivity).apply {
                 text = title
@@ -1241,6 +1294,19 @@ class LauncherActivity : AppCompatActivity() {
                 })
             }
         }
+        val glass = com.example.liquidglass.LiquidGlassView(this)
+        GlassUi.prepare(glass, 22f, addSheen = true, tintColor = palette.glassTint)
+        glass.enableBackdropBlur = true
+        glass.enableShadow = true
+        findViewById<View>(R.id.wallpaper)?.let { glass.backdropSource = it }
+        glass.addView(
+            content,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        return glass
     }
 
     private fun refreshGlance(grid: RecyclerView) {

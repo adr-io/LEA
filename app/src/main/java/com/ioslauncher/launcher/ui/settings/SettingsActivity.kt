@@ -512,9 +512,9 @@ class SettingsActivity : AppCompatActivity() {
                 // removed built-in pack, system, external packs) migrate
                 // once: PlagueSur for auto/builtin, Material U otherwise.
                 fun migrate(value: String?): String = when (value) {
-                    "plaguesur", "materialu", "legacy" -> value
+                    "glass", "plaguesur", "materialu", "legacy" -> value ?: "glass"
                     "system" -> "materialu"
-                    else -> "plaguesur"
+                    else -> "glass"
                 }
                 val current = migrate(preference.value)
                 if (current != preference.value) preference.value = current
