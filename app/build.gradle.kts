@@ -19,8 +19,8 @@ android {
         applicationId = "de.jonasadrio.lea"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "1.4.5"
+        versionCode = 26
+        versionName = "1.5.0"
     }
 
     signingConfigs {
@@ -74,4 +74,6 @@ dependencies {
     implementation("androidx.fragment:fragment-ktx:1.8.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("com.github.QWEA0:liquidglass:v2.0.11")
+    implementation("androidx.dynamicanimation:dynamicanimation:1.0.0")
+    testImplementation("junit:junit:4.13.2")
 }

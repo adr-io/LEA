@@ -71,6 +71,7 @@ import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.data.AppInfo
 import com.ioslauncher.launcher.data.AppRepository
 import com.ioslauncher.launcher.data.CustomIconRepository
+import com.ioslauncher.launcher.data.HiddenAppsRepository
 import com.ioslauncher.launcher.ui.view.GlassSheen
 import com.ioslauncher.launcher.ui.view.GlassSheenView
 import com.ioslauncher.launcher.ui.view.SquircleIconDrawable
@@ -89,6 +90,8 @@ import com.ioslauncher.launcher.util.LauncherThemeId
 import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.util.ImageUtils
+import com.ioslauncher.launcher.util.Motion
+import com.ioslauncher.launcher.util.PullSearch
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
 import java.util.Locale
@@ -107,12 +110,14 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var widgetHost: WidgetHost
     private lateinit var widgetLayoutRepository: WidgetLayoutRepository
     private lateinit var customIconRepository: CustomIconRepository
+    private lateinit var hiddenAppsRepository: HiddenAppsRepository
     private lateinit var prefs: SharedPreferences
 
     private var viewPager: ViewPager2? = null
     private var pagerAdapter: LauncherPagerAdapter? = null
     private var dockLayout: LinearLayout? = null
     private var pageIndicator: LinearLayout? = null
+    private var searchPill: View? = null
     private var folderOverlay: FrameLayout? = null
     private var editModeBar: LinearLayout? = null
 
@@ -129,6 +134,7 @@ class LauncherActivity : AppCompatActivity() {
     private var iconScale = 1f
     private var animationScale = 1f
     private var animationsEnabled = true
+    private var reducedMotion = false
     private var wallpaperSource: Bitmap? = null
     private var wallpaperBlurred: Bitmap? = null
     private var wallpaperBlurRadius = -1
@@ -182,6 +188,14 @@ class LauncherActivity : AppCompatActivity() {
     private var isFolderOpen = false
     private var currentFolder: FolderInfo? = null
     private var folderCard: View? = null
+    private var folderAnchor: Rect? = null
+    private var lastHapticPage = -1
+    private var pullStartX = 0f
+    private var pullStartY = 0f
+    private var pullLastY = 0f
+    private var pullLastTime = 0L
+    private var pullVelocityY = 0f
+    private var pullingSearch = false
 
     private lateinit var packageReceiver: BroadcastReceiver
 
@@ -235,6 +249,7 @@ class LauncherActivity : AppCompatActivity() {
         widgetHost = WidgetHost(this)
         widgetLayoutRepository = WidgetLayoutRepository(this)
         customIconRepository = CustomIconRepository(this)
+        hiddenAppsRepository = HiddenAppsRepository(this)
 
         loadPreferences()
         loadSystemWallpaper()
@@ -271,7 +286,8 @@ class LauncherActivity : AppCompatActivity() {
             "off" -> 0f
             else -> 1f
         }
-        animationsEnabled = animationScale > 0f
+        reducedMotion = Motion.systemReduced(this) || animationScale <= 0f
+        animationsEnabled = !reducedMotion
         isLayoutLocked = prefs.getBoolean("layout_lock", false)
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
@@ -291,7 +307,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun animDuration(base: Long): Long =
-        if (animationScale <= 0f) 0L else (base * animationScale).toLong().coerceAtLeast(1L)
+        Motion.duration(base, animationScale, reducedMotion)
 
     private fun loadSystemWallpaper() {
         val saved = prefs.getString(PREF_WALLPAPER, null)
@@ -622,7 +638,9 @@ class LauncherActivity : AppCompatActivity() {
         dockLayout = findViewById(R.id.dock_layout)
         dockContainer = findViewById(R.id.dock_container)
         pageIndicator = findViewById(R.id.page_indicator)
+        searchPill = findViewById(R.id.search_pill)
         folderOverlay = findViewById(R.id.folder_overlay)
+        searchPill?.setOnClickListener { openSearch() }
 
         val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
@@ -650,6 +668,12 @@ class LauncherActivity : AppCompatActivity() {
                 (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
                     params.bottomMargin = dpToPx(108f) + bars.bottom
                     indicator.layoutParams = params
+                }
+            }
+            searchPill?.let { pill ->
+                (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                    params.bottomMargin = dpToPx(128f) + bars.bottom
+                    pill.layoutParams = params
                 }
             }
             editModeBar?.let { bar ->
@@ -716,8 +740,13 @@ class LauncherActivity : AppCompatActivity() {
             setPageTransformer(null)
             registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
+                    if (lastHapticPage != -1 && lastHapticPage != position) {
+                        HapticFeedback.tick(this@LauncherActivity)
+                    }
+                    lastHapticPage = position
                     currentPage = position
                     updatePageIndicator()
+                    updateSearchPillVisibility()
                 }
 
                 // No per-frame work while paging: the glare stays static
@@ -769,6 +798,94 @@ class LauncherActivity : AppCompatActivity() {
             }
         }
         folderOverlay?.setOnClickListener { closeFolder() }
+    }
+
+    /**
+     * Pull down on an app page to open Spotlight-style search.
+     * Horizontal page swipes stay with ViewPager2.
+     */
+    private fun handlePullSearch(event: MotionEvent): Boolean {
+        if (isEditMode || isFolderOpen || sheetVisible() || currentPage == 0) {
+            if (pullingSearch) cancelPullSearch()
+            return false
+        }
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pullStartX = event.rawX
+                pullStartY = event.rawY
+                pullLastY = event.rawY
+                pullLastTime = event.eventTime
+                pullVelocityY = 0f
+                pullingSearch = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX - pullStartX
+                val dy = event.rawY - pullStartY
+                val dt = (event.eventTime - pullLastTime).coerceAtLeast(1L)
+                pullVelocityY = (event.rawY - pullLastY) / dt * 1000f
+                pullLastY = event.rawY
+                pullLastTime = event.eventTime
+                if (!pullingSearch && PullSearch.shouldStart(dx, dy, dpToPx(18f).toFloat())) {
+                    pullingSearch = true
+                    viewPager?.parent?.requestDisallowInterceptTouchEvent(true)
+                    currentGrid()?.let { grid ->
+                        for (i in 0 until grid.childCount) pressIcon(grid.getChildAt(i), pressed = false)
+                    }
+                }
+                if (pullingSearch) {
+                    applyPullSearchProgress(PullSearch.progress(dy, dpToPx(140f).toFloat()))
+                    return true
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (pullingSearch) {
+                    val dy = event.rawY - pullStartY
+                    val commit = event.actionMasked == MotionEvent.ACTION_UP &&
+                        PullSearch.shouldCommit(
+                            dy,
+                            pullVelocityY,
+                            dpToPx(88f).toFloat(),
+                            dpToPx(900f).toFloat()
+                        )
+                    pullingSearch = false
+                    if (commit) {
+                        resetPullSearchVisuals()
+                        openSearch()
+                    } else {
+                        cancelPullSearch()
+                    }
+                    return true
+                }
+            }
+        }
+        return pullingSearch
+    }
+
+    private fun applyPullSearchProgress(progress: Float) {
+        val pager = viewPager ?: return
+        pager.translationY = dpToPxF(36f) * progress
+        pager.alpha = 1f - 0.28f * progress
+        searchPill?.alpha = 1f - progress
+        dockContainer?.alpha = 1f - 0.2f * progress
+    }
+
+    private fun resetPullSearchVisuals() {
+        viewPager?.translationY = 0f
+        viewPager?.alpha = 1f
+        searchPill?.alpha = 1f
+        dockContainer?.alpha = 1f
+    }
+
+    private fun cancelPullSearch() {
+        pullingSearch = false
+        val pager = viewPager
+        if (pager != null && animationsEnabled) {
+            pager.animate().translationY(0f).alpha(1f).setDuration(animDuration(180)).start()
+            searchPill?.animate()?.alpha(1f)?.setDuration(animDuration(180))?.start()
+            dockContainer?.animate()?.alpha(1f)?.setDuration(animDuration(180))?.start()
+        } else {
+            resetPullSearchVisuals()
+        }
     }
 
     private fun setupBackHandling() {
@@ -828,6 +945,7 @@ class LauncherActivity : AppCompatActivity() {
         LauncherTheme.invalidateTintCache()
         val previousIcon = iconScale
         val previousAnimations = animationsEnabled
+        val previousReduced = reducedMotion
         val previousSearch = showSearchBar
         val previousDots = showNotificationBadges
         val previousCount = showNotificationCount
@@ -861,7 +979,8 @@ class LauncherActivity : AppCompatActivity() {
         if (previousGrid != gridColumns || previousRows != gridRows ||
             previousTheme != appliedTheme || previousTint != appliedTint ||
             previousIcon != iconScale ||
-            previousAnimations != animationsEnabled || previousSearch != showSearchBar ||
+            previousAnimations != animationsEnabled || previousReduced != reducedMotion ||
+            previousSearch != showSearchBar ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
             refreshAll()
@@ -1188,29 +1307,27 @@ class LauncherActivity : AppCompatActivity() {
         val indicator = pageIndicator ?: return
         indicator.removeAllViews()
         for (i in 0 until pageCount) {
+            val active = i == currentPage
             val dot = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dpToPx(7f), dpToPx(7f)).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    dpToPx(if (active) 16f else 7f),
+                    dpToPx(7f)
+                ).apply {
                     marginStart = dpToPx(4f)
                     marginEnd = dpToPx(4f)
                 }
-                background = LauncherTheme.dotBackground(
-                    this@LauncherActivity, i == currentPage
-                )
+                background = LauncherTheme.dotBackground(this@LauncherActivity, active)
+                alpha = if (active) 1f else 0.7f
             }
             indicator.addView(dot)
-            if (animationsEnabled) {
-                dot.scaleX = if (i == currentPage) 1f else 0.72f
-                dot.scaleY = dot.scaleX
-                dot.alpha = if (i == currentPage) 1f else 0.7f
-                dot.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .alpha(1f)
-                    .setDuration(animDuration(200))
-                    .setStartDelay(i * 12L)
-                    .start()
-            }
         }
+        updateSearchPillVisibility()
+    }
+
+    private fun updateSearchPillVisibility() {
+        val pill = searchPill ?: return
+        val show = showSearchBar && currentPage > 0 && !isEditMode && !isFolderOpen && !sheetVisible()
+        pill.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun updateDock() {
@@ -1427,9 +1544,30 @@ class LauncherActivity : AppCompatActivity() {
         view.setOnLongClickListener(null)
         view.isLongClickable = false
         view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> pressIcon(v, pressed = true)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pressIcon(v, pressed = false)
+            }
             feedEditHold(v, event, armed)
             false
         }
+    }
+
+    /** iOS tap: the icon shrinks under the finger and springs back. */
+    private fun pressIcon(view: View, pressed: Boolean) {
+        if (isEditMode || draggedView === view) return
+        val target = view.findViewById<View>(R.id.icon_box) ?: view
+        Motion.springScale(
+            target,
+            if (pressed) 0.88f else 1f,
+            stiffness = if (pressed) {
+                androidx.dynamicanimation.animation.SpringForce.STIFFNESS_HIGH
+            } else {
+                androidx.dynamicanimation.animation.SpringForce.STIFFNESS_MEDIUM
+            },
+            damping = if (pressed) 0.86f else 0.62f,
+            reduced = reducedMotion
+        )
     }
 
     private fun applyBadge(view: View, app: AppInfo) {
@@ -1466,19 +1604,20 @@ class LauncherActivity : AppCompatActivity() {
 
         view.setOnClickListener {
             if (isEditMode) return@setOnClickListener
-            if (isFolder) app.folderId?.let { openFolder(it) } else launchApp(app, view)
+            if (isFolder) app.folderId?.let { openFolder(it, view) } else launchApp(app, view)
         }
 
         // A hold at the normal long-press duration (500 ms): long enough
         // not to fire on ordinary taps, short enough to feel immediate.
+        // Lift without moving opens the iOS-style quick actions; moving
+        // after the hold starts drag & drop.
         installEditHold(view) {
             if (isLayoutLocked) return@installEditHold
-            if (!isEditMode) enterEditMode(rebuild = false)
             if (isFolder) {
                 HapticFeedback.medium(this)
-                enterEditMode(rebuild = true)
+                if (!isEditMode) enterEditMode(rebuild = true)
             } else {
-                startDrag(view, app)
+                armIconHold(view, app)
             }
         }
 
@@ -1489,6 +1628,10 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         if (isEditMode && animationsEnabled) startWiggle(view) else stopWiggle(view)
+        view.findViewById<View>(R.id.icon_box)?.apply {
+            scaleX = 1f
+            scaleY = 1f
+        }
     }
 
     private fun startWiggle(view: View) {
@@ -1524,6 +1667,7 @@ class LauncherActivity : AppCompatActivity() {
         isEditMode = true
         HapticFeedback.medium(this)
         showEditModeBar()
+        updateSearchPillVisibility()
         if (rebuild) {
             pagerAdapter?.notifyDataSetChanged()
             updateDock()
@@ -1537,6 +1681,7 @@ class LauncherActivity : AppCompatActivity() {
         pagerAdapter?.notifyDataSetChanged()
         updateDock()
         saveLayout()
+        updateSearchPillVisibility()
     }
 
     private fun showEditModeBar() {
@@ -1659,6 +1804,7 @@ class LauncherActivity : AppCompatActivity() {
         // The sheet card would otherwise reveal the dock through its
         // translucent edges (and through the gap above "Cancel").
         setHomeChromeVisible(false)
+        updateSearchPillVisibility()
         if (animationsEnabled) {
             content.alpha = 0f
             content.translationY = dpToPxF(48f)
@@ -1714,6 +1860,8 @@ class LauncherActivity : AppCompatActivity() {
         val state = if (visible) View.VISIBLE else View.INVISIBLE
         dockContainer?.visibility = state
         pageIndicator?.visibility = state
+        if (!visible) searchPill?.visibility = View.INVISIBLE
+        else updateSearchPillVisibility()
     }
 
     private fun sheetRoot(topAligned: Boolean = false): LinearLayout {
@@ -1835,7 +1983,11 @@ class LauncherActivity : AppCompatActivity() {
     }
 
 
-    private fun startDrag(view: View, app: AppInfo) {
+    /**
+     * After a hold, the icon lifts. A subsequent move starts drag & drop;
+     * releasing without moving opens the quick-action sheet.
+     */
+    private fun armIconHold(view: View, app: AppInfo) {
         if (isLayoutLocked) return
         stopWiggle(view)
         draggedView = view
@@ -1846,10 +1998,21 @@ class LauncherActivity : AppCompatActivity() {
 
         view.elevation = dpToPx(16f).toFloat()
         view.translationZ = dpToPx(16f).toFloat()
-        view.animate().scaleX(1.12f).scaleY(1.12f).setDuration(100).start()
+        Motion.springScale(
+            view,
+            1.12f,
+            stiffness = androidx.dynamicanimation.animation.SpringForce.STIFFNESS_MEDIUM,
+            damping = 0.72f,
+            reduced = reducedMotion
+        )
         view.setOnTouchListener { v, event -> handleDragTouch(v, event) }
         disallowParentIntercept(view)
         HapticFeedback.medium(this)
+    }
+
+    private fun startDrag(view: View, app: AppInfo) {
+        if (!isEditMode) enterEditMode(rebuild = false)
+        armIconHold(view, app)
     }
 
     private fun handleDragTouch(view: View, event: MotionEvent): Boolean {
@@ -1863,6 +2026,7 @@ class LauncherActivity : AppCompatActivity() {
                 val dy = event.rawY - dragReferenceY
                 if (!isDragging && Math.hypot(dx.toDouble(), dy.toDouble()) > dpToPx(4f)) {
                     isDragging = true
+                    if (!isEditMode) enterEditMode(rebuild = false)
                 }
                 if (isDragging) {
                     view.translationX = dx
@@ -1936,7 +2100,10 @@ class LauncherActivity : AppCompatActivity() {
             view.translationY = 0f
             draggedView = null
             draggedApp = null
-            if (isEditMode) {
+            Motion.springScale(view, 1f, reduced = reducedMotion)
+            if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
+                showAppQuickActions(app)
+            } else if (isEditMode) {
                 pagerAdapter?.notifyDataSetChanged()
                 updateDock()
             }
@@ -2074,11 +2241,15 @@ class LauncherActivity : AppCompatActivity() {
         return true
     }
 
-    private fun openFolder(folderId: String) {
+    private fun openFolder(folderId: String, source: View? = null) {
         val folder = folders.firstOrNull { it.id == folderId } ?: return
         val overlay = folderOverlay ?: return
         currentFolder = folder
         isFolderOpen = true
+        folderAnchor = source?.let { view ->
+            Rect().also { view.getGlobalVisibleRect(it) }
+        }
+        updateSearchPillVisibility()
 
         overlay.removeAllViews()
         overlay.visibility = View.VISIBLE
@@ -2136,16 +2307,30 @@ class LauncherActivity : AppCompatActivity() {
         )
 
         if (animationsEnabled) {
-            card.scaleX = 0.86f
-            card.scaleY = 0.86f
             card.alpha = 0f
-            card.animate()
-                .scaleX(1f)
-                .scaleY(1f)
-                .alpha(1f)
-                .setDuration(animDuration(240))
-                .setInterpolator(OvershootInterpolator(1.05f))
-                .start()
+            card.post {
+                val anchor = folderAnchor
+                if (anchor != null && card.width > 0 && card.height > 0) {
+                    val cardLoc = IntArray(2)
+                    card.getLocationOnScreen(cardLoc)
+                    card.pivotX = (anchor.exactCenterX() - cardLoc[0]).coerceIn(0f, card.width.toFloat())
+                    card.pivotY = (anchor.exactCenterY() - cardLoc[1]).coerceIn(0f, card.height.toFloat())
+                    card.scaleX = 0.28f
+                    card.scaleY = 0.28f
+                } else {
+                    card.pivotX = card.width / 2f
+                    card.pivotY = card.height / 2f
+                    card.scaleX = 0.86f
+                    card.scaleY = 0.86f
+                }
+                card.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(animDuration(280))
+                    .setInterpolator(OvershootInterpolator(0.85f))
+                    .start()
+            }
         }
     }
 
@@ -2155,15 +2340,17 @@ class LauncherActivity : AppCompatActivity() {
         currentFolder = null
         val overlay = folderOverlay ?: return
         folderCard?.animate()
-            ?.scaleX(0.9f)
-            ?.scaleY(0.9f)
+            ?.scaleX(0.28f)
+            ?.scaleY(0.28f)
             ?.alpha(0f)
-            ?.setDuration(animDuration(150))
+            ?.setDuration(animDuration(180))
             ?.start()
         folderCard = null
         overlay.animate().alpha(0f).setDuration(animDuration(190)).withEndAction {
             overlay.visibility = View.GONE
             overlay.removeAllViews()
+            folderAnchor = null
+            updateSearchPillVisibility()
         }.start()
     }
 
@@ -2188,6 +2375,60 @@ class LauncherActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showAppQuickActions(app: AppInfo) {
+        HapticFeedback.selection(this)
+        val card = sheetCard()
+        card.addView(sheetTitle(app.label))
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.app_info)) { showAppInfo(app) })
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.hide_app)) { hideApp(app) })
+        if (!app.isSystemApp) {
+            card.addView(sheetHairline())
+            card.addView(sheetRow(getString(R.string.uninstall_app), destructive = true) {
+                uninstallApp(app)
+            })
+        }
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.edit_home_screen)) {
+            if (!isLayoutLocked) enterEditMode()
+        })
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        )
+        root.addView(spacer)
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
+    }
+
+    private fun showAppInfo(app: AppInfo) {
+        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        intent.data = Uri.fromParts("package", app.packageName, null)
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "App info failed", e)
+        }
+    }
+
+    private fun hideApp(app: AppInfo) {
+        hiddenAppsRepository.hideApp(app.packageName)
+        allApps.removeAll { it.packageName == app.packageName }
+        dockApps.removeAll { it.packageName == app.packageName }
+        removeFromAllFolders(app.packageName)
+        folderItemCache.clear()
+        refreshAll()
+        saveLayout()
+        appRepository.loadApps()
     }
 
     private inner class FolderAppsAdapter(private val folder: FolderInfo) :
@@ -2275,23 +2516,12 @@ class LauncherActivity : AppCompatActivity() {
                 }
             }
         }
-        if (source != null && animationsEnabled) {
-            source.animate()
-                .scaleX(0.86f)
-                .scaleY(0.86f)
-                .setDuration(animDuration(90))
-                .withEndAction {
-                    source.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(animDuration(150))
-                        .start()
-                    open()
-                }
-                .start()
-        } else {
-            open()
+        // Press-down already scaled the icon; launch immediately so the
+        // tap never waits on a decorative shrink.
+        source?.findViewById<View>(R.id.icon_box)?.let { icon ->
+            Motion.springScale(icon, 1f, reduced = reducedMotion)
         }
+        open()
     }
 
     private fun rememberRecent(app: AppInfo) {
@@ -2318,6 +2548,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun openSearch() {
+        if (sheetVisible()) return
         HapticFeedback.light(this)
 
         val listHeight = (resources.displayMetrics.heightPixels * 0.46f).toInt()
@@ -2391,8 +2622,17 @@ class LauncherActivity : AppCompatActivity() {
 
         fun submit(apps: List<AppInfo>, query: String) {
             entries.clear()
-            entries.addAll(apps.take(25).map { SearchEntry(it, it.label) })
-            if (query.isNotBlank()) {
+            if (query.isBlank()) {
+                val recents = recentApps()
+                val recentPackages = recents.map { it.packageName }.toSet()
+                entries.addAll(recents.map { SearchEntry(it, it.label) })
+                entries.addAll(
+                    apps.filter { it.packageName !in recentPackages }
+                        .take(12)
+                        .map { SearchEntry(it, it.label) }
+                )
+            } else {
+                entries.addAll(apps.take(25).map { SearchEntry(it, it.label) })
                 entries.add(SearchEntry(null, getString(R.string.web_search_for, query.trim())))
             }
             notifyDataSetChanged()
@@ -2427,7 +2667,7 @@ class LauncherActivity : AppCompatActivity() {
             val text = TextView(this@LauncherActivity).apply {
                 this.text = entry.title
                 textSize = 16f
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }
@@ -3259,6 +3499,7 @@ class LauncherActivity : AppCompatActivity() {
             )
             appsGrid.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
                 override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                    if (handlePullSearch(e)) return pullingSearch
                     if (rv.findChildViewUnder(e.x, e.y) == null) {
                         gesture.onTouchEvent(e)
                         // Empty space: deliberate hold enters edit mode.
@@ -3267,6 +3508,10 @@ class LauncherActivity : AppCompatActivity() {
                         }
                     }
                     return false
+                }
+
+                override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+                    handlePullSearch(e)
                 }
             })
         }

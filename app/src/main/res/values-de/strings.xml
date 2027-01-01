@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">LΞA</string>
     <string name="search_hint">Apps und Web durchsuchen</string>
+    <string name="search_pill">Suchen</string>
+    <string name="edit_home_screen">Home-Bildschirm bearbeiten</string>
     <string name="app_drawer_title">App Library</string>
     <string name="settings_title">Einstellungen</string>
     <string name="folder_name_hint">Ordnername</string>
@@ -164,7 +166,7 @@
     <string name="grid_size_summary">Spalten auf den App-Seiten</string>
     <string name="icon_size_summary">Größe der App-Icons</string>
     <string name="animation_speed_summary">Tempo der Übergänge</string>
-    <string name="show_search_bar_summary">Suchleiste auf der Widget-Seite</string>
+    <string name="show_search_bar_summary">Suchleiste auf der Widget-Seite und Such-Pille auf den App-Seiten</string>
     <string name="notification_badges_summary">Badges auf den App-Icons anzeigen</string>
     <string name="notification_count_summary">Zähler im Badge anzeigen (aus = nur roter Punkt)</string>
     <string name="layout_lock_summary">Verschieben und Entfernen von Icons sperren</string>

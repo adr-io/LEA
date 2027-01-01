@@ -168,7 +168,8 @@ anlegen (Format siehe unten). Das fertige Release-APK liegt unter
 ### Installieren (offizielle Version)
 
 Die aktuelle offizielle Version gibt es unter
-[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5):
+[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5).
+Dieser Branch baut **1.5.0** (`versionCode` 26).
 
 ```bash
 adb install -r LEA-1.4.5-release.apk
@@ -189,10 +190,13 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 |---|---|
 | Nach links/rechts wischen | Zwischen Widget-Seite und App-Seiten wechseln |
 | App antippen | App starten |
-| App lange drücken | Bearbeitungsmodus (Wackeln, Minus-Abzeichen) |
+| App lange drücken und loslassen | Schnellaktionen: App-Info, ausblenden, deinstallieren, Home-Bildschirm bearbeiten |
+| App lange drücken und ziehen | Verschieben, Ordner erstellen oder in den Dock legen |
+| Leere Stelle lange drücken | Bearbeitungsmodus (Wackeln, Minus-Abzeichen) |
 | App auf App ziehen | Ordner erstellen |
 | App in den Dock ziehen | App als Dock-Favorit setzen |
 | Leere Stelle antippen / Home | Bearbeitungsmodus verlassen |
+| Auf einer App-Seite nach unten ziehen oder die Such-Pille antippen | App- und Websuche öffnen |
 | Suchleiste antippen | App- und Websuche öffnen |
 | Ordner antippen | Ordner-Overlay öffnen |
 | `⋯` am Widget antippen | Widget vergrößern/verkleinern, verschieben, einrichten, entfernen |
@@ -209,6 +213,7 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 - `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` – Hintergrundbild ändern
 - `RECEIVE_BOOT_COMPLETED` – Neustart-Handling
 - `BIND_NOTIFICATION_LISTENER_SERVICE` – Benachrichtigungsabzeichen (Freigabe in den Systemeinstellungen nötig)
+- `VIBRATE` – haptisches Feedback für Tippen, Halten, Seitenwechsel und Drag & Drop
 
 ## Hinweise
 

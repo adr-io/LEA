@@ -94,56 +94,61 @@ object Interpolators {
 
 object HapticFeedback {
     fun light(context: Context) {
-        try {
-            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
-            if (vibrator.hasVibrator()) {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    vibrator.vibrate(android.os.VibrationEffect.createOneShot(10, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-                } else {
-                    vibrator.vibrate(10)
-                }
-            }
-        } catch (e: Exception) {
-            // Ignore
-        }
+        if (perform(context, android.view.HapticFeedbackConstants.KEYBOARD_TAP)) return
+        vibrate(context, 10)
     }
-    
+
     fun medium(context: Context) {
-        try {
-            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
-            if (vibrator.hasVibrator()) {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    vibrator.vibrate(android.os.VibrationEffect.createOneShot(20, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-                } else {
-                    vibrator.vibrate(20)
-                }
-            }
-        } catch (e: Exception) {
-            // Ignore
-        }
+        if (perform(context, android.view.HapticFeedbackConstants.LONG_PRESS)) return
+        vibrate(context, 20)
     }
-    
+
     fun heavy(context: Context) {
-        try {
-            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
-            if (vibrator.hasVibrator()) {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    vibrator.vibrate(android.os.VibrationEffect.createOneShot(40, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-                } else {
-                    vibrator.vibrate(40)
-                }
-            }
-        } catch (e: Exception) {
-            // Ignore
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+            perform(context, android.view.HapticFeedbackConstants.CONFIRM)
+        ) {
+            return
+        }
+        vibrate(context, 40)
+    }
+
+    fun tick(context: Context) {
+        if (perform(context, android.view.HapticFeedbackConstants.CLOCK_TICK)) return
+        vibrate(context, 8)
+    }
+
+    fun selection(context: Context) {
+        if (perform(context, android.view.HapticFeedbackConstants.CONTEXT_CLICK)) return
+        vibrate(context, 12)
+    }
+
+    private fun perform(context: Context, constant: Int): Boolean {
+        return try {
+            val view = (context as? Activity)?.window?.decorView
+                ?: (context as? Activity)?.findViewById(android.R.id.content)
+            view?.performHapticFeedback(constant) == true
+        } catch (_: Exception) {
+            false
         }
     }
-    
-    fun selection(context: Context) {
+
+    private fun vibrate(context: Context, durationMs: Long) {
         try {
-            val view = (context as? Activity)?.findViewById<View>(android.R.id.content)
-            view?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        } catch (e: Exception) {
-            // Ignore
+            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+            if (!vibrator.hasVibrator()) return
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                vibrator.vibrate(
+                    android.os.VibrationEffect.createOneShot(
+                        durationMs,
+                        android.os.VibrationEffect.DEFAULT_AMPLITUDE
+                    )
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(durationMs)
+            }
+        } catch (_: Exception) {
+            // Ignore missing permission or hardware.
         }
     }
 }

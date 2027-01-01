@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">LΞA</string>
     <string name="search_hint">Search apps and web</string>
+    <string name="search_pill">Search</string>
+    <string name="edit_home_screen">Edit Home Screen</string>
     <string name="app_drawer_title">App Library</string>
     <string name="settings_title">Settings</string>
     <string name="folder_name_hint">Folder name</string>
@@ -164,7 +166,7 @@
     <string name="grid_size_summary">Columns on the app pages</string>
     <string name="icon_size_summary">Size of the app icons</string>
     <string name="animation_speed_summary">Speed of transitions</string>
-    <string name="show_search_bar_summary">Search bar on the widget page</string>
+    <string name="show_search_bar_summary">Search bar on the widget page and search pill on the home pages</string>
     <string name="notification_badges_summary">Show badges on app icons</string>
     <string name="notification_count_summary">Show a count in the badge (off = red dot only)</string>
     <string name="layout_lock_summary">Prevent moving and removing icons</string>
