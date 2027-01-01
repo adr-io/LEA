@@ -76,6 +76,38 @@
             android:gravity="center_vertical" />
     </FrameLayout>
 
+    <!-- iOS-style search pill: tap or pull down on an app page opens Spotlight. -->
+    <LinearLayout
+        android:id="@+id/search_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="128dp"
+        android:background="@drawable/ios_pill"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/search_hint">
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:src="@drawable/ic_search"
+            android:tint="#CCFFFFFF"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="@string/search_pill"
+            android:textColor="#E6FFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+
     <!-- Page indicator (dots) -->
     <LinearLayout
         android:id="@+id/page_indicator"

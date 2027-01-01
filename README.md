@@ -169,7 +169,8 @@ locally in `keystore.properties` (not part of the repository). Create `keystore.
 ### Installing (official build)
 
 The latest official release is available at
-[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5):
+[Releases → v1.4.5](https://github.com/adr-io/LEA/releases/tag/v1.4.5).
+This branch builds **1.5.0** (`versionCode` 26).
 
 ```bash
 adb install -r LEA-1.4.5-release.apk
@@ -190,10 +191,13 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 |---|---|
 | Swipe left/right | Switch between the widget page and app pages |
 | Tap an app | Launch the app |
-| Long-press an app | Edit mode (wiggle, minus badges) |
+| Long-press an app, then release | Quick actions: app info, hide, uninstall, edit home screen |
+| Long-press an app, then drag | Rearrange, create a folder, or drop into the dock |
+| Long-press empty space | Edit mode (wiggle, minus badges) |
 | Drag an app onto another | Create a folder |
 | Drag an app into the dock | Set it as a dock favorite |
 | Tap empty space / Home | Leave edit mode |
+| Pull down on an app page, or tap the search pill | Open app and web search |
 | Tap the search bar | Open app and web search |
 | Tap a folder | Open the folder overlay |
 | Tap `⋯` on a widget | Resize, move, configure or remove that widget |
@@ -210,6 +214,7 @@ adb shell am start -n de.jonasadrio.lea/com.ioslauncher.launcher.ui.main.Launche
 - `SET_WALLPAPER` / `SET_WALLPAPER_HINTS` — change the wallpaper
 - `RECEIVE_BOOT_COMPLETED` — handle reboots
 - `BIND_NOTIFICATION_LISTENER_SERVICE` — notification badges (must be granted in system settings)
+- `VIBRATE` — haptic feedback for taps, holds, page changes and drag & drop
 
 ## Notes
 
