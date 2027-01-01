@@ -15,6 +15,11 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          # The default list still asks for the removed "tools" package.
+          packages: platform-tools
+      - name: Install compile SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: Assemble debug APK
         run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
       - name: Upload debug APK
