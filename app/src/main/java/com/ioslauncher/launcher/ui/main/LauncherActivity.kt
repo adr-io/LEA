@@ -805,7 +805,12 @@ class LauncherActivity : AppCompatActivity() {
      * Horizontal page swipes stay with ViewPager2.
      */
     private fun handlePullSearch(event: MotionEvent): Boolean {
-        if (isEditMode || isFolderOpen || sheetVisible() || currentPage == 0) {
+        if (!showSearchBar || isEditMode || isFolderOpen || sheetVisible() || currentPage == 0) {
+            if (pullingSearch) cancelPullSearch()
+            return false
+        }
+        val grid = currentGrid()
+        if (grid != null && grid.canScrollVertically(-1)) {
             if (pullingSearch) cancelPullSearch()
             return false
         }
@@ -827,8 +832,10 @@ class LauncherActivity : AppCompatActivity() {
                 pullLastTime = event.eventTime
                 if (!pullingSearch && PullSearch.shouldStart(dx, dy, dpToPx(18f).toFloat())) {
                     pullingSearch = true
-                    viewPager?.parent?.requestDisallowInterceptTouchEvent(true)
                     currentGrid()?.let { grid ->
+                        grid.parent?.requestDisallowInterceptTouchEvent(true)
+                        (grid.getTag(R.id.edit_hold) as? EditHold)?.onCancel?.invoke()
+                        grid.setTag(R.id.edit_hold, null)
                         for (i in 0 until grid.childCount) pressIcon(grid.getChildAt(i), pressed = false)
                     }
                 }
@@ -1515,23 +1522,23 @@ class LauncherActivity : AppCompatActivity() {
     private fun feedEditHold(view: View, event: MotionEvent, armed: () -> Unit) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                (view.tag as? EditHold)?.let { hold -> hold.onCancel() }
+                (view.getTag(R.id.edit_hold) as? EditHold)?.onCancel?.invoke()
                 val x = event.rawX
                 val y = event.rawY
                 val runnable = Runnable { armed() }
-                view.tag = EditHold(x, y) { view.removeCallbacks(runnable) }
+                view.setTag(R.id.edit_hold, EditHold(x, y) { view.removeCallbacks(runnable) })
                 view.postDelayed(runnable, editHoldTimeout)
             }
             MotionEvent.ACTION_MOVE -> {
-                (view.tag as? EditHold)?.let { hold ->
+                (view.getTag(R.id.edit_hold) as? EditHold)?.let { hold ->
                     val dx = event.rawX - hold.x
                     val dy = event.rawY - hold.y
                     if (dx * dx + dy * dy > editHoldSlopSq) hold.onCancel()
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                (view.tag as? EditHold)?.let { hold -> hold.onCancel() }
-                view.tag = null
+                (view.getTag(R.id.edit_hold) as? EditHold)?.onCancel?.invoke()
+                view.setTag(R.id.edit_hold, null)
             }
         }
     }
@@ -1553,10 +1560,26 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
+    private fun restoreIconGestures(view: View, app: AppInfo) {
+        val isFolder = app.packageName.startsWith(FOLDER_PREFIX)
+        installEditHold(view) {
+            if (isLayoutLocked) return@installEditHold
+            if (isFolder) {
+                HapticFeedback.medium(this)
+                if (!isEditMode) enterEditMode(rebuild = true)
+            } else {
+                armIconHold(view, app)
+            }
+        }
+        view.findViewById<View>(R.id.icon_box)?.apply {
+            Motion.springScale(this, 1f, reduced = reducedMotion)
+        }
+    }
+
     /** iOS tap: the icon shrinks under the finger and springs back. */
     private fun pressIcon(view: View, pressed: Boolean) {
         if (isEditMode || draggedView === view) return
-        val target = view.findViewById<View>(R.id.icon_box) ?: view
+        val target = view.findViewById<View>(R.id.icon_box) ?: return
         Motion.springScale(
             target,
             if (pressed) 0.88f else 1f,
@@ -2088,10 +2111,9 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun endDrag(view: View, rawX: Float, rawY: Float) {
         val app = draggedApp
-        view.setOnTouchListener(null)
         view.elevation = 0f
         view.translationZ = 0f
-        view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+        Motion.springScale(view, 1f, reduced = reducedMotion)
         highlightedView?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(80)?.start()
         highlightedView = null
 
@@ -2100,7 +2122,8 @@ class LauncherActivity : AppCompatActivity() {
             view.translationY = 0f
             draggedView = null
             draggedApp = null
-            Motion.springScale(view, 1f, reduced = reducedMotion)
+            if (app != null) restoreIconGestures(view, app)
+            else view.setOnTouchListener(null)
             if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
                 showAppQuickActions(app)
             } else if (isEditMode) {
@@ -2109,6 +2132,8 @@ class LauncherActivity : AppCompatActivity() {
             }
             return
         }
+        if (app != null) restoreIconGestures(view, app)
+        else view.setOnTouchListener(null)
 
         var handled = false
         if (app != null) {
@@ -3522,7 +3547,7 @@ class LauncherActivity : AppCompatActivity() {
                 dpToPx(12f),
                 dpToPx(4f),
                 dpToPx(12f),
-                dpToPx(112f)
+                dpToPx(156f)
             )
             val items = homeItems()
             val ranges = pageRanges(items)

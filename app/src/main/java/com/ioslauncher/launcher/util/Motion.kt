@@ -43,6 +43,7 @@ object Motion {
         reduced: Boolean = false
     ): SpringAnimation? {
         view.animate().cancel()
+        (view.getTag(springTag(property)) as? SpringAnimation)?.cancel()
         if (reduced) {
             when (property) {
                 DynamicAnimation.SCALE_X -> view.scaleX = target
@@ -56,9 +57,13 @@ object Motion {
         }
         return SpringAnimation(view, property, target).apply {
             spring = SpringForce(target).setStiffness(stiffness).setDampingRatio(damping)
+            view.setTag(springTag(property), this)
             start()
         }
     }
+
+    private fun springTag(property: DynamicAnimation.ViewProperty): Int =
+        0x51F00000 + property.hashCode()
 
     fun springScale(
         view: View,
