@@ -57,6 +57,27 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.systemProperty("robolectric.graphicsMode", "NATIVE")
+            test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            // Screenshot recording stays off unless asked for, so the normal
+            // unit-test / APK CI job does not depend on image output.
+            test.systemProperty(
+                "lea.screenshots",
+                (project.findProperty("lea.screenshots") ?: "false").toString()
+            )
+            test.systemProperty(
+                "lea.screenshotDir",
+                (project.findProperty("lea.screenshotDir")
+                    ?: layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+            )
+            if ((project.findProperty("lea.screenshots") ?: "false") == "true") {
+                test.systemProperty("roborazzi.test.record", "true")
+            }
+        }
+    }
 }
 
 dependencies {
@@ -76,4 +97,8 @@ dependencies {
     implementation("com.github.QWEA0:liquidglass:v2.0.11")
     implementation("androidx.dynamicanimation:dynamicanimation:1.0.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core-ktx:1.6.1")
+    testImplementation("androidx.test.ext:junit-ktx:1.2.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.26.0")
 }
