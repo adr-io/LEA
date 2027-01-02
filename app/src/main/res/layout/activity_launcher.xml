@@ -45,8 +45,9 @@
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
-            android:layout_height="112dp"
+            android:layout_height="132dp"
             android:layout_gravity="bottom"
+            android:alpha="0.55"
             app:cornerRadius="0dp"
             app:glassMaterial="regular"
             app:blurAmount="0.65"
@@ -61,15 +62,15 @@
         <LinearLayout
             android:id="@+id/dock_layout"
             android:layout_width="match_parent"
-            android:layout_height="112dp"
+            android:layout_height="132dp"
             android:layout_gravity="bottom"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:clipChildren="true"
+            android:clipToPadding="true"
             android:orientation="horizontal"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:paddingBottom="10dp"
-            android:gravity="center_vertical" />
+            android:paddingBottom="6dp"
+            android:gravity="bottom" />
     </FrameLayout>
 
     <!-- iOS-style search pill: tap or pull down on an app page opens Spotlight. -->
@@ -78,7 +79,7 @@
         android:layout_width="wrap_content"
         android:layout_height="28dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="144dp"
+        android:layout_marginBottom="164dp"
         android:background="@drawable/lea_search_field"
         android:gravity="center"
         android:orientation="horizontal"
@@ -110,7 +111,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="124dp"
+        android:layout_marginBottom="144dp"
         android:gravity="center"
         android:orientation="horizontal" />
 

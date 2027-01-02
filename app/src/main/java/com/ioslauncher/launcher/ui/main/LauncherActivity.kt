@@ -705,7 +705,7 @@ class LauncherActivity : AppCompatActivity() {
             }
             editModeBar?.let { bar ->
                 (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(162f) + bars.bottom
+                    params.bottomMargin = dpToPx(182f) + bars.bottom
                     bar.layoutParams = params
                 }
             }
@@ -824,8 +824,8 @@ class LauncherActivity : AppCompatActivity() {
         } else {
             com.ioslauncher.launcher.ui.view.DockShelfDrawable()
         }
-        dockLayout?.clipChildren = false
-        dockLayout?.clipToPadding = false
+        dockLayout?.clipChildren = true
+        dockLayout?.clipToPadding = true
     }
 
     private fun setupGestures() {
@@ -1476,25 +1476,26 @@ class LauncherActivity : AppCompatActivity() {
         val attach = {
             val drawable = icon.drawable
             if (drawable != null && item.findViewWithTag<View>("dock_reflection") == null) {
-                val reflection = ImageView(this).apply {
+                val size = icon.width.takeIf { it > 0 }
+                    ?: item.findViewById<View>(R.id.icon_box)?.layoutParams?.width
+                    ?: dpToPx(64f)
+                val reflectionH = (size * 0.40f).toInt().coerceAtLeast(dpToPx(18f))
+                val reflection = com.ioslauncher.launcher.ui.view.DockReflectionView(this).apply {
                     tag = "dock_reflection"
-                    setImageDrawable(drawable.constantState?.newDrawable()?.mutate() ?: drawable)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    scaleY = -1f
-                    alpha = 0.32f
+                    this.icon = drawable.constantState?.newDrawable()?.mutate() ?: drawable
+                    iconHeightPx = size
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }
-                val size = icon.width.takeIf { it > 0 } ?: dpToPx(48f)
                 item.addView(
                     reflection,
-                    FrameLayout.LayoutParams(size, (size * 0.38f).toInt()).apply {
+                    FrameLayout.LayoutParams(size, reflectionH).apply {
                         gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-                        bottomMargin = dpToPx(10f)
+                        bottomMargin = dpToPx(16f)
                     }
                 )
             }
         }
-        if (icon.drawable != null && icon.width > 0) attach() else item.post { attach() }
+        if (icon.drawable != null && (icon.width > 0 || item.isLaidOut)) attach() else item.post { attach() }
     }
 
     private fun addDockRunningDot(item: FrameLayout) {
@@ -1511,7 +1512,7 @@ class LauncherActivity : AppCompatActivity() {
             dot,
             FrameLayout.LayoutParams(dpToPx(5f), dpToPx(5f)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-                bottomMargin = dpToPx(3f)
+                bottomMargin = dpToPx(2f)
             }
         )
     }
@@ -1633,9 +1634,10 @@ class LauncherActivity : AppCompatActivity() {
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
+            val reflectionH = (dpToPx(iconSize.toFloat()) * 0.40f).toInt()
             layoutParams = FrameLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat())).apply {
-                gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-                topMargin = dpToPx(12f)
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                bottomMargin = reflectionH + dpToPx(16f)
             }
         }
 
@@ -1887,7 +1889,7 @@ class LauncherActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    bottomMargin = dpToPx(162f)
+                    bottomMargin = dpToPx(182f)
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })

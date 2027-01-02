@@ -284,7 +284,9 @@ class HomeScreenScreenshotTest {
         idle()
         val root = activity.window.decorView
         val full = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        root.draw(Canvas(full))
+        val fullCanvas = Canvas(full)
+        fullCanvas.drawColor(android.graphics.Color.BLACK)
+        root.draw(fullCanvas)
         val dock = activity.findViewById<View>(R.id.dock_container)
         val top = (dock?.top ?: (full.height - 280)).coerceAtLeast(0)
         val height = (full.height - top).coerceAtLeast(1)
