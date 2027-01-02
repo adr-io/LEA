@@ -164,7 +164,7 @@ object LauncherTheme {
 
     private val IOS_PALETTE = ThemePalette(
         theme = LauncherThemeId.IOS,
-        accent = 0xFF0A84FF.toInt(),
+        accent = 0xFFD7E6FF.toInt(),
         destructive = 0xFFFF453A.toInt(),
         textPrimary = 0xFFFFFFFF.toInt(),
         textSecondary = 0xFF98989E.toInt(),
@@ -181,10 +181,10 @@ object LauncherTheme {
         toolbarRadiusDp = 26f,
         searchRadiusDp = 26f,
         searchFieldTint = 0x26FFFFFF.toInt(),
-        searchFieldRadiusDp = 12f,
+        searchFieldRadiusDp = 18f,
         suggestionsRadiusDp = 24f,
-        settingsCardRadiusDp = 15f,
-        settingsCardFill = 0x66121A26.toInt(),
+        settingsCardRadiusDp = 22f,
+        settingsCardFill = 0xCC121A26.toInt(),
         settingsSheenTop = 0x30FFFFFF.toInt(),
         settingsSheenMid = 0x0FFFFFFF.toInt(),
         settingsRimTop = 0x59FFFFFF.toInt(),

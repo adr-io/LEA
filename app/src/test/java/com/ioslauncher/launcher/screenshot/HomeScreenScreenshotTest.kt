@@ -121,6 +121,14 @@ class HomeScreenScreenshotTest {
                 capture(activity, "06-widget-picker-ios.png")
             }
         }
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.showHomeWidgetPicker("Uhr")
+                idle()
+                capture(activity, "06-widget-picker-search-ios.png")
+            }
+        }
     }
 
     @Test
@@ -132,11 +140,18 @@ class HomeScreenScreenshotTest {
         ActivityScenario.launch(com.ioslauncher.launcher.ui.settings.SettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 idle()
+                ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(700))
                 // The settings toolbar glass shader references RuntimeColorFilter,
                 // which this Robolectric SDK jar does not ship. Hide that one
                 // view so the grouped settings list itself can still be captured.
                 hideLiquidGlass(activity.window.decorView)
                 capture(activity, "07-settings-ios.png")
+                val list = findRecycler(activity.window.decorView)
+                list?.scrollBy(0, 900)
+                idle()
+                ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(200))
+                hideLiquidGlass(activity.window.decorView)
+                capture(activity, "07-settings-scrolled-ios.png")
             }
         }
     }
@@ -179,6 +194,7 @@ class HomeScreenScreenshotTest {
                     )
                 )
                 idle()
+                ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(80))
                 capture(activity, name)
             }
         }
@@ -244,6 +260,21 @@ class HomeScreenScreenshotTest {
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
         ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(32))
+    }
+
+    private fun hideSheetForScreenshot(activity: LauncherActivity) {
+        activity.onBackPressedDispatcher.onBackPressed()
+        idle()
+    }
+
+    private fun findRecycler(view: View?): androidx.recyclerview.widget.RecyclerView? {
+        if (view is androidx.recyclerview.widget.RecyclerView) return view
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) {
+                findRecycler(view.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun hideLiquidGlass(view: View?) {

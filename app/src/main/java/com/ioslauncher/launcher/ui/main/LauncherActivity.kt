@@ -2165,10 +2165,8 @@ class LauncherActivity : AppCompatActivity() {
             else view.setOnTouchListener(null)
             if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
                 showHomeWidgetMenu(app.packageName.removePrefix(HOME_WIDGET_PREFIX))
-            } else             if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
-                showHomeWidgetMenu(app.packageName.removePrefix(HOME_WIDGET_PREFIX))
             } else if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
-                showAppQuickActions(app)
+                showAppQuickActions(app, view)
             } else if (isEditMode) {
                 pagerAdapter?.notifyDataSetChanged()
                 updateDock()
@@ -2447,37 +2445,240 @@ class LauncherActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showAppQuickActions(app: AppInfo) {
+    private fun showAppQuickActions(app: AppInfo, anchor: View? = null) {
         HapticFeedback.selection(this)
-        val card = sheetCard()
-        card.addView(sheetTitle(app.label))
-        card.addView(sheetSection(getString(R.string.menu_section_app)))
-        card.addView(sheetRow(getString(R.string.app_info)) { showAppInfo(app) })
-        card.addView(sheetHairline())
-        card.addView(sheetRow(getString(R.string.hide_app)) { hideApp(app) })
-        if (!app.isSystemApp) {
-            card.addView(sheetHairline())
-            card.addView(sheetRow(getString(R.string.uninstall_app), destructive = true) {
-                uninstallApp(app)
-            })
+        val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: return
+        sheetSeq++
+        overlay.removeAllViews()
+        overlay.visibility = View.VISIBLE
+        overlay.isClickable = true
+        overlay.setBackgroundColor(0xB30A1018.toInt())
+        overlay.setOnClickListener { dismissContextMenu(anchor) }
+        setHomeChromeVisible(false)
+        updateSearchPillVisibility()
+
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = LauncherTheme.rounded(
+                this@LauncherActivity, 0xF0121A26.toInt(), 24f, 0x66D7E6FF
+            )
+            elevation = dpToPxF(18f)
+            clipToOutline = true
+            setPadding(0, dpToPx(8f), 0, dpToPx(8f))
         }
-        card.addView(sheetSection(getString(R.string.menu_section_home)))
-        card.addView(sheetRow(getString(R.string.edit_home_screen)) {
-            if (!isLayoutLocked) enterEditMode()
+        menu.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16f), dpToPx(6f), dpToPx(16f), dpToPx(10f))
+            addView(TextView(this@LauncherActivity).apply {
+                text = "LΞA"
+                textSize = 11f
+                letterSpacing = 0.16f
+                setTextColor(0x99D7E6FF.toInt())
+            })
+            addView(TextView(this@LauncherActivity).apply {
+                text = app.label
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(0xFFF4F7FF.toInt())
+                setPadding(dpToPx(10f), 0, 0, 0)
+            })
         })
-        val root = sheetRoot()
-        root.addView(card, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        fun addAction(label: String, icon: Int, destructive: Boolean = false, action: () -> Unit) {
+            if (menu.childCount > 0) {
+                menu.addView(View(this).apply {
+                    setBackgroundColor(0x33FFFFFF)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(0.5f).coerceAtLeast(1)
+                    ).apply { marginStart = dpToPx(16f) }
+                })
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dpToPx(16f), 0, dpToPx(14f), 0)
+                minimumHeight = dpToPx(44f)
+                isClickable = true
+                setOnClickListener {
+                    HapticFeedback.light(this@LauncherActivity)
+                    dismissContextMenu(anchor)
+                    action()
+                }
+            }
+            row.addView(TextView(this).apply {
+                text = when (icon) {
+                    R.drawable.ic_menu_info -> "i"
+                    R.drawable.ic_menu_hide -> "–"
+                    R.drawable.ic_menu_trash -> "×"
+                    else -> "✎"
+                }
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFD7E6FF.toInt())
+                background = LauncherTheme.rounded(
+                    this@LauncherActivity,
+                    if (destructive) 0x33FF453A else 0x332A3A55,
+                    8f,
+                    0x33FFFFFF
+                )
+                layoutParams = LinearLayout.LayoutParams(dpToPx(26f), dpToPx(26f)).apply {
+                    marginEnd = dpToPx(12f)
+                }
+            })
+            row.addView(TextView(this).apply {
+                text = label
+                textSize = 16f
+                maxLines = 1
+                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFF4F7FF.toInt())
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            menu.addView(row, LinearLayout.LayoutParams(dpToPx(292f), dpToPx(48f)))
+        }
+        addAction(getString(R.string.app_info), R.drawable.ic_menu_info) { showAppInfo(app) }
+        addAction(getString(R.string.hide_app), R.drawable.ic_menu_hide) { hideApp(app) }
+        if (!app.isSystemApp) {
+            addAction(getString(R.string.uninstall_app), R.drawable.ic_menu_trash, destructive = true) {
+                uninstallApp(app)
+            }
+        }
+        addAction(getString(R.string.edit_home_screen), R.drawable.ic_menu_edit) {
+            if (!isLayoutLocked) enterEditMode()
+        }
+
+        val root = FrameLayout(this)
+        root.addView(menu, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        val spacer = View(this)
-        spacer.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        overlay.addView(root, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        val resolvedAnchor = anchor?.takeIf { viewOnScreen(it) }
+            ?: findOnScreenAppView(app.packageName)
+        if (Build.VERSION.SDK_INT >= 31) {
+            findViewById<View>(R.id.wallpaper)?.setRenderEffect(
+                android.graphics.RenderEffect.createBlurEffect(22f, 22f, android.graphics.Shader.TileMode.CLAMP)
+            )
+        }
+        menu.measure(
+            View.MeasureSpec.makeMeasureSpec(dpToPx(292f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
-        root.addView(spacer)
-        root.addView(sheetCancel(), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        showSheet(root)
+        val lifted = liftIconOntoOverlay(root, resolvedAnchor)
+        val place = Runnable {
+            val liveAnchor = resolvedAnchor?.takeIf { it.isAttachedToWindow }
+                ?: findTaggedAppView(window.decorView, app.packageName)
+            positionContextMenu(menu, liveAnchor)
+            liftIconOntoOverlay(root, liveAnchor, lifted)
+        }
+        place.run()
+        overlay.post(place)
+        overlay.postDelayed(place, 32)
+        if (animationsEnabled) {
+            menu.alpha = 0f
+            menu.scaleX = 0.86f
+            menu.scaleY = 0.86f
+            menu.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(animDuration(220))
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.05f))
+                .start()
+        }
+    }
+
+    private fun findTaggedAppView(root: View?, packageName: String): View? {
+        if (root == null) return null
+        if ((root.tag as? AppInfo)?.packageName == packageName && viewOnScreen(root)) return root
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                findTaggedAppView(root.getChildAt(i), packageName)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun positionContextMenu(menu: View, anchor: View?) {
+        val parent = menu.parent as? View ?: return
+        val menuW = menu.measuredWidth.takeIf { it > 0 } ?: menu.width.takeIf { it > 0 } ?: dpToPx(292f)
+        val menuH = menu.measuredHeight.takeIf { it > 0 } ?: menu.height.takeIf { it > 0 } ?: dpToPx(180f)
+        val margin = dpToPx(12f)
+        val parentW = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val parentH = parent.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        var left = margin
+        var top = dpToPx(120f)
+        if (anchor != null) {
+            val loc = IntArray(2)
+            anchor.getLocationOnScreen(loc)
+            val parentLoc = IntArray(2)
+            parent.getLocationOnScreen(parentLoc)
+            left = (loc[0] + anchor.width / 2 - parentLoc[0] - menuW / 2)
+                .coerceIn(margin, (parentW - menuW - margin).coerceAtLeast(margin))
+            val below = loc[1] + anchor.height - parentLoc[1] + dpToPx(12f)
+            val above = loc[1] - parentLoc[1] - menuH - dpToPx(12f)
+            val preferAbove = loc[1] > parentH / 2
+            top = if (preferAbove) above.coerceAtLeast(margin)
+            else if (below + menuH < parentH - dpToPx(24f)) below
+            else above.coerceAtLeast(margin)
+        }
+        val params = (menu.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(menuW, ViewGroup.LayoutParams.WRAP_CONTENT)
+        params.leftMargin = left
+        params.topMargin = top
+        params.gravity = Gravity.TOP or Gravity.START
+        menu.layoutParams = params
+        menu.pivotX = menuW / 2f
+        menu.pivotY = 0f
+    }
+
+    private fun liftIconOntoOverlay(
+        host: FrameLayout,
+        anchor: View?,
+        existing: ImageView? = null
+    ): ImageView? {
+        val icon = anchor?.findViewById<ImageView>(R.id.app_icon) ?: return existing
+        if (icon.width <= 0 || icon.height <= 0) return existing
+        val drawable = icon.drawable?.constantState?.newDrawable()?.mutate() ?: icon.drawable ?: return existing
+        val loc = IntArray(2)
+        icon.getLocationOnScreen(loc)
+        val hostLoc = IntArray(2)
+        host.getLocationOnScreen(hostLoc)
+        val size = (icon.width * 1.14f).toInt().coerceAtLeast(icon.width)
+        val lifted = existing ?: ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            elevation = dpToPxF(22f)
+            host.addView(this)
+        }
+        lifted.setImageDrawable(drawable)
+        lifted.layoutParams = FrameLayout.LayoutParams(size, size).apply {
+            leftMargin = loc[0] - hostLoc[0] - (size - icon.width) / 2
+            topMargin = loc[1] - hostLoc[1] - (size - icon.height) / 2
+        }
+        if (animationsEnabled && existing == null) {
+            lifted.scaleX = 0.92f
+            lifted.scaleY = 0.92f
+            lifted.animate().scaleX(1f).scaleY(1f).setDuration(animDuration(180)).start()
+        }
+        return lifted
+    }
+
+    private fun viewOnScreen(view: View): Boolean {
+        if (!view.isAttachedToWindow || view.width <= 0) return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return loc[0] + view.width > 0 && loc[0] < resources.displayMetrics.widthPixels
+    }
+
+    private fun findOnScreenAppView(packageName: String): View? {
+        val found = findTaggedAppView(window.decorView, packageName) ?: return null
+        return found.takeIf { viewOnScreen(it) }
+    }
+
+    private fun dismissContextMenu(anchor: View?) {
+        anchor?.animate()?.scaleX(1f)?.scaleY(1f)?.translationZ(0f)?.setDuration(140)?.start()
+        val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: return
+        overlay.setBackgroundColor(0x80000000.toInt())
+        if (Build.VERSION.SDK_INT >= 31) {
+            findViewById<View>(R.id.wallpaper)?.setRenderEffect(null)
+        }
+        hideSheet()
     }
 
     private fun showAppInfo(app: AppInfo) {
@@ -3766,10 +3967,46 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    fun showHomeWidgetPicker() {
-        val card = sheetCard()
-        card.addView(sheetTitle(getString(R.string.add_widget)))
-        card.addView(sheetSection(getString(R.string.widget_builtin_section)))
+    fun showHomeWidgetPicker(initialQuery: String = "") {
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = LauncherTheme.rounded(this@LauncherActivity, 0xF0121A26.toInt(), 28f, 0x59FFFFFF)
+            setPadding(dpToPx(16f), dpToPx(8f), dpToPx(16f), dpToPx(16f))
+        }
+        sheet.addView(TextView(this).apply {
+            text = "LΞA"
+            textSize = 12f
+            letterSpacing = 0.16f
+            setTextColor(0x99D7E6FF.toInt())
+            setPadding(dpToPx(4f), dpToPx(6f), 0, 0)
+        })
+        sheet.addView(TextView(this).apply {
+            text = getString(R.string.widget_gallery_title)
+            textSize = 28f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFF4F7FF.toInt())
+            setPadding(dpToPx(4f), dpToPx(2f), 0, 0)
+        })
+        sheet.addView(TextView(this).apply {
+            text = getString(R.string.widget_gallery_subtitle)
+            textSize = 13f
+            setTextColor(0x99D7E6FF.toInt())
+            setPadding(dpToPx(4f), dpToPx(2f), 0, dpToPx(10f))
+        })
+        val (searchRow, queryField) = sheetSearchField(getString(R.string.widget_gallery_search))
+        sheet.addView(searchRow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(40f)
+        ))
+
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = android.widget.ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(list)
+        }
+        sheet.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply { topMargin = dpToPx(12f) })
+
         val builtins = listOf(
             BuiltinWidget.CLOCK to R.string.widget_clock,
             BuiltinWidget.WEATHER to R.string.widget_weather,
@@ -3777,62 +4014,238 @@ class LauncherActivity : AppCompatActivity() {
             BuiltinWidget.BATTERY to R.string.widget_battery,
             BuiltinWidget.PHOTOS to R.string.widget_photos
         )
-        builtins.forEachIndexed { index, (kind, label) ->
-            if (index > 0) card.addView(sheetHairline())
-            card.addView(sheetRow(getString(label)) { chooseWidgetSize(kind) })
+
+        fun render(query: String) {
+            list.removeAllViews()
+            val needle = query.trim().lowercase(Locale.getDefault())
+            list.addView(gallerySection(getString(R.string.widget_builtin_section)))
+            builtins.forEach { (kind, labelRes) ->
+                val label = getString(labelRes)
+                if (needle.isEmpty() || label.lowercase(Locale.getDefault()).contains(needle)) {
+                    list.addView(builtinGalleryCard(kind, label))
+                }
+            }
+            val androidRows = androidAppWidgetRows(needle)
+            if (androidRows.isNotEmpty()) {
+                list.addView(gallerySection(getString(R.string.widget_android_section)))
+                androidRows.forEach { list.addView(it) }
+            }
         }
-        card.addView(sheetSection(getString(R.string.widget_android_section)))
-        card.addView(sheetRow(getString(R.string.widget_android_section)) { addWidget() })
-        val root = sheetRoot()
-        root.addView(card, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        val spacer = View(this)
-        spacer.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
-        )
-        root.addView(spacer)
-        root.addView(sheetCancel(), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+
+        queryField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                render(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        if (initialQuery.isNotEmpty()) queryField.setText(initialQuery) else render("")
+
+        val root = FrameLayout(this).apply {
+            setPadding(dpToPx(8f), dpToPx(36f), dpToPx(8f), dpToPx(10f) + systemBarBottom)
+        }
+        root.addView(sheet, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         showSheet(root)
     }
 
-    private fun chooseWidgetSize(kind: BuiltinWidget) {
-        val card = sheetCard()
-        card.addView(sheetTitle(getString(R.string.widget_choose_size)))
-        listOf(
-            WidgetSize.SMALL to R.string.widget_size_small,
-            WidgetSize.MEDIUM to R.string.widget_size_medium,
-            WidgetSize.LARGE to R.string.widget_size_large
-        ).forEachIndexed { index, (size, label) ->
-            if (index > 0) card.addView(sheetHairline())
-            card.addView(sheetRow(getString(label)) {
+    private fun gallerySection(title: String): TextView = TextView(this).apply {
+        text = title
+        textSize = 13f
+        setTextColor(0x99EBEBF5.toInt())
+        setPadding(dpToPx(4f), dpToPx(14f), 0, dpToPx(8f))
+    }
+
+    private fun builtinGalleryCard(kind: BuiltinWidget, label: String): View {
+        val sizes = listOf(WidgetSize.SMALL, WidgetSize.MEDIUM, WidgetSize.LARGE)
+        var index = 1
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = LauncherTheme.rounded(this@LauncherActivity, 0xCC121A26.toInt(), 24f, 0x55D7E6FF)
+            setPadding(dpToPx(14f), dpToPx(12f), dpToPx(14f), dpToPx(12f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dpToPx(12f) }
+        }
+        card.addView(TextView(this).apply {
+            text = label
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+        })
+        val previewHost = FrameLayout(this)
+        val sizeLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0x99EBEBF5.toInt())
+            gravity = Gravity.CENTER
+        }
+        val dots = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        fun bindPreview() {
+            previewHost.removeAllViews()
+            val size = sizes[index]
+            val preview = builtinWidgetFactory.build(
+                HomeWidget(
+                    id = "preview",
+                    kind = HomeWidget.KIND_BUILTIN,
+                    builtin = kind.pref,
+                    size = size
+                )
+            ) { }
+            preview.background = LauncherTheme.widgetCardBackground(this)
+            val width = when (size) {
+                WidgetSize.SMALL -> dpToPx(148f)
+                WidgetSize.MEDIUM -> dpToPx(300f)
+                WidgetSize.LARGE -> dpToPx(300f)
+            }
+            val height = when (size) {
+                WidgetSize.SMALL, WidgetSize.MEDIUM -> dpToPx(148f)
+                WidgetSize.LARGE -> dpToPx(220f)
+            }
+            previewHost.addView(preview, FrameLayout.LayoutParams(width, height).apply {
+                gravity = Gravity.CENTER
+            })
+            sizeLabel.visibility = View.GONE
+            dots.removeAllViews()
+            sizes.forEachIndexed { chipIndex, chipSize ->
+                val chip = TextView(this).apply {
+                    text = getString(
+                        when (chipSize) {
+                            WidgetSize.SMALL -> R.string.widget_size_small
+                            WidgetSize.MEDIUM -> R.string.widget_size_medium
+                            WidgetSize.LARGE -> R.string.widget_size_large
+                        }
+                    )
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(if (chipIndex == index) 0xFF10141C.toInt() else 0xFFD7E6FF.toInt())
+                    background = LauncherTheme.rounded(
+                        this@LauncherActivity,
+                        if (chipIndex == index) 0xFFD7E6FF.toInt() else 0x332A3A55,
+                        14f,
+                        0x33FFFFFF
+                    )
+                    setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
+                    setOnClickListener {
+                        index = chipIndex
+                        bindPreview()
+                    }
+                }
+                dots.addView(chip, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = dpToPx(4f)
+                    marginEnd = dpToPx(4f)
+                })
+            }
+        }
+        var downX = 0f
+        previewHost.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = event.x - downX
+                    if (dx < -dpToPx(24f) && index < sizes.lastIndex) index++
+                    else if (dx > dpToPx(24f) && index > 0) index--
+                    bindPreview()
+                    true
+                }
+                else -> true
+            }
+        }
+        card.addView(previewHost, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(228f)
+        ).apply { topMargin = dpToPx(8f) })
+        card.addView(dots, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dpToPx(8f) })
+        card.addView(sizeLabel)
+        val add = TextView(this).apply {
+            text = getString(R.string.widget_add_confirm)
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(0xFF10141C.toInt())
+            background = LauncherTheme.rounded(this@LauncherActivity, 0xFFD7E6FF.toInt(), 16f, 0x66FFFFFF)
+            setPadding(dpToPx(16f), dpToPx(10f), dpToPx(16f), dpToPx(10f))
+            setOnClickListener {
+                HapticFeedback.light(this@LauncherActivity)
+                hideSheet()
                 placeHomeWidget(
                     HomeWidget(
                         id = homeWidgetRepository.newId(),
                         kind = HomeWidget.KIND_BUILTIN,
                         builtin = kind.pref,
-                        size = size,
+                        size = sizes[index],
                         page = (currentPage - 1).coerceAtLeast(0)
                     )
                 )
-            })
+            }
         }
-        val sameSize = homeWidgetRepository.widgets().filter {
-            it.page >= 0 && it.size == WidgetSize.SMALL && !it.isStack
-        }
-        if (sameSize.isNotEmpty()) {
-            card.addView(sheetHairline())
-            card.addView(sheetRow(getString(R.string.widget_stack)) {
-                stackBuiltin(kind, sameSize.first())
-            })
-        }
-        val root = sheetRoot()
-        root.addView(card, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        showSheet(root)
+        card.addView(add, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dpToPx(10f)
+        })
+        bindPreview()
+        return card
+    }
+
+    private fun androidAppWidgetRows(needle: String): List<View> {
+        val manager = AppWidgetManager.getInstance(this)
+        val providers = runCatching { manager.installedProviders }.getOrDefault(emptyList())
+        return providers.mapNotNull { provider ->
+            val appLabel = runCatching {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(provider.provider.packageName, 0)
+                ).toString()
+            }.getOrElse { provider.provider.packageName }
+            val widgetLabel = runCatching { provider.loadLabel(packageManager).toString() }
+                .getOrElse { appLabel }
+            if (needle.isNotEmpty() &&
+                !widgetLabel.lowercase(Locale.getDefault()).contains(needle) &&
+                !appLabel.lowercase(Locale.getDefault()).contains(needle)
+            ) return@mapNotNull null
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dpToPx(8f), dpToPx(8f), dpToPx(8f), dpToPx(8f))
+                setOnClickListener {
+                    hideSheet()
+                    bindWidget(provider)
+                }
+                val icon = runCatching {
+                    packageManager.getApplicationIcon(provider.provider.packageName)
+                }.getOrNull()
+                addView(ImageView(this@LauncherActivity).apply {
+                    setImageDrawable(icon)
+                    layoutParams = LinearLayout.LayoutParams(dpToPx(36f), dpToPx(36f))
+                })
+                addView(LinearLayout(this@LauncherActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dpToPx(12f), 0, 0, 0)
+                    addView(TextView(this@LauncherActivity).apply {
+                        text = widgetLabel
+                        textSize = 16f
+                        setTextColor(0xFFFFFFFF.toInt())
+                    })
+                    addView(TextView(this@LauncherActivity).apply {
+                        text = appLabel
+                        textSize = 13f
+                        setTextColor(0x99EBEBF5.toInt())
+                    })
+                })
+            }
+        }.sortedBy { (it as LinearLayout).let { row ->
+            ((row.getChildAt(1) as LinearLayout).getChildAt(1) as TextView).text.toString()
+        } }
     }
 
     private fun stackBuiltin(kind: BuiltinWidget, host: HomeWidget) {

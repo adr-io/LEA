@@ -52,6 +52,15 @@
         <item>legacy</item>
     </string-array>
 
+    <string-array name="launcher_theme_entries">
+        <item>LEA Liquid Glass</item>
+        <item>Material U</item>
+    </string-array>
+    <string-array name="launcher_theme_values">
+        <item>ios</item>
+        <item>material</item>
+    </string-array>
+
     <string-array name="language_entries">
         <item>Systemsprache</item>
         <item>Deutsch</item>

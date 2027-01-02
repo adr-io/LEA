@@ -116,7 +116,7 @@
         <item>Teal</item>
         <item>Grey</item>
     </string-array>
-    <string name="launcher_theme_summary">iOS Liquid Glass or Material U (Material You)</string>
+    <string name="launcher_theme_summary">LEA Liquid Glass or Material U (Material You)</string>
     <string name="wallpaper_summary_default">System wallpaper active – tap to choose your own</string>
     <string name="wallpaper_summary_custom">Custom wallpaper active – tap to change</string>
     <string name="wallpaper_dim">Dim wallpaper</string>
@@ -210,4 +210,10 @@
     <string name="weather_storm">Thunderstorm</string>
     <string name="widget_remove_home">Remove widget</string>
     <string name="widget_page_hint">Widgets now sit on the home pages. Swipe right for apps.</string>
+    <string name="widget_gallery_title">Widgets</string>
+    <string name="widget_gallery_subtitle">Live previews in LEA glass</string>
+    <string name="widget_gallery_search">Search widgets</string>
+    <string name="widget_add_confirm">Place on Home</string>
+    <string name="settings_search">Search</string>
+    <string name="settings_header_subtitle">Liquid. Elevated. Aesthetic.</string>
 </resources>

@@ -116,7 +116,7 @@
         <item>Türkis</item>
         <item>Grau</item>
     </string-array>
-    <string name="launcher_theme_summary">iOS Liquid Glass oder Material U (Material You)</string>
+    <string name="launcher_theme_summary">LEA Liquid Glass oder Material U (Material You)</string>
     <string name="wallpaper_summary_default">System-Hintergrundbild aktiv – eigenes auswählen</string>
     <string name="wallpaper_summary_custom">Eigenes Hintergrundbild aktiv – tippen zum Ändern</string>
     <string name="wallpaper_dim">Hintergrund abdunkeln</string>
@@ -210,4 +210,10 @@
     <string name="weather_storm">Gewitter</string>
     <string name="widget_remove_home">Widget entfernen</string>
     <string name="widget_page_hint">Widgets liegen jetzt auf den Startseiten. Nach rechts wischen für Apps.</string>
+    <string name="widget_gallery_title">Widgets</string>
+    <string name="widget_gallery_subtitle">Live-Vorschau in LEA-Glas</string>
+    <string name="widget_gallery_search">Widgets suchen</string>
+    <string name="widget_add_confirm">Auf Home legen</string>
+    <string name="settings_search">Suchen</string>
+    <string name="settings_header_subtitle">Liquid. Elevated. Aesthetic.</string>
 </resources>

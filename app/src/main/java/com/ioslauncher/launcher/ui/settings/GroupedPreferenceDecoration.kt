@@ -55,7 +55,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
     }
     private val radius = palette.settingsCardRadiusDp * density
     private val groupGap = (12f * density).toInt()
-    private val hairlineInset = 16f * density
+    private val hairlineInset = 64f * density
 
     private data class Info(val index: Int, val count: Int, val isHeader: Boolean = false)
 

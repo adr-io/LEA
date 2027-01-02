@@ -26,8 +26,8 @@
             android:id="@android:id/icon"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:maxHeight="28dp"
-            app:maxWidth="28dp" />
+            app:maxHeight="32dp"
+            app:maxWidth="32dp" />
     </FrameLayout>
 
     <LinearLayout
@@ -43,9 +43,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="sans-serif"
             android:textColor="@color/on_surface"
-            android:textSize="16sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@android:id/summary"
@@ -73,7 +73,24 @@
         android:importantForAccessibility="no"
         android:paddingStart="2dp"
         android:text="›"
-        android:textColor="#66EBEBF5"
+        android:textColor="#99D7E6FF"
         android:textSize="22sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/ios_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:ellipsize="end"
+        android:maxWidth="140dp"
+        android:singleLine="true"
+        android:background="@drawable/lea_value_chip"
+        android:paddingStart="10dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="4dp"
+        android:textColor="#FFD7E6FF"
+        android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

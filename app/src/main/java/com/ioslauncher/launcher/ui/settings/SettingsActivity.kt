@@ -115,7 +115,118 @@ class SettingsActivity : AppCompatActivity() {
                     .replace(R.id.settings_container, SettingsFragment())
                     .commit()
             }
+            supportActionBar?.title = ""
+            findViewById<android.widget.TextView>(R.id.settings_profile_version)?.text =
+                getString(R.string.version_format, runCatching {
+                    packageManager.getPackageInfo(packageName, 0).versionName
+                }.getOrNull() ?: "")
+            findViewById<View>(R.id.settings_hero)?.post { bindSettingsChrome(0) }
         }
+    }
+
+    private fun bindSettingsChrome(attempt: Int) {
+        val list = findSettingsList()
+        if (list == null) {
+            if (attempt < 12) {
+                findViewById<View>(R.id.settings_hero)?.postDelayed({ bindSettingsChrome(attempt + 1) }, 40)
+            }
+            return
+        }
+        val hero = findViewById<View>(R.id.settings_hero)
+        val largeTitle = findViewById<android.widget.TextView>(R.id.settings_large_title)
+        val search = findViewById<android.widget.EditText>(R.id.settings_search)
+        val toolbarGlass = findViewById<View>(R.id.toolbar_glass)
+        toolbarGlass?.alpha = 0.35f
+        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val collapsed = recyclerView.computeVerticalScrollOffset() > 24
+                largeTitle?.animate()?.cancel()
+                largeTitle?.alpha = if (collapsed) 0f else 1f
+                largeTitle?.visibility = if (collapsed) View.GONE else View.VISIBLE
+                findViewById<View>(R.id.settings_eyebrow)?.visibility =
+                    if (collapsed) View.GONE else View.VISIBLE
+                toolbarGlass?.alpha = if (collapsed) 1f else 0.35f
+                supportActionBar?.title = if (collapsed) getString(R.string.settings_title) else ""
+                hero?.translationY = 0f
+            }
+        })
+        search?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterSettings(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        styleVisibleSettingsRows(list)
+        list.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
+            override fun onChildViewAttachedToWindow(view: View) {
+                styleSettingsRow(view)
+            }
+            override fun onChildViewDetachedFromWindow(view: View) {}
+        })
+    }
+
+    private fun findSettingsList(): RecyclerView? {
+        val container = findViewById<ViewGroup>(R.id.settings_container) ?: return null
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child is RecyclerView) return child
+            if (child is ViewGroup) {
+                for (j in 0 until child.childCount) {
+                    val nested = child.getChildAt(j)
+                    if (nested is RecyclerView) return nested
+                }
+            }
+        }
+        return null
+    }
+
+    private fun styleVisibleSettingsRows(list: RecyclerView) {
+        for (i in 0 until list.childCount) styleSettingsRow(list.getChildAt(i))
+    }
+
+    fun collapseSettingsTitle(collapsed: Boolean) {
+        val largeTitle = findViewById<android.widget.TextView>(R.id.settings_large_title)
+        largeTitle?.visibility = if (collapsed) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.settings_eyebrow)?.visibility =
+            if (collapsed) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.toolbar_glass)?.alpha = if (collapsed) 1f else 0.35f
+        supportActionBar?.title = if (collapsed) getString(R.string.settings_title) else ""
+    }
+
+    fun styleSettingsRow(view: View) {
+        val chevron = view.findViewById<View>(R.id.ios_chevron) ?: return
+        val widget = view.findViewById<ViewGroup>(android.R.id.widget_frame)
+        val hasSwitch = widget != null && widget.childCount > 0
+        if (hasSwitch) {
+            val toggle = widget?.getChildAt(0)
+            if (toggle is androidx.appcompat.widget.SwitchCompat) {
+                toggle.thumbTintList = null
+                toggle.trackTintList = null
+                toggle.thumbDrawable = ContextCompat.getDrawable(this, R.drawable.lea_toggle_thumb)
+                toggle.trackDrawable = ContextCompat.getDrawable(this, R.drawable.lea_toggle_track)
+                toggle.showText = false
+                toggle.switchMinWidth = sidebarDp(46)
+            }
+        }
+        if (!hasSwitch && chevron.visibility != View.VISIBLE) {
+            chevron.visibility = View.VISIBLE
+        }
+        val summary = view.findViewById<android.widget.TextView>(android.R.id.summary)
+        val value = view.findViewById<android.widget.TextView>(R.id.ios_value)
+        val summaryText = summary?.text?.toString().orEmpty()
+        if (value != null && summaryText.isNotBlank() && summaryText.length <= 28 && !summaryText.contains('\n')) {
+            value.text = summaryText
+            value.visibility = View.VISIBLE
+            value.setBackgroundResource(R.drawable.lea_value_chip)
+            summary?.visibility = View.GONE
+            chevron.visibility = View.GONE
+        }
+    }
+
+    private fun filterSettings(query: String) {
+        val fragment = supportFragmentManager.findFragmentById(R.id.settings_container) as? SettingsFragment
+        fragment?.filter(query)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -297,6 +408,53 @@ class SettingsActivity : AppCompatActivity() {
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
             listView?.addItemDecoration(GroupedPreferenceDecoration(requireContext()))
+            listView?.clipToPadding = false
+            listView?.setPadding(0, 0, 0, (24 * resources.displayMetrics.density).toInt())
+            listView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    (activity as? SettingsActivity)?.collapseSettingsTitle(
+                        recyclerView.computeVerticalScrollOffset() > 24
+                    )
+                }
+            })
+            listView?.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
+                override fun onChildViewAttachedToWindow(view: View) {
+                    (activity as? SettingsActivity)?.styleSettingsRow(view)
+                }
+                override fun onChildViewDetachedFromWindow(view: View) {}
+            })
+            listView?.post {
+                val list = listView ?: return@post
+                for (i in 0 until list.childCount) {
+                    (activity as? SettingsActivity)?.styleSettingsRow(list.getChildAt(i))
+                }
+            }
+        }
+
+        fun filter(query: String) {
+            val screen = preferenceScreen ?: return
+            val needle = query.trim().lowercase()
+            fun matches(preference: Preference): Boolean {
+                if (needle.isEmpty()) return true
+                val title = preference.title?.toString()?.lowercase().orEmpty()
+                val summary = preference.summary?.toString()?.lowercase().orEmpty()
+                return title.contains(needle) || summary.contains(needle)
+            }
+            for (i in 0 until screen.preferenceCount) {
+                val child = screen.getPreference(i)
+                if (child is androidx.preference.PreferenceCategory) {
+                    var any = false
+                    for (j in 0 until child.preferenceCount) {
+                        val row = child.getPreference(j)
+                        val visible = matches(row)
+                        row.isVisible = visible
+                        if (visible) any = true
+                    }
+                    child.isVisible = needle.isEmpty() || any
+                } else {
+                    child.isVisible = matches(child)
+                }
+            }
         }
 
 
