@@ -740,7 +740,7 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         dockLayout?.background = LeaMaterial.panel(
-            this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f
+            this, 0xCC3A6AAA.toInt(), 0xCC16345C.toInt(), 0f
         )
         dockLayout?.setOnLongClickListener {
             showHomeMenu()
@@ -790,7 +790,7 @@ class LauncherActivity : AppCompatActivity() {
      */
     private fun applyThemeChrome() {
         val palette = LauncherTheme.palette(this)
-        dockLayout?.background = LauncherTheme.dockBackground(this)
+        dockLayout?.background = LeaMaterial.panel(this, 0xCC3A6AAA.toInt(), 0xCC16345C.toInt(), 0f)
         folderOverlay?.setBackgroundColor(palette.folderOverlay)
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.let {
             GlassUi.prepare(it, 0f, tintColor = palette.dockGlassTint)
@@ -1535,7 +1535,7 @@ class LauncherActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(dpToPx(2f), 0, dpToPx(2f), 0)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt())
+            setShadowLayer(8f, 0f, 1.5f, 0xE6000000.toInt())
         }
         // Long app names ("Microsoft 365 (Office)", "ESET Password Manager")
         // used to be cut off on narrow screens. Shrink the text slightly
@@ -2650,7 +2650,7 @@ class LauncherActivity : AppCompatActivity() {
 
         val menu = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-                background = LeaMaterial.panel(this@LauncherActivity, 0xFF1C2736.toInt(), 0xFF10161F.toInt(), 24f)
+                background = LeaMaterial.panel(this@LauncherActivity, 0xFF2E548C.toInt(), 0xFF163056.toInt(), 24f)
             elevation = 0f
             clipToOutline = false
             setPadding(dpToPx(10f), dpToPx(14f), dpToPx(10f), dpToPx(16f))
@@ -3588,7 +3588,7 @@ class LauncherActivity : AppCompatActivity() {
         )
 
         val card = FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
+            background = LauncherTheme.widgetCardBackground(this@LauncherActivity, null)
             clipToOutline = true
             val inset = dpToPx(6f)
             setPadding(inset, inset, inset, inset)
@@ -3624,7 +3624,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun buildWidgetErrorCard(widgetId: Int): View {
         return FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
+            background = LauncherTheme.widgetCardBackground(this@LauncherActivity, null)
             val message = TextView(this@LauncherActivity).apply {
                 text = getString(R.string.widget_unavailable)
                 setTextColor(0xB3FFFFFF.toInt())
@@ -4171,7 +4171,7 @@ class LauncherActivity : AppCompatActivity() {
     fun showHomeWidgetPicker(initialQuery: String = "") {
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = LeaMaterial.panel(this@LauncherActivity, 0xFF1C2736.toInt(), 0xFF10161F.toInt(), 28f)
+            background = LeaMaterial.panel(this@LauncherActivity, 0xFF2E548C.toInt(), 0xFF163056.toInt(), 28f)
             setPadding(dpToPx(16f), dpToPx(8f), dpToPx(16f), dpToPx(16f))
         }
         sheet.addView(View(this).apply {
@@ -4304,7 +4304,7 @@ class LauncherActivity : AppCompatActivity() {
                     size = size
                 )
             ) { }
-            preview.background = LauncherTheme.widgetCardBackground(this)
+            preview.background = LauncherTheme.widgetCardBackground(this, kind.pref)
             val width = when (size) {
                 WidgetSize.SMALL -> dpToPx(148f)
                 WidgetSize.MEDIUM -> dpToPx(300f)
@@ -4528,7 +4528,7 @@ class LauncherActivity : AppCompatActivity() {
             ?: return TextView(this).apply { text = getString(R.string.widget_unavailable) }
         val shown = visibleStackMember(widget)
         val card = FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
+            background = LauncherTheme.widgetCardBackground(this@LauncherActivity, shown.builtin)
             clipToOutline = true
             tag = AppInfo(
                 packageName = HOME_WIDGET_PREFIX + widget.id,

@@ -98,7 +98,7 @@ class BuiltinWidgetFactory(private val context: Context) {
     }
 
     private fun bindWeather(root: LinearLayout) {
-        root.background = LeaMaterial.panel(context, 0xFF3A5A78.toInt(), 0xFF1A2838.toInt(), 18f)
+        root.background = null
         val temp = label("–°", 34f, true)
         val detail = label(context.getString(R.string.widget_weather_loading), 13f, false)
         root.addView(label(context.getString(R.string.widget_weather), 12f, false))
@@ -118,6 +118,7 @@ class BuiltinWidgetFactory(private val context: Context) {
                 } else {
                     temp.text = result.first
                     detail.text = result.second
+                    root.background = weatherSky(result.second)
                     cached.edit().putString(KEY_TEMP, result.first).putString(KEY_DETAIL, result.second).apply()
                 }
             }
@@ -146,6 +147,24 @@ class BuiltinWidgetFactory(private val context: Context) {
         }
     }
 
+    private fun weatherSky(detail: String): android.graphics.drawable.Drawable {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val night = hour < 7 || hour >= 20
+        val rain = detail == context.getString(R.string.weather_rain) ||
+            detail == context.getString(R.string.weather_storm)
+        val top = when {
+            night -> 0xFF1A2748.toInt()
+            rain -> 0xFF4A6278.toInt()
+            else -> 0xFF6EB6F0.toInt()
+        }
+        val bottom = when {
+            night -> 0xFF0C1428.toInt()
+            rain -> 0xFF243444.toInt()
+            else -> 0xFF2A6CB0.toInt()
+        }
+        return LeaMaterial.panel(context, top, bottom, 18f)
+    }
+
     private fun weatherLabel(code: Int): String = context.getString(
         when (code) {
             0 -> R.string.weather_clear
@@ -159,20 +178,29 @@ class BuiltinWidgetFactory(private val context: Context) {
     )
 
     private fun bindCalendar(root: LinearLayout, onNeedPermission: (String) -> Unit) {
-        root.addView(label(context.getString(R.string.widget_calendar), 12f, false))
+        val header = label(context.getString(R.string.widget_calendar), 12f, true)
+        header.setTextColor(0xFFB42318.toInt())
+        root.addView(header)
         if (!granted(Manifest.permission.READ_CALENDAR)) {
             val hint = label(context.getString(R.string.widget_calendar_permission), 14f, false)
+            hint.setTextColor(0xFF3A2A24.toInt())
             root.addView(hint)
             root.setOnClickListener { onNeedPermission(Manifest.permission.READ_CALENDAR) }
             return
         }
         val events = nextEvents()
         if (events.isEmpty()) {
-            root.addView(label(context.getString(R.string.widget_calendar_empty), 15f, true))
+            val empty = label(context.getString(R.string.widget_calendar_empty), 15f, true)
+            empty.setTextColor(0xFF2A211C.toInt())
+            root.addView(empty)
         } else {
             events.take(3).forEach { (title, whenText) ->
-                root.addView(label(title, 15f, true))
-                root.addView(label(whenText, 12f, false))
+                val titleView = label(title, 15f, true)
+                val whenView = label(whenText, 12f, false)
+                titleView.setTextColor(0xFF2A211C.toInt())
+                whenView.setTextColor(0xFF6B5348.toInt())
+                root.addView(titleView)
+                root.addView(whenView)
             }
         }
     }

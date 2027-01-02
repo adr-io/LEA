@@ -284,21 +284,39 @@ object LauncherTheme {
 
     fun sheetBackground(context: Context): Drawable {
         val p = palette(context)
-        return LeaMaterial.panel(context, 0xFF1C2736.toInt(), 0xFF10161F.toInt(), p.sheetRadiusDp.coerceAtLeast(22f))
+        return LeaMaterial.panel(context, 0xFF2C4E86.toInt(), 0xFF142844.toInt(), p.sheetRadiusDp.coerceAtLeast(22f))
     }
 
     fun pillBackground(context: Context): Drawable {
-        return LeaMaterial.panel(context, 0xFF2A384C.toInt(), 0xFF1A2433.toInt(), 20f)
+        return LeaMaterial.panel(context, 0xFF3D6CB0.toInt(), 0xFF1C3A68.toInt(), 20f)
     }
 
     fun folderBackground(context: Context): Drawable {
         val p = palette(context)
-        return LeaMaterial.panel(context, 0xFF1A2838.toInt(), 0xFF101820.toInt(), p.folderRadiusDp)
+        return LeaMaterial.panel(context, 0xFF355E9A.toInt(), 0xFF173056.toInt(), p.folderRadiusDp)
     }
 
     fun widgetCardBackground(context: Context): Drawable {
         val p = palette(context)
-        return LeaMaterial.panel(context, 0xE6283548.toInt(), 0xE6121A26.toInt(), p.widgetCardRadiusDp)
+        return widgetCardBackground(context, null)
+    }
+
+    fun widgetCardBackground(context: Context, builtin: String?): Drawable {
+        val p = palette(context)
+        val (top, bottom, glow) = when (builtin) {
+            "clock" -> Triple(0xFF3A2F78.toInt(), 0xFF1A1440.toInt(), 0x66C9A227)
+            "weather" -> Triple(0xFF4E9AD6.toInt(), 0xFF1B4E86.toInt(), 0x667EC8FF)
+            "calendar" -> Triple(0xFFF7F1E6.toInt(), 0xFFE7D3C0.toInt(), 0x66E25B4A)
+            "battery" -> Triple(0xFF1F7A52.toInt(), 0xFF0E3A2A.toInt(), 0x667CFFB2)
+            "photos" -> Triple(0xFF3A2A28.toInt(), 0xFF1A1214.toInt(), 0x66F0C27A)
+            else -> Triple(0xE63A5C96.toInt(), 0xE6182C4C.toInt(), 0x663D7CFF)
+        }
+        val density = context.resources.displayMetrics.density
+        return LeaMaterial.panel(
+            top, bottom, p.widgetCardRadiusDp * density,
+            elevationPx = 10f * density,
+            glow = glow
+        )
     }
 
     private fun lighten(color: Int, factor: Float): Int {

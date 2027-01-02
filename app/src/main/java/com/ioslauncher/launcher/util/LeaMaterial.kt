@@ -58,7 +58,8 @@ object LeaMaterial {
         pressed: Boolean = false,
         elevationPx: Float = 10f,
         inset: Boolean = false,
-        stroke: Int? = null
+        stroke: Int? = null,
+        glow: Int? = null
     ): LeaMaterialDrawable = LeaMaterialDrawable(
         fillTop = fillTop,
         fillBottom = fillBottom,
@@ -66,12 +67,13 @@ object LeaMaterial {
         pressed = pressed,
         elevationPx = if (pressed || inset) 0f else elevationPx,
         inset = inset || pressed,
-        stroke = stroke
+        stroke = stroke,
+        glow = glow
     )
 
     fun panel(context: Context, fillTop: Int, fillBottom: Int, radiusDp: Float, pressed: Boolean = false): LeaMaterialDrawable {
         val density = context.resources.displayMetrics.density
-        return panel(fillTop, fillBottom, radiusDp * density, pressed, 10f * density)
+        return panel(fillTop, fillBottom, radiusDp * density, pressed, 10f * density, glow = 0x663D7CFF)
     }
 
     internal fun shadowBitmap(width: Int, height: Int, radius: Float, elevation: Float): Bitmap {
@@ -108,7 +110,8 @@ class LeaMaterialDrawable(
     private val pressed: Boolean,
     private val elevationPx: Float,
     private val inset: Boolean,
-    private val stroke: Int? = null
+    private val stroke: Int? = null,
+    private val glow: Int? = null
 ) : Drawable() {
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -141,9 +144,13 @@ class LeaMaterialDrawable(
             Shader.TileMode.CLAMP
         )
         highlightPaint.shader = LinearGradient(
-            0f, rect.top, 0f, rect.top + rect.height() * 0.42f,
-            intArrayOf(if (inset) 0x14000000 else 0x55FFFFFF, 0x00FFFFFF),
-            floatArrayOf(0f, 1f),
+            0f, rect.top, 0f, rect.top + rect.height() * 0.50f,
+            intArrayOf(
+                if (inset) 0x22000000 else 0xB8FFFFFF.toInt(),
+                if (inset) 0x08000000 else 0x33FFFFFF,
+                0x00FFFFFF
+            ),
+            floatArrayOf(0f, 0.42f, 1f),
             Shader.TileMode.CLAMP
         )
         shadePaint.shader = LinearGradient(
@@ -177,6 +184,15 @@ class LeaMaterialDrawable(
             )
             val pad = max(8, elevationPx.toInt() * 2)
             canvas.drawBitmap(shadow, rect.left - pad, rect.top - pad, null)
+        }
+        if (glow != null && elevationPx > 0f) {
+            val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = elevationPx * 0.9f
+                color = glow
+                alpha = ((glow ushr 24) * drawableAlpha) / 255
+            }
+            canvas.drawRoundRect(rect, radiusPx, radiusPx, glowPaint)
         }
         canvas.drawPath(path, fillPaint)
         val save = canvas.save()

@@ -109,6 +109,16 @@ class HomeScreenScreenshotTest {
                 capture(activity, "05-home-widgets-ios.png")
             }
         }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(app)
+        seedWallpaper(app, light = true)
+        seedLayoutAndRecents(app, "ios")
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                capture(activity, "05-home-widgets-light-ios.png")
+            }
+        }
     }
 
     @Test
@@ -376,14 +386,18 @@ class HomeScreenScreenshotTest {
         }
     }
 
-    private fun seedWallpaper(app: Application) {
+    private fun seedWallpaper(app: Application, light: Boolean = false) {
         val file = File(app.cacheDir, "screenshot-wallpaper.png")
         val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 1080f, 2400f,
-                intArrayOf(Color.parseColor("#1B1030"), Color.parseColor("#3A1C5A"), Color.parseColor("#0E2A3A")),
+                intArrayOf(
+                    Color.parseColor(if (light) "#F4D7A8" else "#1B1030"),
+                    Color.parseColor(if (light) "#7EB6E8" else "#3A1C5A"),
+                    Color.parseColor(if (light) "#F7F1E6" else "#0E2A3A")
+                ),
                 floatArrayOf(0f, 0.55f, 1f),
                 Shader.TileMode.CLAMP
             )

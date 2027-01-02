@@ -81,7 +81,7 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
                     left = minOf(left, sibling.left)
                     right = maxOf(right, sibling.right)
                 }
-                val card = LeaMaterial.panel(0xFF1C2736.toInt(), 0xFF121820.toInt(), radius)
+                val card = LeaMaterial.panel(0xFF2A4C82.toInt(), 0xFF152844.toInt(), radius, glow = 0x553D7CFF)
                 card.setBounds(left, top, right, bottom)
                 card.draw(canvas)
             }

@@ -30,12 +30,18 @@ class BatteryGaugeView(context: Context) : View(context) {
         val radius = rect.height() / 2f
         canvas.drawRoundRect(rect, radius, radius, track)
         val fillRect = RectF(rect.left + 3f, rect.top + 3f, rect.left + 3f + (rect.width() - 6f) * (percent / 100f), rect.bottom - 3f)
+        val glow = when {
+            percent <= 20 -> 0xFFFFB020.toInt()
+            percent <= 45 -> 0xFFE8D24A.toInt()
+            else -> 0xFF5CFF9A.toInt()
+        }
         fill.shader = android.graphics.LinearGradient(
             fillRect.left, fillRect.top, fillRect.left, fillRect.bottom,
-            intArrayOf(0xFFE7F1FF.toInt(), 0xFF8FB4E8.toInt()),
+            intArrayOf(0xFFFFFFFF.toInt(), glow),
             floatArrayOf(0f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
+        rim.color = glow
         if (percent > 0) canvas.drawRoundRect(fillRect, radius, radius, fill)
         canvas.drawRoundRect(rect, radius, radius, rim)
     }

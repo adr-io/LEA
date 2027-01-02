@@ -22,7 +22,7 @@ class AnalogClockView(context: Context) : View(context) {
         color = 0x88D7E6FF.toInt()
     }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xCCD7E6FF.toInt()
+        color = 0xFFE8D7A2.toInt()
         strokeWidth = 2.4f
         strokeCap = Paint.Cap.ROUND
     }
@@ -65,13 +65,24 @@ class AnalogClockView(context: Context) : View(context) {
         val cy = height / 2f
         val radius = size * 0.46f
         face.shader = android.graphics.RadialGradient(
-            cx, cy - radius * 0.2f, radius,
-            intArrayOf(0xFF243044.toInt(), 0xFF121820.toInt()),
+            cx, cy - radius * 0.25f, radius,
+            intArrayOf(0xFF4A3A22.toInt(), 0xFF1A140E.toInt()),
             floatArrayOf(0f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
         canvas.drawCircle(cx, cy, radius, face)
+        rim.color = 0xFFE8C872.toInt()
+        rim.strokeWidth = 4.2f
         canvas.drawCircle(cx, cy, radius - 1.5f, rim)
+        val crystal = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                cx, cy - radius, cx, cy,
+                intArrayOf(0x66FFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 1f),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawCircle(cx, cy - radius * 0.08f, radius * 0.92f, crystal)
         for (i in 0 until 12) {
             val angle = Math.toRadians((i * 30 - 90).toDouble())
             val inner = if (i % 3 == 0) radius * 0.72f else radius * 0.80f
