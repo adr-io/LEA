@@ -269,33 +269,49 @@ object LauncherTheme {
         fill: Int,
         radiusDp: Float,
         stroke: Int? = null
-    ): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = dpToPx(context, radiusDp)
-        setColor(fill)
-        if (stroke != null) {
-            setStroke(dpToPx(context, 1f).toInt().coerceAtLeast(1), stroke)
-        }
+    ): Drawable {
+        val top = lighten(fill, 1.12f)
+        val bottom = darken(fill, 0.86f)
+        return LeaMaterial.panel(context, top, bottom, radiusDp)
     }
 
     fun sheetBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.sheetFill, p.sheetRadiusDp, p.cardStroke)
+        return LeaMaterial.panel(context, 0xFF1C2736.toInt(), 0xFF10161F.toInt(), p.sheetRadiusDp.coerceAtLeast(22f))
     }
 
     fun pillBackground(context: Context): Drawable {
-        val p = palette(context)
-        return rounded(context, p.pillFill, p.pillRadiusDp, p.cardStroke)
+        return LeaMaterial.panel(context, 0xFF2A384C.toInt(), 0xFF1A2433.toInt(), 20f)
     }
 
     fun folderBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.folderFill, p.folderRadiusDp, p.cardStroke)
+        return LeaMaterial.panel(context, 0xFF1A2838.toInt(), 0xFF101820.toInt(), p.folderRadiusDp)
     }
 
     fun widgetCardBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.widgetCardFill, p.widgetCardRadiusDp, p.widgetCardStroke)
+        return LeaMaterial.panel(context, 0xE6283548.toInt(), 0xE6121A26.toInt(), p.widgetCardRadiusDp)
+    }
+
+    private fun lighten(color: Int, factor: Float): Int {
+        val a = Color.alpha(color)
+        return Color.argb(
+            a,
+            (Color.red(color) * factor).toInt().coerceAtMost(255),
+            (Color.green(color) * factor).toInt().coerceAtMost(255),
+            (Color.blue(color) * factor).toInt().coerceAtMost(255)
+        )
+    }
+
+    private fun darken(color: Int, factor: Float): Int {
+        val a = Color.alpha(color)
+        return Color.argb(
+            a,
+            (Color.red(color) * factor).toInt(),
+            (Color.green(color) * factor).toInt(),
+            (Color.blue(color) * factor).toInt()
+        )
     }
 
     fun dockBackground(context: Context): Drawable {

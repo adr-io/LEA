@@ -157,6 +157,18 @@ class HomeScreenScreenshotTest {
     }
 
     @Test
+    fun editMode() {
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.enterEditModeForScreenshot()
+                idle()
+                capture(activity, "08-edit-mode-ios.png")
+            }
+        }
+    }
+
+    @Test
     fun openFolder() {
         captureFolder("ios", "04-folder-ios.png")
         captureFolder("material", "04-folder-material.png")

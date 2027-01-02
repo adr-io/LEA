@@ -112,7 +112,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/lea_glass_panel"
+            android:background="@drawable/lea_raised_panel"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="16dp">

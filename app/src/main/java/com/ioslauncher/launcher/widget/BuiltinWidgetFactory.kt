@@ -21,6 +21,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.ioslauncher.launcher.R
+import com.ioslauncher.launcher.ui.view.AnalogClockView
+import com.ioslauncher.launcher.ui.view.BatteryGaugeView
+import com.ioslauncher.launcher.util.LeaMaterial
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -57,10 +60,24 @@ class BuiltinWidgetFactory(private val context: Context) {
     }
 
     private fun bindClock(root: LinearLayout, size: WidgetSize) {
-        val time = label("", if (size == WidgetSize.SMALL) 28f else 40f, true)
-        val date = label("", 14f, false)
-        root.addView(time)
-        root.addView(date)
+        root.orientation = if (size == WidgetSize.SMALL) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        root.gravity = Gravity.CENTER
+        val dial = AnalogClockView(context)
+        val dialSize = dp(if (size == WidgetSize.LARGE) 168 else if (size == WidgetSize.SMALL) 92 else 108)
+        root.addView(dial, LinearLayout.LayoutParams(dialSize, dialSize))
+        val copy = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        val time = label("", if (size == WidgetSize.SMALL) 22f else 32f, true)
+        val date = label("", 13f, false)
+        copy.addView(time)
+        copy.addView(date)
+        if (size != WidgetSize.SMALL) root.addView(copy) else {
+            root.addView(time)
+            root.addView(date)
+        }
         val tick = object : Runnable {
             override fun run() {
                 val now = Date()
@@ -81,7 +98,8 @@ class BuiltinWidgetFactory(private val context: Context) {
     }
 
     private fun bindWeather(root: LinearLayout) {
-        val temp = label("–°", 32f, true)
+        root.background = LeaMaterial.panel(context, 0xFF3A5A78.toInt(), 0xFF1A2838.toInt(), 18f)
+        val temp = label("–°", 34f, true)
         val detail = label(context.getString(R.string.widget_weather_loading), 13f, false)
         root.addView(label(context.getString(R.string.widget_weather), 12f, false))
         root.addView(temp)
@@ -203,6 +221,7 @@ class BuiltinWidgetFactory(private val context: Context) {
             status == BatteryManager.BATTERY_STATUS_FULL
         root.addView(label(context.getString(R.string.widget_battery), 12f, false))
         root.addView(label(if (percent >= 0) "$percent %" else "–", 32f, true))
+        root.addView(BatteryGaugeView(context).apply { this.percent = percent.coerceAtLeast(0) })
         root.addView(
             label(
                 context.getString(if (charging) R.string.widget_battery_charging else R.string.widget_battery_discharging),
@@ -271,6 +290,7 @@ class BuiltinWidgetFactory(private val context: Context) {
             textSize = size
             setTextColor(0xF2FFFFFF.toInt())
             if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            fontFeatureSettings = "tnum"
             maxLines = 2
         }
 

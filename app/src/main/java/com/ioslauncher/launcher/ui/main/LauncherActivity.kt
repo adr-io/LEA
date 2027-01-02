@@ -53,6 +53,7 @@ import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -85,6 +86,8 @@ import com.ioslauncher.launcher.ui.settings.SettingsActivity
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.GlassUi
+import com.ioslauncher.launcher.util.HomeReorder
+import com.ioslauncher.launcher.util.LeaMaterial
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
 import com.ioslauncher.launcher.util.ResponsiveLayout
@@ -181,6 +184,8 @@ class LauncherActivity : AppCompatActivity() {
 
     private var dockContainer: View? = null
     private var systemBarBottom = 0
+    private var lastLaunchedPackage: String? = null
+    private var dragShadow: ImageView? = null
 
     private val widgetPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         pagerAdapter?.notifyDataSetChanged()
@@ -734,6 +739,9 @@ class LauncherActivity : AppCompatActivity() {
             enableShadow = false
         }
 
+        dockLayout?.background = LeaMaterial.panel(
+            this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f
+        )
         dockLayout?.setOnLongClickListener {
             showHomeMenu()
             true
@@ -914,18 +922,67 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun setupBackHandling() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                previewBack(backEvent.progress)
+            }
+
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                previewBack(backEvent.progress)
+            }
+
+            override fun handleOnBackCancelled() {
+                previewBack(0f)
+            }
+
             override fun handleOnBackPressed() {
+                previewBack(0f)
                 when {
                     sheetVisible() -> hideSheet()
                     isFolderOpen -> closeFolder()
                     isEditMode -> exitEditMode()
-                    // On the home screen back must never leave the launcher
-                    // (iOS behavior); moving the task back would surface stale
-                    // apps that were opened before.
+                    // Home stays put; back never leaves the launcher.
                     else -> Unit
                 }
             }
         })
+    }
+
+    private fun previewBack(progress: Float) {
+        if (!animationsEnabled) return
+        val amount = progress.coerceIn(0f, 1f)
+        when {
+            sheetVisible() -> {
+                val sheet = findViewById<FrameLayout>(R.id.sheet_overlay)?.getChildAt(0)
+                sheet?.translationY = dpToPxF(72f) * amount
+                sheet?.scaleX = 1f - 0.04f * amount
+                sheet?.scaleY = 1f - 0.04f * amount
+                findViewById<View>(R.id.sheet_overlay)?.alpha = 1f - 0.35f * amount
+            }
+            isFolderOpen -> {
+                folderCard?.scaleX = 1f - 0.08f * amount
+                folderCard?.scaleY = 1f - 0.08f * amount
+                folderOverlay?.alpha = 1f - 0.25f * amount
+            }
+            isEditMode -> editModeBar?.alpha = 1f - 0.4f * amount
+        }
+    }
+
+    private fun closeTransientUi() {
+        if (sheetVisible()) hideSheet()
+        if (isFolderOpen) closeFolder()
+        if (isEditMode) exitEditMode()
+        previewBack(0f)
+    }
+
+    private fun landLastLaunchedIcon() {
+        val packageName = lastLaunchedPackage ?: return
+        lastLaunchedPackage = null
+        val view = findOnScreenAppView(packageName) ?: return
+        val icon = view.findViewById<View>(R.id.icon_box) ?: view
+        if (!animationsEnabled) return
+        icon.scaleX = 0.86f
+        icon.scaleY = 0.86f
+        Motion.springScale(icon, 1f, reduced = reducedMotion)
     }
 
     private fun registerPackageReceiver() {
@@ -1011,6 +1068,15 @@ class LauncherActivity : AppCompatActivity() {
         }
         loadSystemWallpaper()
         appRepository.loadApps()
+        landLastLaunchedIcon()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            closeTransientUi()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -1713,6 +1779,10 @@ class LauncherActivity : AppCompatActivity() {
     // Edit mode (Bliss: no toolbar, tap empty space or back to leave)
     // ---------------------------------------------------------------------------------------------
 
+    fun enterEditModeForScreenshot() {
+        enterEditMode()
+    }
+
     private fun enterEditMode(rebuild: Boolean = true) {
         if (isLayoutLocked || isEditMode) return
         isEditMode = true
@@ -1813,11 +1883,22 @@ class LauncherActivity : AppCompatActivity() {
             } else {
                 setPadding(dpToPx(18f), dpToPx(8f), dpToPx(18f), dpToPx(8f))
             }
-            background = LauncherTheme.pillBackground(this@LauncherActivity)
+            background = LeaMaterial.panel(this@LauncherActivity, 0xFF2C3C52.toInt(), 0xFF1A2433.toInt(), 18f)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { marginStart = dpToPx(8f) }
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> v.background = LeaMaterial.panel(
+                        this@LauncherActivity, 0xFF2C3C52.toInt(), 0xFF1A2433.toInt(), 18f, pressed = true
+                    )
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.background = LeaMaterial.panel(
+                        this@LauncherActivity, 0xFF2C3C52.toInt(), 0xFF1A2433.toInt(), 18f
+                    )
+                }
+                false
+            }
             setOnClickListener { onClick() }
         }
     }
@@ -1853,8 +1934,11 @@ class LauncherActivity : AppCompatActivity() {
             )
         )
         overlay.visibility = View.VISIBLE
+        overlay.alpha = 1f
         overlay.isClickable = true
+        overlay.setBackgroundColor(0xF2070B12.toInt())
         overlay.setOnClickListener { hideSheet() }
+        attachSheetDrag(content)
         // The sheet card would otherwise reveal the dock through its
         // translucent edges (and through the gap above "Cancel").
         setHomeChromeVisible(false)
@@ -1936,7 +2020,18 @@ class LauncherActivity : AppCompatActivity() {
     private fun sheetCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = LauncherTheme.sheetBackground(this@LauncherActivity)
-        setPadding(0, dpToPx(8f), 0, dpToPx(8f))
+        setPadding(0, dpToPx(4f), 0, dpToPx(8f))
+        addView(View(this@LauncherActivity).apply {
+            background = LeaMaterial.panel(
+                this@LauncherActivity, 0xFFD7E6FF.toInt(), 0xFF8AA0C0.toInt(), 3f
+            )
+            layoutParams = LinearLayout.LayoutParams(dpToPx(42f), dpToPx(5f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dpToPx(8f)
+                bottomMargin = dpToPx(6f)
+            }
+            contentDescription = getString(R.string.sheet_handle)
+        })
     }
 
     private fun sheetHairline(): View = View(this).apply {
@@ -2019,29 +2114,56 @@ class LauncherActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
             ).apply { marginStart = dpToPx(10f) })
         }
-        // Real liquid glass: blurs the wallpaper behind the field.
-        val glass = com.example.liquidglass.LiquidGlassView(this)
-        val fieldPalette = LauncherTheme.palette(this)
-        glass.cornerRadius = dpToPx(fieldPalette.searchFieldRadiusDp).toFloat()
-        glass.glassTint = fieldPalette.searchFieldTint
-        glass.enableBackdropBlur = true
-        findViewById<View?>(R.id.wallpaper)?.let { glass.backdropSource = it }
-        glass.addView(
-            inner,
-            android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        val fieldHost = FrameLayout(this).apply {
+            background = LeaMaterial.panel(
+                this@LauncherActivity, 0xFF243244.toInt(), 0xFF141C28.toInt(), 18f
             )
-        )
+            addView(
+                inner,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(
-                glass,
+                fieldHost,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
                 )
             )
         }
         return row to field
+    }
+
+    private fun attachSheetDrag(content: View) {
+        var downY = 0f
+        var fromHandle = false
+        content.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downY = event.rawY
+                    fromHandle = event.y <= dpToPx(56f)
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = (event.rawY - downY).coerceAtLeast(0f)
+                    if (fromHandle && dy > dpToPx(8f)) {
+                        view.translationY = dy
+                        true
+                    } else false
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (fromHandle && view.translationY > dpToPx(96f)) hideSheet()
+                    else if (view.translationY > 0f) {
+                        view.animate().translationY(0f).setDuration(animDuration(160)).start()
+                    }
+                    fromHandle && view.translationY > 0f
+                }
+                else -> false
+            }
+        }
     }
 
 
@@ -2091,9 +2213,10 @@ class LauncherActivity : AppCompatActivity() {
                     if (!isEditMode) enterEditMode(rebuild = false)
                 }
                 if (isDragging) {
-                    view.translationX = dx
-                    view.translationY = dy
+                    view.alpha = 0.28f
+                    showDragShadow(view, event.rawX, event.rawY)
                     highlightDropTarget(event.rawX, event.rawY)
+                    displaceNeighbours(event.rawX, event.rawY)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -2108,6 +2231,70 @@ class LauncherActivity : AppCompatActivity() {
         while (parent is View) {
             parent.requestDisallowInterceptTouchEvent(true)
             parent = (parent as View).parent
+        }
+    }
+
+    private fun showDragShadow(source: View, rawX: Float, rawY: Float) {
+        val root = findViewById<FrameLayout>(R.id.root_layout) ?: return
+        val icon = source.findViewById<ImageView>(R.id.app_icon)
+        val drawable = icon?.drawable ?: return
+        val shadow = dragShadow ?: ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            elevation = dpToPxF(18f)
+            alpha = 0.92f
+            root.addView(this)
+            dragShadow = this
+        }
+        val size = (source.width * 1.08f).toInt().coerceAtLeast(dpToPx(48f))
+        shadow.setImageDrawable(drawable.constantState?.newDrawable()?.mutate() ?: drawable)
+        val loc = IntArray(2)
+        root.getLocationOnScreen(loc)
+        shadow.layoutParams = FrameLayout.LayoutParams(size, size).apply {
+            leftMargin = (rawX - loc[0] - size / 2f).toInt()
+            topMargin = (rawY - loc[1] - size / 2f).toInt()
+        }
+    }
+
+    private fun clearDragShadow() {
+        dragShadow?.let { shadow ->
+            (shadow.parent as? ViewGroup)?.removeView(shadow)
+        }
+        dragShadow = null
+    }
+
+    private fun displaceNeighbours(rawX: Float, rawY: Float) {
+        val grid = currentGrid() ?: return
+        val dragged = draggedApp ?: return
+        val from = (0 until grid.childCount).indexOfFirst {
+            (grid.getChildAt(it).tag as? AppInfo)?.packageName == dragged.packageName
+        }
+        if (from < 0) return
+        var hover = from
+        for (i in 0 until grid.childCount) {
+            val child = grid.getChildAt(i)
+            val rect = Rect()
+            child.getGlobalVisibleRect(rect)
+            if (rect.contains(rawX.toInt(), rawY.toInt())) {
+                hover = i
+                break
+            }
+        }
+        val slot = grid.getChildAt(0)?.width?.takeIf { it > 0 } ?: dpToPx(72f)
+        for (i in 0 until grid.childCount) {
+            val child = grid.getChildAt(i)
+            if (child === draggedView) continue
+            val shift = HomeReorder.shift(from, hover, i)
+            val target = shift * slot * 0.18f
+            if (child.translationX != target) {
+                child.animate().translationX(target).setDuration(animDuration(120)).start()
+            }
+        }
+    }
+
+    private fun clearNeighbourDisplacement() {
+        val grid = currentGrid() ?: return
+        for (i in 0 until grid.childCount) {
+            grid.getChildAt(i).animate().translationX(0f).setDuration(animDuration(120)).start()
         }
     }
 
@@ -2152,6 +2339,9 @@ class LauncherActivity : AppCompatActivity() {
         val app = draggedApp
         view.elevation = 0f
         view.translationZ = 0f
+        view.alpha = 1f
+        clearDragShadow()
+        clearNeighbourDisplacement()
         Motion.springScale(view, 1f, reduced = reducedMotion)
         highlightedView?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(80)?.start()
         highlightedView = null
@@ -2452,19 +2642,17 @@ class LauncherActivity : AppCompatActivity() {
         overlay.removeAllViews()
         overlay.visibility = View.VISIBLE
         overlay.isClickable = true
-        overlay.setBackgroundColor(0xB30A1018.toInt())
+        overlay.setBackgroundColor(0xF2070B12.toInt())
         overlay.setOnClickListener { dismissContextMenu(anchor) }
         setHomeChromeVisible(false)
         updateSearchPillVisibility()
 
         val menu = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = LauncherTheme.rounded(
-                this@LauncherActivity, 0xF0121A26.toInt(), 24f, 0x66D7E6FF
-            )
-            elevation = dpToPxF(18f)
-            clipToOutline = true
-            setPadding(0, dpToPx(8f), 0, dpToPx(8f))
+                background = LeaMaterial.panel(this@LauncherActivity, 0xFF1C2736.toInt(), 0xFF10161F.toInt(), 24f)
+            elevation = 0f
+            clipToOutline = false
+            setPadding(dpToPx(10f), dpToPx(14f), dpToPx(10f), dpToPx(16f))
         }
         menu.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -2532,7 +2720,7 @@ class LauncherActivity : AppCompatActivity() {
                 setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFF4F7FF.toInt())
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
-            menu.addView(row, LinearLayout.LayoutParams(dpToPx(292f), dpToPx(48f)))
+            menu.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48f)))
         }
         addAction(getString(R.string.app_info), R.drawable.ic_menu_info) { showAppInfo(app) }
         addAction(getString(R.string.hide_app), R.drawable.ic_menu_hide) { hideApp(app) }
@@ -2560,7 +2748,7 @@ class LauncherActivity : AppCompatActivity() {
             )
         }
         menu.measure(
-            View.MeasureSpec.makeMeasureSpec(dpToPx(292f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dpToPx(312f), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         val lifted = liftIconOntoOverlay(root, resolvedAnchor)
@@ -2597,7 +2785,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun positionContextMenu(menu: View, anchor: View?) {
         val parent = menu.parent as? View ?: return
-        val menuW = menu.measuredWidth.takeIf { it > 0 } ?: menu.width.takeIf { it > 0 } ?: dpToPx(292f)
+        val menuW = menu.measuredWidth.takeIf { it > 0 } ?: menu.width.takeIf { it > 0 } ?: dpToPx(312f)
         val menuH = menu.measuredHeight.takeIf { it > 0 } ?: menu.height.takeIf { it > 0 } ?: dpToPx(180f)
         val margin = dpToPx(12f)
         val parentW = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
@@ -2780,7 +2968,19 @@ class LauncherActivity : AppCompatActivity() {
         val open = {
             app.intent?.let { intent ->
                 try {
-                    startActivity(intent)
+                    lastLaunchedPackage = app.packageName
+                    val icon = source?.findViewById<View>(R.id.icon_box) ?: source
+                    if (icon != null && icon.width > 0) {
+                        val bounds = Rect()
+                        icon.getGlobalVisibleRect(bounds)
+                        intent.sourceBounds = bounds
+                        val options = android.app.ActivityOptions.makeClipRevealAnimation(
+                            icon, 0, 0, icon.width, icon.height
+                        )
+                        startActivity(intent, options.toBundle())
+                    } else {
+                        startActivity(intent)
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to launch ${app.packageName}", e)
                     Toast.makeText(this, R.string.app_not_found, Toast.LENGTH_SHORT).show()
@@ -3970,9 +4170,17 @@ class LauncherActivity : AppCompatActivity() {
     fun showHomeWidgetPicker(initialQuery: String = "") {
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = LauncherTheme.rounded(this@LauncherActivity, 0xF0121A26.toInt(), 28f, 0x59FFFFFF)
+            background = LeaMaterial.panel(this@LauncherActivity, 0xFF1C2736.toInt(), 0xFF10161F.toInt(), 28f)
             setPadding(dpToPx(16f), dpToPx(8f), dpToPx(16f), dpToPx(16f))
         }
+        sheet.addView(View(this).apply {
+            background = LeaMaterial.panel(this@LauncherActivity, 0xFFD7E6FF.toInt(), 0xFF8AA0C0.toInt(), 3f)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(42f), dpToPx(5f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dpToPx(8f)
+            }
+            contentDescription = getString(R.string.sheet_handle)
+        })
         sheet.addView(TextView(this).apply {
             text = "LΞA"
             textSize = 12f

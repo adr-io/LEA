@@ -216,4 +216,5 @@
     <string name="widget_add_confirm">Auf Home legen</string>
     <string name="settings_search">Suchen</string>
     <string name="settings_header_subtitle">Liquid. Elevated. Aesthetic.</string>
+    <string name="sheet_handle">Ziehgriff</string>
 </resources>

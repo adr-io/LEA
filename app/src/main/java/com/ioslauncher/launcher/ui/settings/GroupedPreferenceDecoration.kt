@@ -76,6 +76,16 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
         return Info(index, visible.size)
     }
 
+    private fun groupBottom(parent: RecyclerView, firstChild: View, info: Info): Float {
+        var bottom = firstChild.bottom.toFloat()
+        val start = parent.indexOfChild(firstChild)
+        for (offset in 1 until info.count) {
+            val sibling = parent.getChildAt(start + offset) ?: break
+            bottom = sibling.bottom.toFloat()
+        }
+        return bottom
+    }
+
     override fun getItemOffsets(
         outRect: Rect,
         view: View,
@@ -105,36 +115,13 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
                 floatArrayOf(0f, 0.45f, 1f),
                 android.graphics.Shader.TileMode.CLAMP
             )
-            when {
-                first && last -> {
-                    canvas.drawRoundRect(rect, radius, radius, cardPaint)
-                    canvas.drawRoundRect(rect, radius, radius, sheenPaint)
-                    canvas.drawRoundRect(rect, radius, radius, strokePaint)
-                }
-                else -> {
-                    // Corner radii: top-left, top-right, bottom-right, bottom-left.
-                    val radii = when {
-                        first -> floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-                        last -> floatArrayOf(0f, 0f, 0f, 0f, radius, radius, radius, radius)
-                        else -> FloatArray(8)
-                    }
-                    val path = android.graphics.Path()
-                    path.addRoundRect(rect, radii, android.graphics.Path.Direction.CW)
-                    canvas.drawPath(path, cardPaint)
-                    canvas.drawPath(path, sheenPaint)
-                    canvas.drawPath(path, strokePaint)
-                }
-            }
-            // Catch-light along the top edge of the first card of a group.
             if (first) {
-                val rim = RectF(
-                    left + radius * 0.6f, top + 0.75f * density,
-                    right - radius * 0.6f, top + 0.75f * density + rimPaint.strokeWidth
+                val groupBottom = groupBottom(parent, child, info)
+                val card = com.ioslauncher.launcher.util.LeaMaterial.panel(
+                    0xFF1C2736.toInt(), 0xFF121820.toInt(), radius
                 )
-                canvas.save()
-                canvas.clipRect(rect)
-                canvas.drawRoundRect(rim, rimPaint.strokeWidth, rimPaint.strokeWidth, rimPaint)
-                canvas.restore()
+                card.setBounds(left.toInt(), top.toInt(), right.toInt(), groupBottom.toInt())
+                card.draw(canvas)
             }
             if (!last) {
                 canvas.drawLine(
