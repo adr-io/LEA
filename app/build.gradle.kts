@@ -19,8 +19,8 @@ android {
         applicationId = "de.jonasadrio.lea"
         minSdk = 26
         targetSdk = 34
-        versionCode = 34
-        versionName = "1.6.6"
+        versionCode = 35
+        versionName = "1.6.7"
     }
 
     signingConfigs {

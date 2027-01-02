@@ -47,9 +47,8 @@
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
+            android:layout_height="96dp"
             android:layout_gravity="bottom"
-            android:alpha="0.55"
             android:visibility="gone"
             app:cornerRadius="0dp"
             app:glassMaterial="regular"
@@ -59,8 +58,16 @@
             app:refractionFalloff="2"
             app:dispersionStrength="0.0"
             app:adaptiveTint="false"
-            app:glassTint="#33FFFFFF"
+            app:glassTint="#52000000"
             app:backdropSourceId="@id/wallpaper" />
+
+        <View
+            android:id="@+id/dock_hairline"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_gravity="top"
+            android:background="#26FFFFFF"
+            android:visibility="gone" />
 
         <View
             android:id="@+id/dock_platter"

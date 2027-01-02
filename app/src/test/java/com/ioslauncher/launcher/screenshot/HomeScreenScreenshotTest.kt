@@ -90,13 +90,24 @@ class HomeScreenScreenshotTest {
 
     @Test
     fun dockStyleVariants() {
+        captureDockVariant("classic", light = false, home = "01-home-classic-ios.png", dock = "01-dock-closeup-classic-ios.png")
+        captureDockVariant("classic", light = true, home = "01-home-classic-light-ios.png", dock = "01-dock-closeup-classic-light-ios.png")
         captureDockVariant("shelf", light = false, home = "01-home-shelf-ios.png", dock = "01-dock-closeup-shelf-ios.png")
         captureDockVariant("shelf", light = true, home = "01-home-shelf-light-ios.png", dock = "01-dock-closeup-shelf-light-ios.png")
         captureDockVariant("glass", light = false, home = "01-home-glass-ios.png", dock = "01-dock-closeup-glass-ios.png")
         captureDockVariant("glass", light = true, home = "01-home-glass-light-ios.png", dock = "01-dock-closeup-glass-light-ios.png")
+        captureDockVariant("classic", light = false, home = "01-home-classic-three-button-ios.png", dock = "01-dock-closeup-classic-three-button-ios.png", navDp = 48)
+        captureDockVariant("shelf", light = false, home = "01-home-shelf-three-button-ios.png", dock = "01-dock-closeup-shelf-three-button-ios.png", navDp = 48)
+        captureDockVariant("glass", light = false, home = "01-home-glass-three-button-ios.png", dock = "01-dock-closeup-glass-three-button-ios.png", navDp = 48)
     }
 
-    private fun captureDockVariant(style: String, light: Boolean, home: String, dock: String) {
+    private fun captureDockVariant(
+        style: String,
+        light: Boolean,
+        home: String,
+        dock: String,
+        navDp: Int = 24
+    ) {
         val app = ApplicationProvider.getApplicationContext<Application>()
         seedSampleApps(app)
         seedWallpaper(app, light = light)
@@ -108,7 +119,7 @@ class HomeScreenScreenshotTest {
             scenario.onActivity { activity ->
                 waitForHome(activity)
                 activity.applyDockStyleForScreenshot(style)
-                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                activity.applyNavigationInsetForScreenshot((navDp * activity.resources.displayMetrics.density).toInt())
                 idle()
                 capture(activity, home)
                 captureDockCloseup(activity, dock)

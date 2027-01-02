@@ -167,7 +167,7 @@
     <string name="custom_icons_reset_done">Custom icons removed</string>
     <string name="grid_size_summary">Columns on the app pages</string>
     <string name="icon_size_summary">Size of the app icons</string>
-    <string name="dock_style_summary">Snow Leopard shelf or floating Liquid Glass</string>
+    <string name="dock_style_summary">Classic bar, Snow Leopard shelf, or floating Liquid Glass</string>
     <string name="animation_speed_summary">Speed of transitions</string>
     <string name="show_search_bar_summary">Search bar on the widget page and search pill on the home pages</string>
     <string name="notification_badges_summary">Show badges on app icons</string>

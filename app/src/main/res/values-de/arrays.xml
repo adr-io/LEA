@@ -14,10 +14,12 @@
     </string-array>
     
     <string-array name="dock_style_entries">
+        <item>Klassisch</item>
         <item>Snow-Leopard-Regal</item>
         <item>Liquid-Glass-Dock</item>
     </string-array>
     <string-array name="dock_style_values">
+        <item>classic</item>
         <item>shelf</item>
         <item>glass</item>
     </string-array>
