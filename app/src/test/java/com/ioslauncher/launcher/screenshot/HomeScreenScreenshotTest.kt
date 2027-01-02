@@ -507,6 +507,15 @@ class HomeScreenScreenshotTest {
             )
         }
         canvas.drawRect(0f, 0f, 1080f, 2400f, paint)
+        // Soft colour fields so the dock close-up can show the lens bending
+        // the wallpaper. A flat gradient hides refraction in a still PNG.
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+        glow.color = Color.parseColor(if (light) "#66F08A6A" else "#663D1F78")
+        canvas.drawCircle(220f, 1980f, 280f, glow)
+        glow.color = Color.parseColor(if (light) "#667EB6E8" else "#552EC4B6")
+        canvas.drawCircle(860f, 2140f, 320f, glow)
+        glow.color = Color.parseColor(if (light) "#55FFFFFF" else "#443A1C5A")
+        canvas.drawCircle(540f, 1860f, 240f, glow)
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         app.getSharedPreferences("launcher_prefs", 0).edit()
             .putString("wallpaper_uri", file.toURI().toString())

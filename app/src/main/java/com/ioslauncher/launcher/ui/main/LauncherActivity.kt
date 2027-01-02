@@ -617,6 +617,7 @@ class LauncherActivity : AppCompatActivity() {
      */
     private fun refreshGlassViews() {
         findViewById<View>(R.id.dock_background)?.invalidate()
+        (findViewById<View>(R.id.dock_platter) as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)?.invalidateLens()
         dockLayout?.invalidate()
         // The widget page is the only page with glass surfaces. If it is
         // currently off-screen it gets rendered when bound, but invalidating a
@@ -820,12 +821,16 @@ class LauncherActivity : AppCompatActivity() {
             dockLayout?.background = LeaMaterial.panel(this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f)
         } else if (glassDock()) {
             platter?.visibility = View.VISIBLE
+            platter?.background = null
             val iconDp = ResponsiveLayout.iconSizeDp(this, iconScale)
-            val radiusDp = (iconDp * 0.2237f + 12f).coerceIn(22f, 28f)
-            platter?.background = com.ioslauncher.launcher.ui.view.DockGlassDrawable(
-                radiusDp * resources.displayMetrics.density
-            )
-            platter?.elevation = dpToPxF(8f)
+            val padDp = 8f
+            val radiusDp = (iconDp * 0.2237f + padDp).coerceAtMost((iconDp + padDp * 2f) / 2f)
+            (platter as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)?.apply {
+                cornerRadiusPx = radiusDp * resources.displayMetrics.density
+                setMotionEnabled(!reducedMotion)
+                invalidateLens()
+            }
+            platter?.elevation = 0f
         } else if (classicDock()) {
             classicGlass?.visibility = View.VISIBLE
             hairline?.visibility = View.VISIBLE
@@ -854,7 +859,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun dockShelfHeightPx(navBottom: Int = systemBarBottom): Int {
         val icon = dockIconSizePx()
-        if (glassDock()) return dpToPx(14f) + icon + dpToPx(14f)
+        if (glassDock()) return dpToPx(8f) + icon + dpToPx(8f)
         if (classicDock()) {
             return dpToPx(96f).coerceAtLeast(icon + dpToPx(32f)) + navBottom
         }
@@ -879,7 +884,7 @@ class LauncherActivity : AppCompatActivity() {
         dockContainer?.let { dock ->
             (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
                 params.bottomMargin = gap
-                val inset = if (glassDock()) dpToPx(14f) else 0
+                val inset = if (glassDock()) dpToPx(12f) else 0
                 params.marginStart = inset
                 params.marginEnd = inset
                 dock.layoutParams = params
@@ -889,7 +894,9 @@ class LauncherActivity : AppCompatActivity() {
             glass.layoutParams = glass.layoutParams.apply { height = shelf }
         }
         findViewById<View>(R.id.dock_platter)?.let { platter ->
-            platter.layoutParams = platter.layoutParams.apply { height = shelf }
+            platter.layoutParams = platter.layoutParams.apply {
+                height = if (glassDock()) shelf + dpToPx(10f) else shelf
+            }
         }
         findViewById<View>(R.id.dock_shelf)?.let { shelfView ->
             shelfView.layoutParams = shelfView.layoutParams.apply { height = dockFloorHeightPx() }
@@ -897,20 +904,27 @@ class LauncherActivity : AppCompatActivity() {
                 dockFloorHeightPx()
         }
         dockLayout?.let { layout ->
-            layout.layoutParams = layout.layoutParams.apply { height = shelf }
+            layout.layoutParams = (layout.layoutParams as? FrameLayout.LayoutParams)?.apply {
+                height = shelf
+                // The glass platter is taller so its shadow can sit under the
+                // pill. Keep the icons inside that pill instead of letting
+                // them drop through the bottom edge.
+                bottomMargin = if (glassDock()) dpToPx(10f) else 0
+                gravity = Gravity.BOTTOM
+            } ?: layout.layoutParams.apply { height = shelf }
             val sidePad = when {
-                glassDock() -> 16f
+                glassDock() -> 10f
                 classicDock() -> 8f
                 else -> 10f
             }
             val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, sidePad)
             val top = when {
-                glassDock() -> dpToPx(14f)
+                glassDock() -> dpToPx(8f)
                 classicDock() -> 0
                 else -> dpToPx(10f)
             }
             val bottom = when {
-                glassDock() -> dpToPx(14f)
+                glassDock() -> dpToPx(8f)
                 classicDock() -> navBottom
                 else -> 0
             }
@@ -1242,6 +1256,16 @@ class LauncherActivity : AppCompatActivity() {
         loadSystemWallpaper()
         appRepository.loadApps()
         landLastLaunchedIcon()
+        (findViewById<View>(R.id.dock_platter) as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)?.let { glass ->
+            glass.setMotionEnabled(!reducedMotion && glassDock())
+            if (glassDock()) glass.settleIn()
+        }
+    }
+
+    override fun onPause() {
+        (findViewById<View>(R.id.dock_platter) as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)
+            ?.setMotionEnabled(false)
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -1611,7 +1635,7 @@ class LauncherActivity : AppCompatActivity() {
         // Tablets: cluster the four icons in the middle (max ~480dp) like
         // the iPad dock instead of spreading them across the full width.
         // Phones keep the classic edge-to-edge distribution.
-        val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
+        val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, if (glassDock()) 10f else 8f)
         dock.setPadding(side, dock.paddingTop, side, dock.paddingBottom)
         dock.removeAllViews()
         val recent = recentApps().map { it.packageName }.toSet()
@@ -1910,8 +1934,15 @@ class LauncherActivity : AppCompatActivity() {
         view.isLongClickable = false
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> pressIcon(v, pressed = true)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pressIcon(v, pressed = false)
+                MotionEvent.ACTION_DOWN -> {
+                    pressIcon(v, pressed = true)
+                    notifyGlassPress(v, event, pressed = true)
+                }
+                MotionEvent.ACTION_MOVE -> notifyGlassPress(v, event, pressed = true)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    pressIcon(v, pressed = false)
+                    notifyGlassPress(v, event, pressed = false)
+                }
             }
             feedEditHold(v, event, armed)
             false
@@ -1932,6 +1963,22 @@ class LauncherActivity : AppCompatActivity() {
         view.findViewById<View>(R.id.icon_box)?.apply {
             Motion.springScale(this, 1f, reduced = reducedMotion)
         }
+    }
+
+    private fun notifyGlassPress(view: View, event: MotionEvent, pressed: Boolean) {
+        if (!glassDock()) return
+        val glass = findViewById<com.ioslauncher.launcher.ui.view.DockLiquidGlassView>(R.id.dock_platter) ?: return
+        if (glass.visibility != View.VISIBLE) return
+        var node: View? = view
+        var inDock = false
+        while (node != null) {
+            if (node === dockLayout) {
+                inDock = true
+                break
+            }
+            node = node.parent as? View
+        }
+        if (inDock) glass.pressAt(event.rawX, event.rawY, pressed)
     }
 
     /** iOS tap: the icon shrinks under the finger and springs back. */
@@ -2485,12 +2532,14 @@ class LauncherActivity : AppCompatActivity() {
                 }
                 if (isDragging) {
                     view.alpha = 0.28f
+                    notifyGlassPress(view, event, pressed = true)
                     showDragShadow(view, event.rawX, event.rawY)
                     highlightDropTarget(event.rawX, event.rawY)
                     displaceNeighbours(event.rawX, event.rawY)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                notifyGlassPress(view, event, pressed = false)
                 endDrag(view, event.rawX, event.rawY)
             }
         }

@@ -69,7 +69,7 @@
             android:background="#26FFFFFF"
             android:visibility="gone" />
 
-        <View
+        <com.ioslauncher.launcher.ui.view.DockLiquidGlassView
             android:id="@+id/dock_platter"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

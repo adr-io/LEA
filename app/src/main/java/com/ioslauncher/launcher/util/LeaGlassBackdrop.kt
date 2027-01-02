@@ -30,12 +30,17 @@ object LeaGlassBackdrop {
     var averageLuma: Int = 80
         private set
 
+    @Volatile
+    var averageColor: Int = 0xFF2A3148.toInt()
+        private set
+
     fun update(source: Bitmap?) {
         if (source == null || source.isRecycled || source.width <= 0 || source.height <= 0) {
             blurred = null
             sourceWidth = 0
             sourceHeight = 0
             averageLuma = 80
+            averageColor = 0xFF2A3148.toInt()
             return
         }
         sourceWidth = source.width
@@ -45,6 +50,7 @@ object LeaGlassBackdrop {
         val small = Bitmap.createScaledBitmap(source, smallW, smallH, true)
         blurred = Bitmap.createScaledBitmap(small, source.width, source.height, true)
         averageLuma = sampleLuma(small)
+        averageColor = sampleColor(small)
         if (small !== source && small !== blurred) small.recycle()
     }
 
@@ -91,5 +97,32 @@ object LeaGlassBackdrop {
             y += stepY
         }
         return if (count == 0) 80 else (total / (count * 3)).toInt()
+    }
+
+    private fun sampleColor(bitmap: Bitmap): Int {
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var count = 0
+        val stepX = (bitmap.width / 12).coerceAtLeast(1)
+        val stepY = (bitmap.height / 12).coerceAtLeast(1)
+        var y = 0
+        while (y < bitmap.height) {
+            var x = 0
+            while (x < bitmap.width) {
+                val color = bitmap.getPixel(x, y)
+                r += (color shr 16) and 0xFF
+                g += (color shr 8) and 0xFF
+                b += color and 0xFF
+                count++
+                x += stepX
+            }
+            y += stepY
+        }
+        if (count == 0) return 0xFF2A3148.toInt()
+        return (0xFF shl 24) or
+            ((r / count).toInt() shl 16) or
+            ((g / count).toInt() shl 8) or
+            (b / count).toInt()
     }
 }
