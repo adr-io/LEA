@@ -147,6 +147,7 @@ class LauncherActivity : AppCompatActivity() {
     private var gridRows = 6
     private var appliedTheme = LauncherThemeId.IOS
     private var iconScale = 1f
+    private var dockStyle = DOCK_STYLE_GLASS
     private var animationScale = 1f
     private var animationsEnabled = true
     private var reducedMotion = false
@@ -233,6 +234,8 @@ class LauncherActivity : AppCompatActivity() {
         const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
+        const val DOCK_STYLE_SHELF = "shelf"
+        const val DOCK_STYLE_GLASS = "glass"
         const val SHEEN_TAG = "glass_sheen"
         const val TYPE_WIDGET = 0
         const val TYPE_APPS = 1
@@ -304,6 +307,10 @@ class LauncherActivity : AppCompatActivity() {
             "large" -> 1.12f
             "xlarge" -> 1.25f
             else -> 1f
+        }
+        dockStyle = when (prefs.getString("dock_style", DOCK_STYLE_GLASS)) {
+            DOCK_STYLE_SHELF -> DOCK_STYLE_SHELF
+            else -> DOCK_STYLE_GLASS
         }
         animationScale = when (prefs.getString("animation_speed", "normal")) {
             "slow" -> 1.35f
@@ -785,27 +792,57 @@ class LauncherActivity : AppCompatActivity() {
         updatePageIndicator()
     }
 
+    private fun glassDock(): Boolean =
+        dockStyle == DOCK_STYLE_GLASS && LauncherTheme.current(this) != LauncherThemeId.MATERIAL
+
     private fun applyDockChrome() {
         val material = LauncherTheme.current(this) == LauncherThemeId.MATERIAL
-        dockLayout?.background = if (material) {
-            LeaMaterial.panel(this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f)
+        val platter = findViewById<View>(R.id.dock_platter)
+        val shelf = findViewById<View>(R.id.dock_shelf)
+        findViewById<View>(R.id.dock_background)?.visibility = View.GONE
+        dockLayout?.background = null
+        dockLayout?.elevation = dpToPxF(12f)
+        if (material) {
+            platter?.visibility = View.GONE
+            shelf?.visibility = View.GONE
+            dockLayout?.background = LeaMaterial.panel(this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f)
+        } else if (glassDock()) {
+            shelf?.visibility = View.GONE
+            platter?.visibility = View.VISIBLE
+            platter?.background = LeaFrostGlass(
+                28f * resources.displayMetrics.density,
+                0x52FFFFFF,
+                0x28FFFFFF
+            )
+            platter?.elevation = dpToPxF(6f)
         } else {
-            com.ioslauncher.launcher.ui.view.DockShelfDrawable()
+            platter?.visibility = View.GONE
+            platter?.elevation = 0f
+            shelf?.visibility = View.VISIBLE
+            shelf?.background = com.ioslauncher.launcher.ui.view.DockShelfDrawable(dockFloorHeightPx())
+            shelf?.elevation = 0f
         }
         dockLayout?.clipChildren = false
         dockLayout?.clipToPadding = false
         (dockContainer as? ViewGroup)?.clipChildren = false
         (dockContainer as? ViewGroup)?.clipToPadding = false
+        (dockContainer as? ViewGroup)?.clipToOutline = false
     }
 
     private fun dockIconSizePx(): Int =
         dpToPx(ResponsiveLayout.iconSizeDp(this, iconScale).coerceAtLeast(44f))
 
-    private fun dockShelfHeightPx(): Int {
+    private fun dockFloorHeightPx(): Int {
         val icon = dockIconSizePx()
         val reflection = (icon * 0.40f).toInt()
-        // Top margin, icon, reflection, and a little floor under the fade.
-        return dpToPx(18f) + icon + reflection + dpToPx(20f)
+        return (icon * 0.34f).toInt() + reflection + dpToPx(10f)
+    }
+
+    private fun dockShelfHeightPx(): Int {
+        val icon = dockIconSizePx()
+        if (glassDock()) return dpToPx(14f) + icon + dpToPx(16f)
+        val reflection = (icon * 0.40f).toInt()
+        return dpToPx(10f) + icon + reflection + dpToPx(12f)
     }
 
     private fun homeContentBottomPaddingPx(navBottom: Int = systemBarBottom): Int {
@@ -821,16 +858,26 @@ class LauncherActivity : AppCompatActivity() {
         dockContainer?.let { dock ->
             (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
                 params.bottomMargin = gap
+                val inset = if (glassDock()) dpToPx(14f) else 0
+                params.marginStart = inset
+                params.marginEnd = inset
                 dock.layoutParams = params
             }
         }
-        findViewById<View>(R.id.dock_background)?.let { glass ->
-            glass.layoutParams = glass.layoutParams.apply { height = shelf }
+        findViewById<View>(R.id.dock_platter)?.let { platter ->
+            platter.layoutParams = platter.layoutParams.apply { height = shelf }
+        }
+        findViewById<View>(R.id.dock_shelf)?.let { shelfView ->
+            shelfView.layoutParams = shelfView.layoutParams.apply { height = dockFloorHeightPx() }
+            (shelfView.background as? com.ioslauncher.launcher.ui.view.DockShelfDrawable)?.floorHeightPx =
+                dockFloorHeightPx()
         }
         dockLayout?.let { layout ->
             layout.layoutParams = layout.layoutParams.apply { height = shelf }
-            val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 10f)
-            layout.setPadding(side, dpToPx(18f), side, dpToPx(6f))
+            val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, if (glassDock()) 16f else 10f)
+            val top = if (glassDock()) dpToPx(12f) else dpToPx(10f)
+            val bottom = if (glassDock()) dpToPx(12f) else 0
+            layout.setPadding(side, top, side, bottom)
             layout.clipChildren = false
             layout.clipToPadding = false
         }
@@ -871,6 +918,14 @@ class LauncherActivity : AppCompatActivity() {
 
     fun applyNavigationInsetForScreenshot(bottomPx: Int) {
         applyDockMetrics(bottomPx)
+        findViewById<View>(R.id.root_layout)?.requestLayout()
+    }
+
+    fun applyDockStyleForScreenshot(style: String) {
+        dockStyle = if (style == DOCK_STYLE_GLASS) DOCK_STYLE_GLASS else DOCK_STYLE_SHELF
+        applyDockChrome()
+        applyDockMetrics()
+        updateDock()
         findViewById<View>(R.id.root_layout)?.requestLayout()
     }
 
@@ -1092,6 +1147,7 @@ class LauncherActivity : AppCompatActivity() {
         val previousTint = appliedTint
         LauncherTheme.invalidateTintCache()
         val previousIcon = iconScale
+        val previousDock = dockStyle
         val previousAnimations = animationsEnabled
         val previousReduced = reducedMotion
         val previousSearch = showSearchBar
@@ -1126,12 +1182,15 @@ class LauncherActivity : AppCompatActivity() {
 
         if (previousGrid != gridColumns || previousRows != gridRows ||
             previousTheme != appliedTheme || previousTint != appliedTint ||
-            previousIcon != iconScale ||
+            previousIcon != iconScale || previousDock != dockStyle ||
             previousAnimations != animationsEnabled || previousReduced != reducedMotion ||
             previousSearch != showSearchBar ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
-            if (previousIcon != iconScale) applyDockMetrics()
+            if (previousIcon != iconScale || previousDock != dockStyle) {
+                applyDockChrome()
+                applyDockMetrics()
+            }
             refreshAll()
         }
         loadSystemWallpaper()
@@ -1513,7 +1572,7 @@ class LauncherActivity : AppCompatActivity() {
         dockApps.forEach { app ->
             val item = createDockItem()
             bindItem(item, app, compact = true)
-            addDockReflection(item)
+            if (!glassDock()) addDockReflection(item)
             if (app.packageName in recent) addDockRunningDot(item)
             dock.addView(item)
         }
@@ -1538,7 +1597,7 @@ class LauncherActivity : AppCompatActivity() {
                     reflection,
                     FrameLayout.LayoutParams(size, reflectionH).apply {
                         gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-                        bottomMargin = dpToPx(16f)
+                        bottomMargin = dpToPx(10f)
                     }
                 )
             }
@@ -1682,10 +1741,10 @@ class LauncherActivity : AppCompatActivity() {
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
-            val reflectionH = (dpToPx(iconSize.toFloat()) * 0.40f).toInt()
+            val reflectionH = if (glassDock()) 0 else (dpToPx(iconSize.toFloat()) * 0.40f).toInt()
             layoutParams = FrameLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat())).apply {
                 gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-                bottomMargin = reflectionH + dpToPx(16f)
+                bottomMargin = if (glassDock()) dpToPx(12f) else reflectionH + dpToPx(10f)
             }
         }
 

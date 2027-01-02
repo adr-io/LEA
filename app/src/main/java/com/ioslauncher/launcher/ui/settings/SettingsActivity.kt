@@ -679,7 +679,7 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             // Keep the summaries of list preferences up to date.
-            listOf("icon_size", "animation_speed").forEach { key ->
+            listOf("icon_size", "animation_speed", "dock_style").forEach { key ->
                 val preference = findPreference<ListPreference>(key) ?: return@forEach
                 preference.summary = preference.entry?.toString().orEmpty()
                 preference.setOnPreferenceChangeListener { pref, newValue ->

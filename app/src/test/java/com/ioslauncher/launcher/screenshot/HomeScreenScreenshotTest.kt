@@ -89,6 +89,34 @@ class HomeScreenScreenshotTest {
     }
 
     @Test
+    fun dockStyleVariants() {
+        captureDockVariant("shelf", light = false, home = "01-home-shelf-ios.png", dock = "01-dock-closeup-shelf-ios.png")
+        captureDockVariant("shelf", light = true, home = "01-home-shelf-light-ios.png", dock = "01-dock-closeup-shelf-light-ios.png")
+        captureDockVariant("glass", light = false, home = "01-home-glass-ios.png", dock = "01-dock-closeup-glass-ios.png")
+        captureDockVariant("glass", light = true, home = "01-home-glass-light-ios.png", dock = "01-dock-closeup-glass-light-ios.png")
+    }
+
+    private fun captureDockVariant(style: String, light: Boolean, home: String, dock: String) {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(app)
+        seedWallpaper(app, light = light)
+        seedLayoutAndRecents(app, "ios")
+        app.getSharedPreferences("launcher_prefs", 0).edit()
+            .putString("dock_style", style)
+            .apply()
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.applyDockStyleForScreenshot(style)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, home)
+                captureDockCloseup(activity, dock)
+            }
+        }
+    }
+
+    @Test
     fun homeMaterialTheme() {
         launchHome("material").use { scenario ->
             scenario.onActivity { activity ->
@@ -481,6 +509,7 @@ class HomeScreenScreenshotTest {
         app.getSharedPreferences("launcher_prefs", 0).edit()
             .putString("launcher_theme", theme)
             .putString("icon_pack", "lea")
+            .putString("dock_style", "glass")
             .apply()
 
         val dock = listOf(

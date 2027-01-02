@@ -50,6 +50,7 @@
             android:layout_height="140dp"
             android:layout_gravity="bottom"
             android:alpha="0.55"
+            android:visibility="gone"
             app:cornerRadius="0dp"
             app:glassMaterial="regular"
             app:blurAmount="0.65"
@@ -60,6 +61,20 @@
             app:adaptiveTint="false"
             app:glassTint="#33FFFFFF"
             app:backdropSourceId="@id/wallpaper" />
+
+        <View
+            android:id="@+id/dock_platter"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/dock_shelf"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/dock_layout"

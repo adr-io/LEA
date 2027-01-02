@@ -13,6 +13,15 @@
         <item>6</item>
     </string-array>
     
+    <string-array name="dock_style_entries">
+        <item>Snow-Leopard-Regal</item>
+        <item>Liquid-Glass-Dock</item>
+    </string-array>
+    <string-array name="dock_style_values">
+        <item>shelf</item>
+        <item>glass</item>
+    </string-array>
+
     <string-array name="icon_size_entries">
         <item>Klein</item>
         <item>Normal</item>

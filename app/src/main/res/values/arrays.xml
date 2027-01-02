@@ -52,6 +52,15 @@
         <item>material</item>
     </string-array>
     
+    <string-array name="dock_style_entries">
+        <item>Snow Leopard shelf</item>
+        <item>Liquid Glass dock</item>
+    </string-array>
+    <string-array name="dock_style_values">
+        <item>shelf</item>
+        <item>glass</item>
+    </string-array>
+
     <string-array name="icon_size_entries">
         <item>Small</item>
         <item>Normal</item>

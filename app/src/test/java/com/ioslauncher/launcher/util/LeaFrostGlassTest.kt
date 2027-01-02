@@ -29,15 +29,15 @@ class LeaFrostGlassTest {
 
     @Test
     fun dockShelfDrawsAVisibleFrontLip() {
-        val drawable = DockShelfDrawable()
+        val drawable = DockShelfDrawable(80)
         drawable.setBounds(0, 0, 200, 80)
         val bitmap = Bitmap.createBitmap(200, 80, Bitmap.Config.ARGB_8888)
         drawable.draw(Canvas(bitmap))
-        val lip = bitmap.getPixel(100, 78)
-        val back = bitmap.getPixel(100, 4)
+        val lip = bitmap.getPixel(100, 76)
+        val floor = bitmap.getPixel(100, 40)
         assertTrue((lip ushr 24) > 40)
-        assertTrue((back ushr 24) > 20)
-        assertTrue(luma(lip) >= luma(back) - 30)
+        assertTrue((floor ushr 24) > 10)
+        assertTrue(luma(lip) >= luma(floor))
     }
 
     private fun luma(color: Int): Int {

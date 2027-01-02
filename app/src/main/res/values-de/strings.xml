@@ -21,6 +21,7 @@
     <string name="app_suggestions">App-Vorschläge</string>
     <string name="show_search_bar">Suchleiste anzeigen</string>
     <string name="icon_size">Icon-Größe</string>
+    <string name="dock_style">Dock-Stil</string>
     <string name="grid_size">Raster</string>
     <string name="animation_speed">Animationen</string>
     <string name="backup_restore">Sicherung &amp; Wiederherstellung</string>
@@ -166,6 +167,7 @@
     <string name="custom_icons_reset_done">Eigene Icons entfernt</string>
     <string name="grid_size_summary">Spalten auf den App-Seiten</string>
     <string name="icon_size_summary">Größe der App-Icons</string>
+    <string name="dock_style_summary">Snow-Leopard-Regal oder schwebendes Liquid Glass</string>
     <string name="animation_speed_summary">Tempo der Übergänge</string>
     <string name="show_search_bar_summary">Suchleiste auf der Widget-Seite und Such-Pille auf den App-Seiten</string>
     <string name="notification_badges_summary">Badges auf den App-Icons anzeigen</string>

@@ -20,6 +20,15 @@
             android:entryValues="@array/icon_size_values"
             android:defaultValue="normal"
             android:dialogTitle="@string/icon_size" />
+        <ListPreference
+            android:key="dock_style"
+            android:icon="@drawable/settings_ic_theme"
+            android:title="@string/dock_style"
+            android:summary="@string/dock_style_summary"
+            android:entries="@array/dock_style_entries"
+            android:entryValues="@array/dock_style_values"
+            android:defaultValue="glass"
+            android:dialogTitle="@string/dock_style" />
         <SwitchPreferenceCompat
             android:key="show_search_bar"
             android:icon="@drawable/settings_ic_search_bar"
