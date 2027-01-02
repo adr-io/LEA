@@ -273,7 +273,13 @@ object LauncherTheme {
         val top = lighten(fill, 1.12f)
         val bottom = darken(fill, 0.86f)
         val density = context.resources.displayMetrics.density
-        return LeaMaterial.panel(top, bottom, radiusDp * density, stroke = stroke)
+        return LeaMaterial.panel(
+            top,
+            bottom,
+            radiusDp * density,
+            elevationPx = 10f * density,
+            stroke = stroke
+        )
     }
 
     fun sheetBackground(context: Context): Drawable {
