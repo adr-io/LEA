@@ -116,6 +116,6 @@ class AnalogClockView(context: Context) : View(context) {
         // Keep a square hit area even when the parent is a wide widget.
         minimumWidth = (96 * resources.displayMetrics.density).toInt()
         minimumHeight = minimumWidth
-        contentDescription = "Analoguhr"
+        contentDescription = context.getString(com.ioslauncher.launcher.R.string.widget_clock_dial)
     }
 }

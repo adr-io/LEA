@@ -217,4 +217,5 @@
     <string name="settings_search">Suchen</string>
     <string name="settings_header_subtitle">Liquid. Elevated. Aesthetic.</string>
     <string name="sheet_handle">Ziehgriff</string>
+    <string name="widget_clock_dial">Analoguhr</string>
 </resources>

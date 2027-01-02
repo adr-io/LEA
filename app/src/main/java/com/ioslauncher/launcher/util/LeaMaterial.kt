@@ -25,7 +25,13 @@ object LeaMaterial {
 
     @Volatile
     private var noise: Bitmap? = null
-    private val shadows = HashMap<String, Bitmap>()
+    private val shadows = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 24
+    }
+
+    fun clearShadowCache() {
+        shadows.clear()
+    }
 
     fun noiseBitmap(): Bitmap {
         noise?.let { return it }
@@ -51,14 +57,16 @@ object LeaMaterial {
         radiusPx: Float,
         pressed: Boolean = false,
         elevationPx: Float = 10f,
-        inset: Boolean = false
+        inset: Boolean = false,
+        stroke: Int? = null
     ): LeaMaterialDrawable = LeaMaterialDrawable(
         fillTop = fillTop,
         fillBottom = fillBottom,
         radiusPx = radiusPx,
         pressed = pressed,
         elevationPx = if (pressed || inset) 0f else elevationPx,
-        inset = inset || pressed
+        inset = inset || pressed,
+        stroke = stroke
     )
 
     fun panel(context: Context, fillTop: Int, fillBottom: Int, radiusDp: Float, pressed: Boolean = false): LeaMaterialDrawable {
@@ -99,7 +107,8 @@ class LeaMaterialDrawable(
     private val radiusPx: Float,
     private val pressed: Boolean,
     private val elevationPx: Float,
-    private val inset: Boolean
+    private val inset: Boolean,
+    private val stroke: Int? = null
 ) : Drawable() {
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -143,12 +152,18 @@ class LeaMaterialDrawable(
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )
-        rimPaint.shader = LinearGradient(
-            0f, rect.top, 0f, rect.bottom,
-            intArrayOf(0x99FFFFFF.toInt(), 0x22FFFFFF, 0x66000000),
-            floatArrayOf(0f, 0.45f, 1f),
-            Shader.TileMode.CLAMP
-        )
+        if (stroke != null) {
+            rimPaint.shader = null
+            rimPaint.color = stroke
+        } else {
+            rimPaint.shader = LinearGradient(
+                0f, rect.top, 0f, rect.bottom,
+                intArrayOf(0x99FFFFFF.toInt(), 0x22FFFFFF, 0x66000000),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        applyAlpha()
     }
 
     override fun draw(canvas: Canvas) {
@@ -173,13 +188,29 @@ class LeaMaterialDrawable(
         canvas.drawPath(path, rimPaint)
     }
 
+    private var drawableAlpha = 255
+
     override fun setAlpha(alpha: Int) {
-        fillPaint.alpha = alpha
+        drawableAlpha = alpha.coerceIn(0, 255)
+        applyAlpha()
         invalidateSelf()
+    }
+
+    override fun getAlpha(): Int = drawableAlpha
+
+    private fun applyAlpha() {
+        fillPaint.alpha = drawableAlpha
+        highlightPaint.alpha = drawableAlpha
+        shadePaint.alpha = drawableAlpha
+        rimPaint.alpha = drawableAlpha
+        grainPaint.alpha = (70 * drawableAlpha) / 255
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
         fillPaint.colorFilter = colorFilter
+        highlightPaint.colorFilter = colorFilter
+        shadePaint.colorFilter = colorFilter
+        rimPaint.colorFilter = colorFilter
         invalidateSelf()
     }
 

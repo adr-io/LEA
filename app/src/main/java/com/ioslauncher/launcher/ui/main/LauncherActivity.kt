@@ -1086,6 +1086,7 @@ class LauncherActivity : AppCompatActivity() {
         // padded for the old width, so dismiss them instead of leaving a
         // stale layout behind.
         if (sheetVisible()) hideSheet()
+        LeaMaterial.clearShadowCache()
         loadPreferences()
         applyThemeChrome()
         refreshAll()
