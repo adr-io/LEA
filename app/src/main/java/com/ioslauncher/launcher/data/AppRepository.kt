@@ -37,7 +37,7 @@ class AppRepository(private val context: Context) {
                         // Only the essentials: treatment follows theme + pack.
             // Legacy pack always draws plain; otherwise the Material U
             // theme uses flat Material U icons, Liquid Glass the glass rim.
-            val pack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+            val pack = prefs.getString("icon_pack", "lea") ?: "lea"
             val style = when {
                 pack == "legacy" -> SquircleIconDrawable.STYLE_PLAIN
                 LauncherTheme.current(context) == LauncherThemeId.MATERIAL ->
@@ -52,6 +52,7 @@ class AppRepository(private val context: Context) {
                     // A per-app image always wins over icon packs and system icons.
                     val customIcon = customIcons.loadIcon(app.packageName)
                     val packedIcon = iconPack?.iconFor(app.intent?.component)
+                    val unthemed = customIcon == null && packedIcon == null
                     val icon = (customIcon ?: packedIcon ?: app.icon)
                         ?.let {
                             SquircleIconDrawable(
@@ -61,7 +62,8 @@ class AppRepository(private val context: Context) {
                                     LauncherTheme.materialIconTint(context)
                                 } else {
                                     SquircleIconDrawable.DEFAULT_TINT
-                                }
+                                },
+                                backplate = unthemed && style == SquircleIconDrawable.STYLE_GLASS
                             )
                         }
                     app.copy(icon = icon)

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LEA built-in icon set. Package-only entries so any launcher activity matches. -->
+<resources>
+    <item component="ComponentInfo{com.google.android.dialer/}" drawable="ip_lea_phone" />
+    <item component="ComponentInfo{com.android.dialer/}" drawable="ip_lea_phone" />
+    <item component="ComponentInfo{com.samsung.android.dialer/}" drawable="ip_lea_phone" />
+    <item component="ComponentInfo{com.google.android.apps.messaging/}" drawable="ip_lea_messages" />
+    <item component="ComponentInfo{com.android.mms/}" drawable="ip_lea_messages" />
+    <item component="ComponentInfo{com.samsung.android.messaging/}" drawable="ip_lea_messages" />
+    <item component="ComponentInfo{com.android.chrome/}" drawable="ip_lea_chrome" />
+    <item component="ComponentInfo{com.chrome.beta/}" drawable="ip_lea_chrome" />
+    <item component="ComponentInfo{org.mozilla.firefox/}" drawable="ip_lea_browser" />
+    <item component="ComponentInfo{com.android.camera2/}" drawable="ip_lea_camera" />
+    <item component="ComponentInfo{com.google.android.GoogleCamera/}" drawable="ip_lea_camera" />
+    <item component="ComponentInfo{com.android.camera/}" drawable="ip_lea_camera" />
+    <item component="ComponentInfo{com.google.android.apps.maps/}" drawable="ip_lea_maps" />
+    <item component="ComponentInfo{com.google.android.youtube/}" drawable="ip_lea_youtube" />
+    <item component="ComponentInfo{com.google.android.gm/}" drawable="ip_lea_gmail" />
+    <item component="ComponentInfo{com.google.android.apps.photos/}" drawable="ip_lea_photos" />
+    <item component="ComponentInfo{com.google.android.apps.photosgo/}" drawable="ip_lea_photos" />
+    <item component="ComponentInfo{com.android.gallery3d/}" drawable="ip_lea_gallery" />
+    <item component="ComponentInfo{com.google.android.apps.nbu.files/}" drawable="ip_lea_files" />
+    <item component="ComponentInfo{com.android.documentsui/}" drawable="ip_lea_files" />
+    <item component="ComponentInfo{com.google.android.apps.docs/}" drawable="ip_lea_files" />
+    <item component="ComponentInfo{com.google.android.keep/}" drawable="ip_lea_notes" />
+    <item component="ComponentInfo{com.samsung.android.app.notes/}" drawable="ip_lea_notes" />
+    <item component="ComponentInfo{org.fossify.notes/}" drawable="ip_lea_notes" />
+    <item component="ComponentInfo{com.simplemobiletools.notes/}" drawable="ip_lea_notes" />
+    <item component="ComponentInfo{com.android.settings/}" drawable="ip_lea_settings" />
+    <item component="ComponentInfo{com.google.android.deskclock/}" drawable="ip_lea_clock" />
+    <item component="ComponentInfo{com.android.deskclock/}" drawable="ip_lea_clock" />
+    <item component="ComponentInfo{com.google.android.contacts/}" drawable="ip_lea_contacts" />
+    <item component="ComponentInfo{com.android.contacts/}" drawable="ip_lea_contacts" />
+    <item component="ComponentInfo{com.google.android.calendar/}" drawable="ip_lea_calendar" />
+    <item component="ComponentInfo{com.android.calendar/}" drawable="ip_lea_calendar" />
+    <item component="ComponentInfo{com.google.android.calculator/}" drawable="ip_lea_calculator" />
+    <item component="ComponentInfo{com.android.calculator2/}" drawable="ip_lea_calculator" />
+    <item component="ComponentInfo{com.spotify.music/}" drawable="ip_lea_spotify" />
+    <item component="ComponentInfo{com.google.android.apps.youtube.music/}" drawable="ip_lea_music" />
+    <item component="ComponentInfo{com.whatsapp/}" drawable="ip_lea_whatsapp" />
+    <item component="ComponentInfo{com.instagram.android/}" drawable="ip_lea_instagram" />
+    <item component="ComponentInfo{com.netflix.mediaclient/}" drawable="ip_lea_netflix" />
+    <item component="ComponentInfo{com.google.android.apps.translate/}" drawable="ip_lea_translate" />
+    <item component="ComponentInfo{com.google.android.apps.weather/}" drawable="ip_lea_weather" />
+    <item component="ComponentInfo{com.android.vending/}" drawable="ip_lea_play" />
+</resources>

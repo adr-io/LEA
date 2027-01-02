@@ -92,8 +92,15 @@ import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.util.Motion
 import com.ioslauncher.launcher.util.PullSearch
+import com.ioslauncher.launcher.ui.view.HomeGridLayout
+import com.ioslauncher.launcher.widget.BuiltinWidget
+import com.ioslauncher.launcher.widget.BuiltinWidgetFactory
+import com.ioslauncher.launcher.widget.HomeGridPacker
+import com.ioslauncher.launcher.widget.HomeWidget
+import com.ioslauncher.launcher.widget.HomeWidgetRepository
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
+import com.ioslauncher.launcher.widget.WidgetSize
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.ceil
@@ -109,6 +116,8 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var layoutRepository: LayoutRepository
     private lateinit var widgetHost: WidgetHost
     private lateinit var widgetLayoutRepository: WidgetLayoutRepository
+    private lateinit var homeWidgetRepository: HomeWidgetRepository
+    private lateinit var builtinWidgetFactory: BuiltinWidgetFactory
     private lateinit var customIconRepository: CustomIconRepository
     private lateinit var hiddenAppsRepository: HiddenAppsRepository
     private lateinit var prefs: SharedPreferences
@@ -173,6 +182,10 @@ class LauncherActivity : AppCompatActivity() {
     private var dockContainer: View? = null
     private var systemBarBottom = 0
 
+    private val widgetPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pagerAdapter?.notifyDataSetChanged()
+    }
+
     private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         try {
@@ -208,6 +221,7 @@ class LauncherActivity : AppCompatActivity() {
         const val REQUEST_CONFIGURE_WIDGET = 203
         const val FOLDER_PREFIX = "__folder__:"
         const val WIDGET_PREFIX = "__widget__:"
+        const val HOME_WIDGET_PREFIX = "__home_widget__:"
         const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
@@ -248,6 +262,9 @@ class LauncherActivity : AppCompatActivity() {
         layoutRepository = LayoutRepository(this)
         widgetHost = WidgetHost(this)
         widgetLayoutRepository = WidgetLayoutRepository(this)
+        homeWidgetRepository = HomeWidgetRepository(this)
+        builtinWidgetFactory = BuiltinWidgetFactory(this)
+        migrateLegacyWidgets()
         customIconRepository = CustomIconRepository(this)
         hiddenAppsRepository = HiddenAppsRepository(this)
 
@@ -292,12 +309,12 @@ class LauncherActivity : AppCompatActivity() {
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
-        appliedIconPack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+        appliedIconPack = prefs.getString("icon_pack", "lea") ?: "lea"
         // Icon treatment is derived, not chosen: Legacy pack draws plain,
         // Material U theme uses flat Material U icons, Liquid Glass theme
         // the glass rim.
         appliedIconStyle = when {
-            prefs.getString("icon_pack", "plaguesur") == "legacy" ->
+            prefs.getString("icon_pack", "lea") == "legacy" ->
                 SquircleIconDrawable.STYLE_PLAIN
             appliedTheme == LauncherThemeId.MATERIAL ->
                 SquircleIconDrawable.STYLE_MATERIAL
@@ -1192,21 +1209,32 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun homeItems(): List<AppInfo> {
         val items = ArrayList<AppInfo>(allApps.size + folders.size)
-        // Widgets placed on the app pages sit at the top, in their saved
-        // order, as full-width rows above the first app page's icons.
-        widgetEntries().filter { it.onAppPage }.forEach { entry ->
-            items.add(
-                AppInfo(
-                    packageName = WIDGET_PREFIX + entry.id,
-                    label = "",
-                    icon = null,
-                    isSystemApp = true
-                )
-            )
-        }
         items.addAll(allApps)
         folders.forEach { items.add(folderToItem(it)) }
         return items
+    }
+
+    private fun placedWidgets(): List<HomeWidget> =
+        homeWidgetRepository.widgets().filter { it.page >= 0 }
+
+    private fun packedPages(): List<com.ioslauncher.launcher.widget.PackedPage> {
+        val apps = homeItems()
+        val widgets = placedWidgets()
+        val pages = HomeGridPacker.pageCount(gridColumns, gridRows, widgets, apps.size)
+        val result = mutableListOf<com.ioslauncher.launcher.widget.PackedPage>()
+        var offset = 0
+        for (page in 0 until pages) {
+            val keys = apps.drop(offset).map { it.packageName }
+            val packed = HomeGridPacker.packPage(
+                gridColumns,
+                gridRows,
+                widgets.filter { it.page == page },
+                keys
+            )
+            result += packed
+            offset += packed.consumedApps
+        }
+        return result
     }
 
     /** Grid slots an item occupies: widgets span the full row. */
@@ -1302,7 +1330,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun updatePageCount() {
-        val appPages = pageRanges(homeItems()).size
+        val appPages = packedPages().size
         pageCount = appPages + 1
         if (currentPage >= pageCount) {
             currentPage = pageCount - 1
@@ -1721,9 +1749,12 @@ class LauncherActivity : AppCompatActivity() {
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
+            bar.addView(makePillButton(getString(R.string.widget_add_short)) { showHomeWidgetPicker() }.apply {
+                contentDescription = getString(R.string.add_widget)
+            })
             bar.addView(makePillButton("⚙", round = true) {
                 startActivity(Intent(this, SettingsActivity::class.java))
-            })
+            }.apply { contentDescription = getString(R.string.settings_title) })
             editModeBar = bar
             findViewById<ViewGroup>(R.id.root_layout)?.addView(bar)
         }
@@ -1934,6 +1965,14 @@ class LauncherActivity : AppCompatActivity() {
         }
     }
 
+    private fun sheetSection(label: String): TextView = TextView(this).apply {
+        text = label
+        textSize = 12f
+        setTextColor(LauncherTheme.palette(this@LauncherActivity).textSecondary)
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        setPadding(dpToPx(18f), dpToPx(10f), dpToPx(18f), dpToPx(2f))
+    }
+
     private fun sheetTitle(label: String): TextView = TextView(this).apply {
         text = label
         textSize = 13f
@@ -2124,7 +2163,11 @@ class LauncherActivity : AppCompatActivity() {
             draggedApp = null
             if (app != null) restoreIconGestures(view, app)
             else view.setOnTouchListener(null)
-            if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
+            if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
+                showHomeWidgetMenu(app.packageName.removePrefix(HOME_WIDGET_PREFIX))
+            } else             if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
+                showHomeWidgetMenu(app.packageName.removePrefix(HOME_WIDGET_PREFIX))
+            } else if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
                 showAppQuickActions(app)
             } else if (isEditMode) {
                 pagerAdapter?.notifyDataSetChanged()
@@ -2136,7 +2179,9 @@ class LauncherActivity : AppCompatActivity() {
         else view.setOnTouchListener(null)
 
         var handled = false
-        if (app != null) {
+        if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
+            handled = dropHomeWidget(app.packageName.removePrefix(HOME_WIDGET_PREFIX), rawX, rawY)
+        } else if (app != null) {
             val target = findDropTargetItem(rawX, rawY)
             val targetIsDockApp = target != null && dockApps.any { it.packageName == target.packageName }
             val droppedInDock = isInside(dockLayout, rawX, rawY)
@@ -2230,7 +2275,7 @@ class LauncherActivity : AppCompatActivity() {
         return true
     }
 
-    private fun currentGrid(): RecyclerView? {
+    private fun currentGrid(): ViewGroup? {
         val pager = viewPager ?: return null
         if (currentPage <= 0) return null
         val inner = pager.getChildAt(0) as? RecyclerView ?: return null
@@ -2406,7 +2451,7 @@ class LauncherActivity : AppCompatActivity() {
         HapticFeedback.selection(this)
         val card = sheetCard()
         card.addView(sheetTitle(app.label))
-        card.addView(sheetHairline())
+        card.addView(sheetSection(getString(R.string.menu_section_app)))
         card.addView(sheetRow(getString(R.string.app_info)) { showAppInfo(app) })
         card.addView(sheetHairline())
         card.addView(sheetRow(getString(R.string.hide_app)) { hideApp(app) })
@@ -2416,7 +2461,7 @@ class LauncherActivity : AppCompatActivity() {
                 uninstallApp(app)
             })
         }
-        card.addView(sheetHairline())
+        card.addView(sheetSection(getString(R.string.menu_section_home)))
         card.addView(sheetRow(getString(R.string.edit_home_screen)) {
             if (!isLayoutLocked) enterEditMode()
         })
@@ -2726,18 +2771,19 @@ class LauncherActivity : AppCompatActivity() {
         // The menu is a normal (non-edit) surface; keeping the edit bar around
         // made it draw over the sheet and swallow taps.
         if (isEditMode) exitEditMode()
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-        actions.add(getString(R.string.edit_apps) to {
+        val card = sheetCard()
+        card.addView(sheetSection(getString(R.string.menu_section_home)))
+        card.addView(sheetRow(getString(R.string.edit_home_screen)) {
             enterEditMode()
-            viewPager?.setCurrentItem(1, false)
+            if (currentPage == 0) viewPager?.setCurrentItem(1, false)
         })
-        actions.add(getString(R.string.add_widget) to { addWidget() })
-        actions.add(getString(R.string.wallpaper) to { pickWallpaper() })
-        if (!isDefaultLauncher()) {
-            actions.add(getString(R.string.set_default_launcher) to { requestDefaultLauncher() })
-        }
-        actions.add(
-            (if (isLayoutLocked) getString(R.string.unlock_layout) else getString(R.string.layout_lock)) to {
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.add_widget)) { showHomeWidgetPicker() })
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.wallpaper)) { pickWallpaper() })
+        card.addView(sheetHairline())
+        card.addView(
+            sheetRow(if (isLayoutLocked) getString(R.string.unlock_layout) else getString(R.string.layout_lock)) {
                 isLayoutLocked = !isLayoutLocked
                 prefs.edit().putBoolean("layout_lock", isLayoutLocked).apply()
                 if (isLayoutLocked && isEditMode) exitEditMode()
@@ -2748,15 +2794,14 @@ class LauncherActivity : AppCompatActivity() {
                 ).show()
             }
         )
-        actions.add(getString(R.string.settings_title) to {
+        card.addView(sheetSection(getString(R.string.menu_section_launcher)))
+        if (!isDefaultLauncher()) {
+            card.addView(sheetRow(getString(R.string.set_default_launcher)) { requestDefaultLauncher() })
+            card.addView(sheetHairline())
+        }
+        card.addView(sheetRow(getString(R.string.settings_title)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
-
-        val card = sheetCard()
-        actions.forEachIndexed { index, (label, action) ->
-            if (index > 0) card.addView(sheetHairline())
-            card.addView(sheetRow(label) { action() })
-        }
         val root = sheetRoot()
         root.addView(card, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3028,19 +3073,19 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun finishAddWidget(widgetId: Int) {
-        widgetLayoutRepository.add(
-            widgetId,
-            defaultWidgetHeightDp(widgetHost.providerInfo(widgetId)),
-            pendingWidgetOnAppPage
-        )
         pendingWidgetId = -1
         widgetViews.remove(widgetId)
-        // Land on the page the widget was added to.
-        val targetPage = if (pendingWidgetOnAppPage) 1 else 0
+        val size = sizeForProvider(widgetHost.providerInfo(widgetId))
+        placeHomeWidget(
+            HomeWidget(
+                id = homeWidgetRepository.newId(),
+                kind = HomeWidget.KIND_APP,
+                appWidgetId = widgetId,
+                size = size,
+                page = (currentPage - 1).coerceAtLeast(0)
+            )
+        )
         pendingWidgetOnAppPage = false
-        currentPage = targetPage
-        viewPager?.setCurrentItem(targetPage, true)
-        rebuildWidgetPage()
         Toast.makeText(this, R.string.widget_added, Toast.LENGTH_SHORT).show()
     }
 
@@ -3085,7 +3130,7 @@ class LauncherActivity : AppCompatActivity() {
                 // Match the active theme (Material U button vs iOS pill).
                 background = LauncherTheme.pillBackground(this@LauncherActivity)
                 setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
-                setOnClickListener { addWidget() }
+                setOnClickListener { showHomeWidgetPicker() }
             }
             container.addView(placeholder)
             return
@@ -3102,7 +3147,7 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         // Always offer a way to add another widget directly on the page.
-        val addButton = makePillButton(getString(R.string.add_widget_button)) { addWidget() }
+        val addButton = makePillButton(getString(R.string.add_widget_button)) { showHomeWidgetPicker() }
         addButton.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3494,25 +3539,12 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private inner class AppsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val appsGrid: RecyclerView = view.findViewById(R.id.apps_grid)
-        private val adapter = AppsPageAdapter()
+        private val appsGrid: HomeGridLayout = view.findViewById(R.id.apps_grid)
+        private var boundSignature: String = ""
 
         init {
-            appsGrid.layoutManager = GridLayoutManager(this@LauncherActivity, gridColumns)
-            // Widgets placed on app pages span the full row.
-            (appsGrid.layoutManager as? GridLayoutManager)?.spanSizeLookup =
-                object : GridLayoutManager.SpanSizeLookup() {
-                    override fun getSpanSize(position: Int): Int =
-                        if (adapter.isWidgetAt(position)) gridColumns else 1
-                }
-            appsGrid.adapter = adapter
             appsGrid.clipChildren = false
             appsGrid.clipToPadding = false
-            appsGrid.itemAnimator = null
-
-            // RecyclerView swallows click listeners set directly on it; detect
-            // taps and long-presses on empty grid cells through an item touch
-            // listener instead. Taps on icons are left untouched.
             val gesture = GestureDetector(
                 this@LauncherActivity,
                 object : GestureDetector.SimpleOnGestureListener() {
@@ -3522,57 +3554,49 @@ class LauncherActivity : AppCompatActivity() {
                     }
                 }
             )
-            appsGrid.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
-                override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                    if (handlePullSearch(e)) return pullingSearch
-                    if (rv.findChildViewUnder(e.x, e.y) == null) {
-                        gesture.onTouchEvent(e)
-                        // Empty space: deliberate hold enters edit mode.
-                        feedEditHold(rv, e) {
-                            if (!isEditMode && !isLayoutLocked) enterEditMode()
-                        }
+            appsGrid.setOnTouchListener { grid, event ->
+                if (handlePullSearch(event)) return@setOnTouchListener pullingSearch
+                if (gridChildUnder(grid as ViewGroup, event.x, event.y) == null) {
+                    gesture.onTouchEvent(event)
+                    feedEditHold(grid, event) {
+                        if (!isEditMode && !isLayoutLocked) enterEditMode()
                     }
-                    return false
                 }
-
-                override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
-                    handlePullSearch(e)
-                }
-            })
+                false
+            }
         }
 
         fun bind(pageIndex: Int) {
-            (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
-            appsGrid.setPadding(
-                dpToPx(12f),
-                dpToPx(4f),
-                dpToPx(12f),
-                dpToPx(156f)
-            )
-            val items = homeItems()
-            val ranges = pageRanges(items)
-            val (start, end) = ranges.getOrElse(pageIndex) { items.size to items.size }
-            val pageItems = if (start < items.size) {
-                items.subList(start, end.coerceAtMost(items.size))
-            } else {
-                emptyList()
+            appsGrid.columns = gridColumns
+            appsGrid.rows = gridRows
+            appsGrid.setPadding(dpToPx(12f), dpToPx(4f), dpToPx(12f), dpToPx(156f))
+            val pages = packedPages()
+            val packed = pages.getOrElse(pageIndex) {
+                com.ioslauncher.launcher.widget.PackedPage(emptyList(), 0)
             }
-            // A cached page view is already populated; re-notifying would
-            // rebuild every icon and cost an extra frame. Badges and the
-            // edit-mode decorations still have to follow their state changes.
-            if (adapter.sameItems(pageItems) && adapter.boundEditMode == isEditMode &&
-                adapter.boundIcons == pageItems.map { it.icon }
-            ) {
+            val signature = packed.placements.joinToString { "${it.key}:${it.row}:${it.col}" } +
+                "|$isEditMode|${homeItems().joinToString { it.icon?.hashCode().toString() }}"
+            if (signature == boundSignature && appsGrid.childCount == packed.placements.size) {
                 refreshBadges()
                 return
             }
-            adapter.setItems(pageItems)
-            adapter.boundEditMode = isEditMode
-            adapter.boundIcons = pageItems.map { it.icon }
-            appsGrid.post { adapter.notifyDataSetChanged() }
+            boundSignature = signature
+            appsGrid.removeAllViews()
+            val appsByKey = homeItems().associateBy { it.packageName }
+            packed.placements.forEach { placement ->
+                val child = if (placement.widgetId != null) {
+                    buildHomeWidgetView(placement.widgetId)
+                } else {
+                    val app = appsByKey[placement.key] ?: return@forEach
+                    createAppItem().also { bindItem(it, app) }
+                }
+                child.layoutParams = HomeGridLayout.LayoutParams(
+                    placement.col, placement.row, placement.spanX, placement.spanY
+                )
+                appsGrid.addView(child)
+            }
         }
 
-        /** Cheap update for the notification counts without rebinding icons. */
         private fun refreshBadges() {
             for (i in 0 until appsGrid.childCount) {
                 val child = appsGrid.getChildAt(i)
@@ -3580,6 +3604,14 @@ class LauncherActivity : AppCompatActivity() {
                 applyBadge(child, app)
             }
         }
+    }
+
+    private fun gridChildUnder(grid: ViewGroup, x: Float, y: Float): View? {
+        for (i in grid.childCount - 1 downTo 0) {
+            val child = grid.getChildAt(i)
+            if (x >= child.left && x < child.right && y >= child.top && y < child.bottom) return child
+        }
+        return null
     }
 
     private inner class AppsPageAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -3712,5 +3744,317 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         override fun getItemCount(): Int = items.size
+    }
+
+    private fun migrateLegacyWidgets() {
+        val legacy = widgetLayoutRepository.entries()
+        if (legacy.isEmpty()) return
+        val known = homeWidgetRepository.widgets().map { it.appWidgetId }.toSet()
+        legacy.forEach { entry ->
+            if (entry.id in known) return@forEach
+            placeHomeWidget(
+                HomeWidget(
+                    id = homeWidgetRepository.newId(),
+                    kind = HomeWidget.KIND_APP,
+                    appWidgetId = entry.id,
+                    size = WidgetSize.MEDIUM,
+                    page = 0
+                ),
+                refresh = false
+            )
+            widgetLayoutRepository.remove(entry.id)
+        }
+    }
+
+    fun showHomeWidgetPicker() {
+        val card = sheetCard()
+        card.addView(sheetTitle(getString(R.string.add_widget)))
+        card.addView(sheetSection(getString(R.string.widget_builtin_section)))
+        val builtins = listOf(
+            BuiltinWidget.CLOCK to R.string.widget_clock,
+            BuiltinWidget.WEATHER to R.string.widget_weather,
+            BuiltinWidget.CALENDAR to R.string.widget_calendar,
+            BuiltinWidget.BATTERY to R.string.widget_battery,
+            BuiltinWidget.PHOTOS to R.string.widget_photos
+        )
+        builtins.forEachIndexed { index, (kind, label) ->
+            if (index > 0) card.addView(sheetHairline())
+            card.addView(sheetRow(getString(label)) { chooseWidgetSize(kind) })
+        }
+        card.addView(sheetSection(getString(R.string.widget_android_section)))
+        card.addView(sheetRow(getString(R.string.widget_android_section)) { addWidget() })
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val spacer = View(this)
+        spacer.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        )
+        root.addView(spacer)
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
+    }
+
+    private fun chooseWidgetSize(kind: BuiltinWidget) {
+        val card = sheetCard()
+        card.addView(sheetTitle(getString(R.string.widget_choose_size)))
+        listOf(
+            WidgetSize.SMALL to R.string.widget_size_small,
+            WidgetSize.MEDIUM to R.string.widget_size_medium,
+            WidgetSize.LARGE to R.string.widget_size_large
+        ).forEachIndexed { index, (size, label) ->
+            if (index > 0) card.addView(sheetHairline())
+            card.addView(sheetRow(getString(label)) {
+                placeHomeWidget(
+                    HomeWidget(
+                        id = homeWidgetRepository.newId(),
+                        kind = HomeWidget.KIND_BUILTIN,
+                        builtin = kind.pref,
+                        size = size,
+                        page = (currentPage - 1).coerceAtLeast(0)
+                    )
+                )
+            })
+        }
+        val sameSize = homeWidgetRepository.widgets().filter {
+            it.page >= 0 && it.size == WidgetSize.SMALL && !it.isStack
+        }
+        if (sameSize.isNotEmpty()) {
+            card.addView(sheetHairline())
+            card.addView(sheetRow(getString(R.string.widget_stack)) {
+                stackBuiltin(kind, sameSize.first())
+            })
+        }
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
+    }
+
+    private fun stackBuiltin(kind: BuiltinWidget, host: HomeWidget) {
+        val child = HomeWidget(
+            id = homeWidgetRepository.newId(),
+            kind = HomeWidget.KIND_BUILTIN,
+            builtin = kind.pref,
+            size = host.size,
+            page = -1
+        )
+        val members = if (host.isStack) {
+            host.members + child.id
+        } else {
+            val frozen = host.copy(id = homeWidgetRepository.newId(), page = -1, members = emptyList())
+            homeWidgetRepository.add(frozen)
+            listOf(frozen.id, child.id)
+        }
+        homeWidgetRepository.add(child)
+        homeWidgetRepository.update(
+            host.copy(
+                kind = HomeWidget.KIND_STACK,
+                members = members,
+                stackIndex = members.lastIndex,
+                builtin = null
+            )
+        )
+        refreshAll()
+    }
+
+    private fun placeHomeWidget(widget: HomeWidget, refresh: Boolean = true) {
+        var page = widget.page.coerceAtLeast(0)
+        var placed = widget
+        var guard = 0
+        while (guard < 12) {
+            val others = homeWidgetRepository.widgets().filter { it.page == page && it.id != widget.id }
+            var found = false
+            rowLoop@ for (row in 0 until gridRows) {
+                for (col in 0 until gridColumns) {
+                    if (HomeGridPacker.canPlace(gridColumns, gridRows, others, widget.id, col, row, widget.size)) {
+                        placed = widget.copy(page = page, row = row, col = col)
+                        found = true
+                        break@rowLoop
+                    }
+                }
+            }
+            if (found) break
+            page++
+            guard++
+        }
+        if (homeWidgetRepository.byId(placed.id) == null) homeWidgetRepository.add(placed)
+        else homeWidgetRepository.update(placed)
+        if (refresh) {
+            currentPage = placed.page + 1
+            viewPager?.setCurrentItem(currentPage, true)
+            refreshAll()
+        }
+    }
+
+    private fun sizeForProvider(info: AppWidgetProviderInfo?): WidgetSize {
+        val width = info?.minWidth ?: 0
+        val height = info?.minHeight ?: 0
+        return when {
+            width >= 250 && height >= 250 -> WidgetSize.LARGE
+            width >= 250 || height >= 180 -> WidgetSize.MEDIUM
+            else -> WidgetSize.SMALL
+        }
+    }
+
+    private fun buildHomeWidgetView(widgetId: String): View {
+        val widget = homeWidgetRepository.byId(widgetId)
+            ?: return TextView(this).apply { text = getString(R.string.widget_unavailable) }
+        val shown = visibleStackMember(widget)
+        val card = FrameLayout(this).apply {
+            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
+            clipToOutline = true
+            tag = AppInfo(
+                packageName = HOME_WIDGET_PREFIX + widget.id,
+                label = widgetTitle(shown),
+                isSystemApp = true
+            )
+        }
+        val content = if (shown.isAppWidget) {
+            val host = widgetViews[shown.appWidgetId]
+                ?: widgetHost.createWidgetView(shown.appWidgetId)?.also { widgetViews[shown.appWidgetId] = it }
+            if (host == null) {
+                TextView(this).apply {
+                    text = getString(R.string.widget_unavailable)
+                    setTextColor(0xCCFFFFFF.toInt())
+                    gravity = Gravity.CENTER
+                }
+            } else {
+                (host.parent as? ViewGroup)?.removeView(host)
+                host
+            }
+        } else {
+            builtinWidgetFactory.build(shown) { permission ->
+                widgetPermission.launch(permission)
+            }
+        }
+        card.addView(
+            content,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        if (isEditMode && !isLayoutLocked) {
+            val minus = TextView(this).apply {
+                text = "−"
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                setBackgroundResource(R.drawable.widget_handle_bg)
+                setOnClickListener { removeHomeWidget(widget.id) }
+            }
+            card.addView(minus, FrameLayout.LayoutParams(dpToPx(28f), dpToPx(28f)).apply {
+                gravity = Gravity.TOP or Gravity.START
+            })
+            card.setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        draggedView = view
+                        draggedApp = view.tag as? AppInfo
+                        dragReferenceX = Float.NaN
+                        dragReferenceY = Float.NaN
+                        isDragging = false
+                        true
+                    }
+                    else -> {
+                        handleDragTouch(view, event)
+                        true
+                    }
+                }
+            }
+        } else if (widget.isStack) {
+            var downX = 0f
+            card.setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.x
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val dx = event.x - downX
+                        if (kotlin.math.abs(dx) > dpToPx(28f)) {
+                            val next = if (dx < 0) widget.stackIndex + 1 else widget.stackIndex - 1
+                            val count = widget.members.size.coerceAtLeast(1)
+                            homeWidgetRepository.update(
+                                widget.copy(stackIndex = ((next % count) + count) % count)
+                            )
+                            refreshAll()
+                        }
+                        true
+                    }
+                    else -> true
+                }
+            }
+        }
+        return card
+    }
+
+    private fun visibleStackMember(widget: HomeWidget): HomeWidget {
+        if (!widget.isStack) return widget
+        val id = widget.members.getOrNull(widget.stackIndex) ?: widget.members.firstOrNull() ?: return widget
+        return homeWidgetRepository.byId(id) ?: widget
+    }
+
+    private fun widgetTitle(widget: HomeWidget): String = when (BuiltinWidget.fromPref(widget.builtin)) {
+        BuiltinWidget.CLOCK -> getString(R.string.widget_clock)
+        BuiltinWidget.WEATHER -> getString(R.string.widget_weather)
+        BuiltinWidget.CALENDAR -> getString(R.string.widget_calendar)
+        BuiltinWidget.BATTERY -> getString(R.string.widget_battery)
+        BuiltinWidget.PHOTOS -> getString(R.string.widget_photos)
+        null -> widgetHost.providerInfo(widget.appWidgetId)?.loadLabel(packageManager)
+            ?: getString(R.string.widgets)
+    }
+
+    private fun showHomeWidgetMenu(widgetId: String) {
+        val widget = homeWidgetRepository.byId(widgetId) ?: return
+        val card = sheetCard()
+        card.addView(sheetTitle(widgetTitle(visibleStackMember(widget))))
+        card.addView(sheetRow(getString(R.string.widget_remove_home), destructive = true) {
+            removeHomeWidget(widgetId)
+        })
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
+    }
+
+    private fun removeHomeWidget(widgetId: String) {
+        val widget = homeWidgetRepository.byId(widgetId)
+        if (widget?.isAppWidget == true) widgetHost.deleteWidget(widget.appWidgetId)
+        widget?.members?.forEach { memberId ->
+            homeWidgetRepository.byId(memberId)?.takeIf { it.isAppWidget }?.let {
+                widgetHost.deleteWidget(it.appWidgetId)
+            }
+        }
+        homeWidgetRepository.remove(widgetId)
+        refreshAll()
+    }
+
+    private fun dropHomeWidget(widgetId: String, rawX: Float, rawY: Float): Boolean {
+        val widget = homeWidgetRepository.byId(widgetId) ?: return false
+        val grid = currentGrid() as? HomeGridLayout ?: return false
+        val rect = Rect()
+        grid.getGlobalVisibleRect(rect)
+        val cellW = grid.cellWidth().coerceAtLeast(1)
+        val cellH = grid.cellHeight().coerceAtLeast(1)
+        val col = ((rawX - rect.left - grid.paddingLeft) / cellW).toInt()
+        val row = ((rawY - rect.top - grid.paddingTop) / cellH).toInt()
+        val page = (currentPage - 1).coerceAtLeast(0)
+        val others = homeWidgetRepository.widgets().filter { it.page == page }
+        if (!HomeGridPacker.canPlace(gridColumns, gridRows, others, widgetId, col, row, widget.size)) {
+            return false
+        }
+        homeWidgetRepository.update(widget.copy(page = page, col = col, row = row))
+        refreshAll()
+        return true
     }
 }

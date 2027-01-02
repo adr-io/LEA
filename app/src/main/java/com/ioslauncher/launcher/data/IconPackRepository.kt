@@ -31,6 +31,7 @@ class IconPackRepository(private val context: Context) {
      * differ in how AppRepository renders the system artwork.
      */
     fun installedPacks(): List<Pack> = listOf(
+        Pack(PACK_LEA, context.getString(R.string.icon_pack_lea)),
         Pack(PACK_PLAGUE, context.getString(R.string.icon_pack_plaguesur)),
         Pack(PACK_MATERIALU, context.getString(R.string.icon_pack_materialu)),
         Pack(PACK_LEGACY, context.getString(R.string.icon_pack_legacy))
@@ -39,15 +40,32 @@ class IconPackRepository(private val context: Context) {
     /** `null` means the system icons should be used. */
     fun selectedPackage(): String? {
         val prefs = context.getSharedPreferences("launcher_prefs", Context.MODE_PRIVATE)
-        val value = prefs.getString(KEY_ICON_PACK, PACK_PLAGUE) ?: PACK_PLAGUE
+        migrateDefaultPack(prefs)
+        val value = prefs.getString(KEY_ICON_PACK, PACK_LEA) ?: PACK_LEA
         return when (value) {
-            // "auto"/"builtin" are pre-simplification values; the built-in
-            // iOS pack is gone, so they migrate to PlagueSur.
-            PACK_PLAGUE, PACK_BUILTIN, "auto", "" -> PACK_PLAGUE
+            PACK_LEA, PACK_BUILTIN, "auto", "" -> PACK_LEA
+            PACK_PLAGUE -> PACK_PLAGUE
             // Legacy resolves to the bundled Samsung Android 4.x (2013) set.
             PACK_LEGACY, PACK_LEGACY2013 -> PACK_LEGACY2013
             else -> null
         }
+    }
+
+    /**
+     * 1.6 ships the LEA set as the default look. Installs that never picked
+     * a pack, or that still carry the previous PlagueSur default, move over
+     * once. An explicit later choice of PlagueSur is kept.
+     */
+    private fun migrateDefaultPack(prefs: android.content.SharedPreferences) {
+        if (prefs.getInt(KEY_LEA_ICONS, 0) >= 1) return
+        val current = prefs.getString(KEY_ICON_PACK, null)
+        val editor = prefs.edit().putInt(KEY_LEA_ICONS, 1)
+        if (current == null || current == PACK_PLAGUE || current == PACK_BUILTIN ||
+            current == "auto" || current.isEmpty()
+        ) {
+            editor.putString(KEY_ICON_PACK, PACK_LEA)
+        }
+        editor.apply()
     }
 
     fun loader(): IconPackLoader? {
@@ -67,10 +85,12 @@ class IconPackRepository(private val context: Context) {
         const val ACTION_THEMES = "org.adw.launcher.THEMES"
         const val KEY_ICON_PACK = "icon_pack"
         const val PACK_BUILTIN = "builtin"
+        const val PACK_LEA = "lea"
         const val PACK_PLAGUE = "plaguesur"
         const val PACK_MATERIALU = "materialu"
         const val PACK_LEGACY = "legacy"
         const val PACK_LEGACY2013 = "legacy2013"
+        const val KEY_LEA_ICONS = "lea_icons_v"
     }
 }
 
@@ -87,9 +107,10 @@ class IconPackLoader(
     private val builtin = packPackage.isBlank() || packPackage == PACK_BUILTIN
     // PlagueSur (GPL-3.0, converted) ships as a second built-in pack.
     private val isBuiltin = builtin || packPackage == PACK_PLAGUE ||
-        packPackage == PACK_LEGACY2013
+        packPackage == PACK_LEA || packPackage == PACK_LEGACY2013
     private val appFilterAsset = when (packPackage) {
         PACK_PLAGUE -> "plaguesur_appfilter.xml"
+        PACK_LEA -> "lea_appfilter.xml"
         PACK_LEGACY2013 -> "legacy2013_appfilter.xml"
         else -> "builtin_appfilter.xml"
     }
@@ -190,6 +211,7 @@ class IconPackLoader(
     private companion object {
         const val TAG = "IconPackLoader"
         const val PACK_BUILTIN = "builtin"
+        const val PACK_LEA = "lea"
         const val PACK_PLAGUE = "plaguesur"
         const val PACK_LEGACY2013 = "legacy2013"
     }

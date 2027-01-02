@@ -37,7 +37,8 @@ import kotlin.math.sin
 class SquircleIconDrawable(
     private val source: Drawable,
     private val style: String = STYLE_GLASS,
-    private val tintColor: Int = DEFAULT_TINT
+    private val tintColor: Int = DEFAULT_TINT,
+    private val backplate: Boolean = false
 ) : Drawable() {
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -93,13 +94,20 @@ class SquircleIconDrawable(
                 // the mask filled with their own edge colour. Fully opaque
                 // artwork draws directly — no second full-size bitmap,
                 // which keeps low-memory tablets safe.
-                val fill = probeEdgeFill()
-                if (fill != null && fill.second < 0.999f) {
-                    fillPaint.shader = null
-                    fillPaint.color = fill.first
-                    wideCanvas.drawPath(path, fillPaint)
+                if (backplate) {
+                    // Unthemed third-party artwork sits on one shared glass
+                    // plate so mixed system icons still read as one set.
+                    drawUnthemedPlate(wideCanvas, wideWidth, wideHeight)
+                    drawSourceInset(wideCanvas, wideWidth, wideHeight, 0.18f)
+                } else {
+                    val fill = probeEdgeFill()
+                    if (fill != null && fill.second < 0.999f) {
+                        fillPaint.shader = null
+                        fillPaint.color = fill.first
+                        wideCanvas.drawPath(path, fillPaint)
+                    }
+                    drawSourceDirect(wideCanvas, wideWidth, wideHeight)
                 }
-                drawSourceDirect(wideCanvas, wideWidth, wideHeight)
             }
             drawMaterial(wideCanvas, wideWidth, wideHeight)
         }
@@ -400,6 +408,26 @@ class SquircleIconDrawable(
             (bSum / opaque).toInt()
         )
         return color to opaque.toFloat() / total.toFloat()
+    }
+
+    private fun drawUnthemedPlate(canvas: Canvas, width: Int, height: Int) {
+        fillPaint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            intArrayOf(0xFF3A3D46.toInt(), 0xFF1C1E24.toInt()),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fillPaint)
+        fillPaint.shader = null
+    }
+
+    private fun drawSourceInset(canvas: Canvas, width: Int, height: Int, insetFraction: Float) {
+        val insetX = (width * insetFraction).toInt()
+        val insetY = (height * insetFraction).toInt()
+        val checkpoint = canvas.save()
+        canvas.translate(insetX.toFloat(), insetY.toFloat())
+        drawSourceDirect(canvas, width - insetX * 2, height - insetY * 2)
+        canvas.restoreToCount(checkpoint)
     }
 
     private fun drawSourceDirect(canvas: Canvas, width: Int, height: Int) {

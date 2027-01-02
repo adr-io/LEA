@@ -102,6 +102,46 @@ class HomeScreenScreenshotTest {
     }
 
     @Test
+    fun homeWithWidgets() {
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                capture(activity, "05-home-widgets-ios.png")
+            }
+        }
+    }
+
+    @Test
+    fun widgetPicker() {
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.showHomeWidgetPicker()
+                idle()
+                capture(activity, "06-widget-picker-ios.png")
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreen() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(app)
+        seedWallpaper(app)
+        seedLayoutAndRecents(app, "ios")
+        ActivityScenario.launch(com.ioslauncher.launcher.ui.settings.SettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                idle()
+                // The settings toolbar glass shader references RuntimeColorFilter,
+                // which this Robolectric SDK jar does not ship. Hide that one
+                // view so the grouped settings list itself can still be captured.
+                hideLiquidGlass(activity.window.decorView)
+                capture(activity, "07-settings-ios.png")
+            }
+        }
+    }
+
+    @Test
     fun openFolder() {
         captureFolder("ios", "04-folder-ios.png")
         captureFolder("material", "04-folder-material.png")
@@ -195,7 +235,7 @@ class HomeScreenScreenshotTest {
         )
     }
 
-    private fun capture(activity: LauncherActivity, name: String) {
+    private fun capture(activity: android.app.Activity, name: String) {
         idle()
         val root = activity.window.decorView
         root.captureRoboImage(File(screenshotDir, name).absolutePath)
@@ -204,6 +244,29 @@ class HomeScreenScreenshotTest {
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
         ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(32))
+    }
+
+    private fun hideLiquidGlass(view: View?) {
+        if (view == null) return
+        if (view.javaClass.name.contains("LiquidGlassView")) {
+            view.visibility = View.INVISIBLE
+        }
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) hideLiquidGlass(view.getChildAt(i))
+        }
+    }
+
+    private fun findByDescription(activity: LauncherActivity, description: String): View? {
+        val views = mutableListOf<View>()
+        fun walk(view: View?) {
+            if (view == null) return
+            views += view
+            if (view is android.view.ViewGroup) {
+                for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            }
+        }
+        walk(activity.findViewById(R.id.root_layout))
+        return views.firstOrNull { it.contentDescription?.toString() == description }
     }
 
     private fun findLabeledApp(activity: LauncherActivity, label: String): View? {
@@ -295,7 +358,7 @@ class HomeScreenScreenshotTest {
     private fun seedLayoutAndRecents(app: Application, theme: String) {
         app.getSharedPreferences("launcher_prefs", 0).edit()
             .putString("launcher_theme", theme)
-            .putString("icon_pack", "plaguesur")
+            .putString("icon_pack", "lea")
             .apply()
 
         val dock = listOf(

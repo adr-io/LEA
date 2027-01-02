@@ -310,11 +310,16 @@ class SettingsActivity : AppCompatActivity() {
             preferenceManager.sharedPreferencesName = "launcher_prefs"
             preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
             val effectiveRootKey = arguments?.getString(ARG_CATEGORY) ?: rootKey
-            setPreferencesFromResource(R.xml.preferences, effectiveRootKey)
+            if (effectiveRootKey == null) {
+                // Phones show every group on one page, iOS Settings style.
+                setPreferencesFromResource(R.xml.preferences_phone, null)
+            } else {
+                setPreferencesFromResource(R.xml.preferences, effectiveRootKey)
+            }
 
             // Full-list mode: category rows swap in their category screen
             // (the two-pane sidebar selects categories directly instead).
-            if (effectiveRootKey == null) {
+            if (false && effectiveRootKey == null) {
                 preferenceScreen?.let { screen ->
                     for (i in 0 until screen.preferenceCount) {
                         val child = screen.getPreference(i)
@@ -510,9 +515,9 @@ class SettingsActivity : AppCompatActivity() {
                 // removed built-in pack, system, external packs) migrate
                 // once: PlagueSur for auto/builtin, Material U otherwise.
                 fun migrate(value: String?): String = when (value) {
-                    "plaguesur", "materialu", "legacy" -> value
+                    "lea", "plaguesur", "materialu", "legacy" -> value
                     "system" -> "materialu"
-                    else -> "plaguesur"
+                    else -> "lea"
                 }
                 val current = migrate(preference.value)
                 if (current != preference.value) preference.value = current
