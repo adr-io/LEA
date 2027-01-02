@@ -45,7 +45,7 @@
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
-            android:layout_height="96dp"
+            android:layout_height="112dp"
             android:layout_gravity="bottom"
             app:cornerRadius="0dp"
             app:glassMaterial="regular"
@@ -55,24 +55,20 @@
             app:refractionFalloff="2"
             app:dispersionStrength="0.0"
             app:adaptiveTint="false"
-            app:glassTint="#52000000"
+            app:glassTint="#33FFFFFF"
             app:backdropSourceId="@id/wallpaper" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_gravity="top"
-            android:background="#88E7F2FF" />
 
         <LinearLayout
             android:id="@+id/dock_layout"
             android:layout_width="match_parent"
-            android:layout_height="96dp"
+            android:layout_height="112dp"
             android:layout_gravity="bottom"
-            android:background="@drawable/dock_tint"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="10dp"
             android:gravity="center_vertical" />
     </FrameLayout>
 
@@ -82,7 +78,7 @@
         android:layout_width="wrap_content"
         android:layout_height="28dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="128dp"
+        android:layout_marginBottom="144dp"
         android:background="@drawable/lea_search_field"
         android:gravity="center"
         android:orientation="horizontal"
@@ -114,7 +110,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="108dp"
+        android:layout_marginBottom="124dp"
         android:gravity="center"
         android:orientation="horizontal" />
 
@@ -123,7 +119,7 @@
         android:id="@+id/folder_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#D90A1622"
+        android:background="#66000000"
         android:visibility="gone" />
 
     <!-- Bottom sheet overlay (home menu, search, widget picker, sliders) -->
@@ -131,6 +127,6 @@
         android:id="@+id/sheet_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#80000000"
+        android:background="#66000000"
         android:visibility="gone" />
 </FrameLayout>

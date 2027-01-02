@@ -174,7 +174,7 @@ object LauncherTheme {
         sheetFill = 0xFF14141C.toInt(),
         sheetRadiusDp = 16f,
         glassTint = 0x2EFFFFFF.toInt(),
-        dockGlassTint = 0x52000000.toInt(),
+        dockGlassTint = 0x33FFFFFF,
         dockTintColors = intArrayOf(
             0x40000000.toInt(), 0x4D000000.toInt(), 0x66000000.toInt()
         ),
@@ -192,7 +192,7 @@ object LauncherTheme {
         pillRadiusDp = 999f,
         folderFill = 0xB312202E.toInt(),
         folderRadiusDp = 28f,
-        folderOverlay = 0xD90A1622.toInt(),
+        folderOverlay = 0x66000000,
         widgetCardFill = 0x14FFFFFF.toInt(),
         widgetCardStroke = 0x26FFFFFF.toInt(),
         widgetCardRadiusDp = 24f,
@@ -284,16 +284,16 @@ object LauncherTheme {
 
     fun sheetBackground(context: Context): Drawable {
         val p = palette(context)
-        return LeaMaterial.panel(context, 0xFF2C4E86.toInt(), 0xFF142844.toInt(), p.sheetRadiusDp.coerceAtLeast(22f))
+        return LeaFrostGlass.of(context, p.sheetRadiusDp.coerceAtLeast(24f))
     }
 
     fun pillBackground(context: Context): Drawable {
-        return LeaMaterial.panel(context, 0xFF3D6CB0.toInt(), 0xFF1C3A68.toInt(), 20f)
+        return LeaFrostGlass.of(context, 20f)
     }
 
     fun folderBackground(context: Context): Drawable {
         val p = palette(context)
-        return LeaMaterial.panel(context, 0xFF355E9A.toInt(), 0xFF173056.toInt(), p.folderRadiusDp)
+        return LeaFrostGlass.of(context, p.folderRadiusDp)
     }
 
     fun widgetCardBackground(context: Context): Drawable {
@@ -303,20 +303,7 @@ object LauncherTheme {
 
     fun widgetCardBackground(context: Context, builtin: String?): Drawable {
         val p = palette(context)
-        val (top, bottom, glow) = when (builtin) {
-            "clock" -> Triple(0xFF3A2F78.toInt(), 0xFF1A1440.toInt(), 0x66C9A227)
-            "weather" -> Triple(0xFF4E9AD6.toInt(), 0xFF1B4E86.toInt(), 0x667EC8FF)
-            "calendar" -> Triple(0xFFF7F1E6.toInt(), 0xFFE7D3C0.toInt(), 0x66E25B4A)
-            "battery" -> Triple(0xFF1F7A52.toInt(), 0xFF0E3A2A.toInt(), 0x667CFFB2)
-            "photos" -> Triple(0xFF3A2A28.toInt(), 0xFF1A1214.toInt(), 0x66F0C27A)
-            else -> Triple(0xE63A5C96.toInt(), 0xE6182C4C.toInt(), 0x663D7CFF)
-        }
-        val density = context.resources.displayMetrics.density
-        return LeaMaterial.panel(
-            top, bottom, p.widgetCardRadiusDp * density,
-            elevationPx = 10f * density,
-            glow = glow
-        )
+        return LeaFrostGlass.of(context, p.widgetCardRadiusDp)
     }
 
     private fun lighten(color: Int, factor: Float): Int {

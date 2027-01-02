@@ -22,7 +22,7 @@ class AnalogClockView(context: Context) : View(context) {
         color = 0x88D7E6FF.toInt()
     }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFE8D7A2.toInt()
+        color = 0xE6FFFFFF.toInt()
         strokeWidth = 2.4f
         strokeCap = Paint.Cap.ROUND
     }
@@ -32,12 +32,12 @@ class AnalogClockView(context: Context) : View(context) {
         strokeCap = Paint.Cap.ROUND
     }
     private val minutePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFD7E6FF.toInt()
+        color = 0xF2FFFFFF.toInt()
         strokeWidth = 3.4f
         strokeCap = Paint.Cap.ROUND
     }
     private val secondPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFE8B86D.toInt()
+        color = 0xE6FFFFFF.toInt()
         strokeWidth = 1.8f
         strokeCap = Paint.Cap.ROUND
     }
@@ -66,12 +66,18 @@ class AnalogClockView(context: Context) : View(context) {
         val radius = size * 0.46f
         face.shader = android.graphics.RadialGradient(
             cx, cy - radius * 0.25f, radius,
-            intArrayOf(0xFF4A3A22.toInt(), 0xFF1A140E.toInt()),
+            intArrayOf(0x66FFFFFF, 0x22FFFFFF),
             floatArrayOf(0f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
         canvas.drawCircle(cx, cy, radius, face)
-        rim.color = 0xFFE8C872.toInt()
+        val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 10f
+            color = 0x33000000
+        }
+        canvas.drawCircle(cx, cy, radius - 2f, shade)
+        rim.color = 0xCCFFFFFF.toInt()
         rim.strokeWidth = 4.2f
         canvas.drawCircle(cx, cy, radius - 1.5f, rim)
         val crystal = Paint(Paint.ANTI_ALIAS_FLAG).apply {

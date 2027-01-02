@@ -81,7 +81,8 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
                     left = minOf(left, sibling.left)
                     right = maxOf(right, sibling.right)
                 }
-                val card = LeaMaterial.panel(0xFF2A4C82.toInt(), 0xFF152844.toInt(), radius, glow = 0x553D7CFF)
+                val card = com.ioslauncher.launcher.util.LeaFrostGlass(radius)
+                card.callback = parent
                 card.setBounds(left, top, right, bottom)
                 card.draw(canvas)
             }

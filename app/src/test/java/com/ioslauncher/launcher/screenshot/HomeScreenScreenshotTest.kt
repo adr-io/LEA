@@ -75,6 +75,7 @@ class HomeScreenScreenshotTest {
             scenario.onActivity { activity ->
                 waitForHome(activity)
                 capture(activity, "01-home-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-ios.png")
             }
         }
     }
@@ -277,6 +278,18 @@ class HomeScreenScreenshotTest {
         idle()
         val root = activity.window.decorView
         root.captureRoboImage(File(screenshotDir, name).absolutePath)
+    }
+
+    private fun captureDockCloseup(activity: LauncherActivity, name: String) {
+        idle()
+        val root = activity.window.decorView
+        val full = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(full))
+        val dock = activity.findViewById<View>(R.id.dock_container)
+        val top = (dock?.top ?: (full.height - 280)).coerceAtLeast(0)
+        val height = (full.height - top).coerceAtLeast(1)
+        val crop = Bitmap.createBitmap(full, 0, top, full.width, height)
+        FileOutputStream(File(screenshotDir, name)).use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun idle() {

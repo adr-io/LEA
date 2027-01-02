@@ -15,7 +15,7 @@ class BatteryGaugeView(context: Context) : View(context) {
             invalidate()
         }
 
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1A2230.toInt() }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -30,18 +30,13 @@ class BatteryGaugeView(context: Context) : View(context) {
         val radius = rect.height() / 2f
         canvas.drawRoundRect(rect, radius, radius, track)
         val fillRect = RectF(rect.left + 3f, rect.top + 3f, rect.left + 3f + (rect.width() - 6f) * (percent / 100f), rect.bottom - 3f)
-        val glow = when {
-            percent <= 20 -> 0xFFFFB020.toInt()
-            percent <= 45 -> 0xFFE8D24A.toInt()
-            else -> 0xFF5CFF9A.toInt()
-        }
         fill.shader = android.graphics.LinearGradient(
             fillRect.left, fillRect.top, fillRect.left, fillRect.bottom,
-            intArrayOf(0xFFFFFFFF.toInt(), glow),
+            intArrayOf(0xF2FFFFFF.toInt(), 0x99FFFFFF.toInt()),
             floatArrayOf(0f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
-        rim.color = glow
+        rim.color = 0xB3FFFFFF.toInt()
         if (percent > 0) canvas.drawRoundRect(fillRect, radius, radius, fill)
         canvas.drawRoundRect(rect, radius, radius, rim)
     }

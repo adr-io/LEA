@@ -23,7 +23,6 @@ import androidx.core.content.ContextCompat
 import com.ioslauncher.launcher.R
 import com.ioslauncher.launcher.ui.view.AnalogClockView
 import com.ioslauncher.launcher.ui.view.BatteryGaugeView
-import com.ioslauncher.launcher.util.LeaMaterial
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -118,7 +117,7 @@ class BuiltinWidgetFactory(private val context: Context) {
                 } else {
                     temp.text = result.first
                     detail.text = result.second
-                    root.background = weatherSky(result.second)
+                    root.background = null
                     cached.edit().putString(KEY_TEMP, result.first).putString(KEY_DETAIL, result.second).apply()
                 }
             }
@@ -147,24 +146,6 @@ class BuiltinWidgetFactory(private val context: Context) {
         }
     }
 
-    private fun weatherSky(detail: String): android.graphics.drawable.Drawable {
-        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        val night = hour < 7 || hour >= 20
-        val rain = detail == context.getString(R.string.weather_rain) ||
-            detail == context.getString(R.string.weather_storm)
-        val top = when {
-            night -> 0xFF1A2748.toInt()
-            rain -> 0xFF4A6278.toInt()
-            else -> 0xFF6EB6F0.toInt()
-        }
-        val bottom = when {
-            night -> 0xFF0C1428.toInt()
-            rain -> 0xFF243444.toInt()
-            else -> 0xFF2A6CB0.toInt()
-        }
-        return LeaMaterial.panel(context, top, bottom, 18f)
-    }
-
     private fun weatherLabel(code: Int): String = context.getString(
         when (code) {
             0 -> R.string.weather_clear
@@ -179,11 +160,11 @@ class BuiltinWidgetFactory(private val context: Context) {
 
     private fun bindCalendar(root: LinearLayout, onNeedPermission: (String) -> Unit) {
         val header = label(context.getString(R.string.widget_calendar), 12f, true)
-        header.setTextColor(0xFFB42318.toInt())
+        header.setTextColor(0xF2FFFFFF.toInt())
         root.addView(header)
         if (!granted(Manifest.permission.READ_CALENDAR)) {
             val hint = label(context.getString(R.string.widget_calendar_permission), 14f, false)
-            hint.setTextColor(0xFF3A2A24.toInt())
+            hint.setTextColor(0xE6FFFFFF.toInt())
             root.addView(hint)
             root.setOnClickListener { onNeedPermission(Manifest.permission.READ_CALENDAR) }
             return
@@ -191,14 +172,14 @@ class BuiltinWidgetFactory(private val context: Context) {
         val events = nextEvents()
         if (events.isEmpty()) {
             val empty = label(context.getString(R.string.widget_calendar_empty), 15f, true)
-            empty.setTextColor(0xFF2A211C.toInt())
+            empty.setTextColor(0xF2FFFFFF.toInt())
             root.addView(empty)
         } else {
             events.take(3).forEach { (title, whenText) ->
                 val titleView = label(title, 15f, true)
                 val whenView = label(whenText, 12f, false)
-                titleView.setTextColor(0xFF2A211C.toInt())
-                whenView.setTextColor(0xFF6B5348.toInt())
+                titleView.setTextColor(0xF2FFFFFF.toInt())
+                whenView.setTextColor(0xCCFFFFFF.toInt())
                 root.addView(titleView)
                 root.addView(whenView)
             }
@@ -317,6 +298,7 @@ class BuiltinWidgetFactory(private val context: Context) {
             this.text = text
             textSize = size
             setTextColor(0xF2FFFFFF.toInt())
+            setShadowLayer(8f, 0f, 1.2f, 0x99000000.toInt())
             if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             fontFeatureSettings = "tnum"
             maxLines = 2

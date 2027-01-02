@@ -87,6 +87,9 @@ import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.GlassUi
 import com.ioslauncher.launcher.util.HomeReorder
+import com.ioslauncher.launcher.util.LeaFrostGlass
+import com.ioslauncher.launcher.util.LeaGlass
+import com.ioslauncher.launcher.util.LeaGlassBackdrop
 import com.ioslauncher.launcher.util.LeaMaterial
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
@@ -542,6 +545,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun showWallpaperBitmap(bitmap: Bitmap?, animate: Boolean) {
         val image = findViewById<ImageView>(R.id.wallpaper) ?: return
         image.setImageBitmap(bitmap)
+        LeaGlassBackdrop.update(bitmap)
         if (animate && animationsEnabled) {
             image.alpha = 0f
             image.animate().alpha(1f).setDuration(animDuration(220)).start()
@@ -604,6 +608,7 @@ class LauncherActivity : AppCompatActivity() {
      */
     private fun refreshGlassViews() {
         findViewById<View>(R.id.dock_background)?.invalidate()
+        dockLayout?.invalidate()
         // The widget page is the only page with glass surfaces. If it is
         // currently off-screen it gets rendered when bound, but invalidating a
         // live holder avoids a stale blur when the wallpaper changes.
@@ -700,7 +705,7 @@ class LauncherActivity : AppCompatActivity() {
             }
             editModeBar?.let { bar ->
                 (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(146f) + bars.bottom
+                    params.bottomMargin = dpToPx(162f) + bars.bottom
                     bar.layoutParams = params
                 }
             }
@@ -723,7 +728,11 @@ class LauncherActivity : AppCompatActivity() {
             // The Material U theme swaps in its dark M3 panel tint.
             GlassUi.prepare(
                 this, 0f,
-                tintColor = LauncherTheme.palette(this@LauncherActivity).dockGlassTint
+                tintColor = if (LauncherTheme.current(this@LauncherActivity) == LauncherThemeId.MATERIAL) {
+                    LauncherTheme.palette(this@LauncherActivity).dockGlassTint
+                } else {
+                    0x33FFFFFF
+                }
             )
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
             // the pill nearly vanished). The hardware-blur fallback renders a
@@ -739,9 +748,7 @@ class LauncherActivity : AppCompatActivity() {
             enableShadow = false
         }
 
-        dockLayout?.background = LeaMaterial.panel(
-            this, 0xCC3A6AAA.toInt(), 0xCC16345C.toInt(), 0f
-        )
+        applyDockChrome()
         dockLayout?.setOnLongClickListener {
             showHomeMenu()
             true
@@ -790,10 +797,13 @@ class LauncherActivity : AppCompatActivity() {
      */
     private fun applyThemeChrome() {
         val palette = LauncherTheme.palette(this)
-        dockLayout?.background = LeaMaterial.panel(this, 0xCC3A6AAA.toInt(), 0xCC16345C.toInt(), 0f)
+        applyDockChrome()
         folderOverlay?.setBackgroundColor(palette.folderOverlay)
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.let {
-            GlassUi.prepare(it, 0f, tintColor = palette.dockGlassTint)
+            GlassUi.prepare(
+                it, 0f,
+                tintColor = if (palette.theme == LauncherThemeId.MATERIAL) palette.dockGlassTint else 0x33FFFFFF
+            )
         }
         // Existing edit-mode pills keep their old look until recreated.
         editModeBar?.let { bar ->
@@ -805,6 +815,17 @@ class LauncherActivity : AppCompatActivity() {
             }
         }
         updatePageIndicator()
+    }
+
+    private fun applyDockChrome() {
+        val material = LauncherTheme.current(this) == LauncherThemeId.MATERIAL
+        dockLayout?.background = if (material) {
+            LeaMaterial.panel(this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f)
+        } else {
+            com.ioslauncher.launcher.ui.view.DockShelfDrawable()
+        }
+        dockLayout?.clipChildren = false
+        dockLayout?.clipToPadding = false
     }
 
     private fun setupGestures() {
@@ -1440,11 +1461,59 @@ class LauncherActivity : AppCompatActivity() {
         val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
         dock.setPadding(side, dock.paddingTop, side, dock.paddingBottom)
         dock.removeAllViews()
+        val recent = recentApps().map { it.packageName }.toSet()
         dockApps.forEach { app ->
             val item = createDockItem()
             bindItem(item, app, compact = true)
+            addDockReflection(item)
+            if (app.packageName in recent) addDockRunningDot(item)
             dock.addView(item)
         }
+    }
+
+    private fun addDockReflection(item: FrameLayout) {
+        val icon = item.findViewById<ImageView>(R.id.app_icon) ?: return
+        val attach = {
+            val drawable = icon.drawable
+            if (drawable != null && item.findViewWithTag<View>("dock_reflection") == null) {
+                val reflection = ImageView(this).apply {
+                    tag = "dock_reflection"
+                    setImageDrawable(drawable.constantState?.newDrawable()?.mutate() ?: drawable)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    scaleY = -1f
+                    alpha = 0.32f
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                val size = icon.width.takeIf { it > 0 } ?: dpToPx(48f)
+                item.addView(
+                    reflection,
+                    FrameLayout.LayoutParams(size, (size * 0.38f).toInt()).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                        bottomMargin = dpToPx(10f)
+                    }
+                )
+            }
+        }
+        if (icon.drawable != null && icon.width > 0) attach() else item.post { attach() }
+    }
+
+    private fun addDockRunningDot(item: FrameLayout) {
+        val dot = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xF2FFFFFF.toInt())
+                setStroke(dpToPx(0.6f).coerceAtLeast(1), 0x66FFFFFF)
+            }
+            elevation = dpToPxF(2f)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        item.addView(
+            dot,
+            FrameLayout.LayoutParams(dpToPx(5f), dpToPx(5f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                bottomMargin = dpToPx(3f)
+            }
+        )
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1555,6 +1624,7 @@ class LauncherActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         }
 
@@ -1564,7 +1634,8 @@ class LauncherActivity : AppCompatActivity() {
             id = R.id.icon_box
             clipChildren = false
             layoutParams = FrameLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat())).apply {
-                gravity = Gravity.CENTER
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+                topMargin = dpToPx(12f)
             }
         }
 
@@ -1816,7 +1887,7 @@ class LauncherActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    bottomMargin = dpToPx(146f)
+                    bottomMargin = dpToPx(162f)
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
@@ -1884,19 +1955,15 @@ class LauncherActivity : AppCompatActivity() {
             } else {
                 setPadding(dpToPx(18f), dpToPx(8f), dpToPx(18f), dpToPx(8f))
             }
-            background = LeaMaterial.panel(this@LauncherActivity, 0xFF2C3C52.toInt(), 0xFF1A2433.toInt(), 18f)
+            background = LeaFrostGlass.of(this@LauncherActivity, 18f)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { marginStart = dpToPx(8f) }
             setOnTouchListener { v, event ->
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> v.background = LeaMaterial.panel(
-                        this@LauncherActivity, 0xFF2C3C52.toInt(), 0xFF1A2433.toInt(), 18f, pressed = true
-                    )
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.background = LeaMaterial.panel(
-                        this@LauncherActivity, 0xFF2C3C52.toInt(), 0xFF1A2433.toInt(), 18f
-                    )
+                    MotionEvent.ACTION_DOWN -> v.background = LeaFrostGlass.of(this@LauncherActivity, 18f)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.background = LeaFrostGlass.of(this@LauncherActivity, 18f)
                 }
                 false
             }
@@ -1937,8 +2004,9 @@ class LauncherActivity : AppCompatActivity() {
         overlay.visibility = View.VISIBLE
         overlay.alpha = 1f
         overlay.isClickable = true
-        overlay.setBackgroundColor(0xF2070B12.toInt())
+        overlay.setBackgroundColor(0x66000000)
         overlay.setOnClickListener { hideSheet() }
+        blurWallpaperForSheet(true)
         attachSheetDrag(content)
         // The sheet card would otherwise reveal the dock through its
         // translucent edges (and through the gap above "Cancel").
@@ -1962,6 +2030,7 @@ class LauncherActivity : AppCompatActivity() {
         val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: run { after?.invoke(); return }
         if (overlay.visibility != View.VISIBLE || overlay.childCount == 0) {
             overlay.visibility = View.GONE
+            blurWallpaperForSheet(false)
             setHomeChromeVisible(true)
             after?.invoke()
             return
@@ -1974,6 +2043,7 @@ class LauncherActivity : AppCompatActivity() {
             if (token == sheetSeq) {
                 overlay.visibility = View.GONE
                 overlay.removeAllViews()
+                blurWallpaperForSheet(false)
                 if (isEditMode) editModeBar?.visibility = View.VISIBLE
                 setHomeChromeVisible(true)
                 after?.invoke()
@@ -1993,6 +2063,18 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun sheetVisible(): Boolean =
         findViewById<FrameLayout>(R.id.sheet_overlay)?.visibility == View.VISIBLE
+
+    private fun blurWallpaperForSheet(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT < 31) return
+        val wallpaper = findViewById<View>(R.id.wallpaper) ?: return
+        wallpaper.setRenderEffect(
+            if (enabled) {
+                android.graphics.RenderEffect.createBlurEffect(22f, 22f, android.graphics.Shader.TileMode.CLAMP)
+            } else {
+                null
+            }
+        )
+    }
 
     /** Hides home-screen chrome that would show through or overlap a sheet. */
     private fun setHomeChromeVisible(visible: Boolean) {
@@ -2023,9 +2105,7 @@ class LauncherActivity : AppCompatActivity() {
         background = LauncherTheme.sheetBackground(this@LauncherActivity)
         setPadding(0, dpToPx(4f), 0, dpToPx(8f))
         addView(View(this@LauncherActivity).apply {
-            background = LeaMaterial.panel(
-                this@LauncherActivity, 0xFFD7E6FF.toInt(), 0xFF8AA0C0.toInt(), 3f
-            )
+            background = LeaFrostGlass.of(this@LauncherActivity, 3f)
             layoutParams = LinearLayout.LayoutParams(dpToPx(42f), dpToPx(5f)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dpToPx(8f)
@@ -2116,9 +2196,7 @@ class LauncherActivity : AppCompatActivity() {
             ).apply { marginStart = dpToPx(10f) })
         }
         val fieldHost = FrameLayout(this).apply {
-            background = LeaMaterial.panel(
-                this@LauncherActivity, 0xFF243244.toInt(), 0xFF141C28.toInt(), 18f
-            )
+            background = LeaFrostGlass.of(this@LauncherActivity, 18f)
             addView(
                 inner,
                 FrameLayout.LayoutParams(
@@ -2643,14 +2721,14 @@ class LauncherActivity : AppCompatActivity() {
         overlay.removeAllViews()
         overlay.visibility = View.VISIBLE
         overlay.isClickable = true
-        overlay.setBackgroundColor(0xF2070B12.toInt())
+        overlay.setBackgroundColor(0x66000000)
         overlay.setOnClickListener { dismissContextMenu(anchor) }
         setHomeChromeVisible(false)
         updateSearchPillVisibility()
 
         val menu = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-                background = LeaMaterial.panel(this@LauncherActivity, 0xFF2E548C.toInt(), 0xFF163056.toInt(), 24f)
+                background = LeaFrostGlass.of(this@LauncherActivity, 24f)
             elevation = 0f
             clipToOutline = false
             setPadding(dpToPx(10f), dpToPx(14f), dpToPx(10f), dpToPx(16f))
@@ -2663,13 +2741,13 @@ class LauncherActivity : AppCompatActivity() {
                 text = "LΞA"
                 textSize = 11f
                 letterSpacing = 0.16f
-                setTextColor(0x99D7E6FF.toInt())
+                setTextColor(0xCCFFFFFF.toInt())
             })
             addView(TextView(this@LauncherActivity).apply {
                 text = app.label
                 textSize = 15f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(0xFFF4F7FF.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
                 setPadding(dpToPx(10f), 0, 0, 0)
             })
         })
@@ -2703,13 +2781,8 @@ class LauncherActivity : AppCompatActivity() {
                 }
                 textSize = 13f
                 gravity = Gravity.CENTER
-                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFD7E6FF.toInt())
-                background = LauncherTheme.rounded(
-                    this@LauncherActivity,
-                    if (destructive) 0x33FF453A else 0x332A3A55,
-                    8f,
-                    0x33FFFFFF
-                )
+                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFFFFFFF.toInt())
+                background = LeaFrostGlass.of(this@LauncherActivity, 8f)
                 layoutParams = LinearLayout.LayoutParams(dpToPx(26f), dpToPx(26f)).apply {
                     marginEnd = dpToPx(12f)
                 }
@@ -2718,7 +2791,7 @@ class LauncherActivity : AppCompatActivity() {
                 text = label
                 textSize = 16f
                 maxLines = 1
-                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFF4F7FF.toInt())
+                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFFFFFFF.toInt())
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             menu.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48f)))
@@ -3588,11 +3661,11 @@ class LauncherActivity : AppCompatActivity() {
         )
 
         val card = FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity, null)
             clipToOutline = true
-            val inset = dpToPx(6f)
-            setPadding(inset, inset, inset, inset)
         }
+        LeaGlass.install(card, LauncherTheme.palette(this).widgetCardRadiusDp, ::installBackdropCapture)
+        val inset = dpToPx(6f)
+        widgetView.setPadding(inset, inset, inset, inset)
         card.addView(
             widgetView,
             FrameLayout.LayoutParams(
@@ -3624,7 +3697,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun buildWidgetErrorCard(widgetId: Int): View {
         return FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity, null)
+            LeaGlass.install(this, LauncherTheme.palette(this@LauncherActivity).widgetCardRadiusDp, ::installBackdropCapture)
             val message = TextView(this@LauncherActivity).apply {
                 text = getString(R.string.widget_unavailable)
                 setTextColor(0xB3FFFFFF.toInt())
@@ -4171,11 +4244,11 @@ class LauncherActivity : AppCompatActivity() {
     fun showHomeWidgetPicker(initialQuery: String = "") {
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = LeaMaterial.panel(this@LauncherActivity, 0xFF2E548C.toInt(), 0xFF163056.toInt(), 28f)
+            background = LeaFrostGlass.of(this@LauncherActivity, 28f)
             setPadding(dpToPx(16f), dpToPx(8f), dpToPx(16f), dpToPx(16f))
         }
         sheet.addView(View(this).apply {
-            background = LeaMaterial.panel(this@LauncherActivity, 0xFFD7E6FF.toInt(), 0xFF8AA0C0.toInt(), 3f)
+            background = LeaFrostGlass.of(this@LauncherActivity, 3f)
             layoutParams = LinearLayout.LayoutParams(dpToPx(42f), dpToPx(5f)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dpToPx(8f)
@@ -4186,20 +4259,20 @@ class LauncherActivity : AppCompatActivity() {
             text = "LΞA"
             textSize = 12f
             letterSpacing = 0.16f
-            setTextColor(0x99D7E6FF.toInt())
+            setTextColor(0xCCFFFFFF.toInt())
             setPadding(dpToPx(4f), dpToPx(6f), 0, 0)
         })
         sheet.addView(TextView(this).apply {
             text = getString(R.string.widget_gallery_title)
             textSize = 28f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(0xFFF4F7FF.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
             setPadding(dpToPx(4f), dpToPx(2f), 0, 0)
         })
         sheet.addView(TextView(this).apply {
             text = getString(R.string.widget_gallery_subtitle)
             textSize = 13f
-            setTextColor(0x99D7E6FF.toInt())
+            setTextColor(0xCCFFFFFF.toInt())
             setPadding(dpToPx(4f), dpToPx(2f), 0, dpToPx(10f))
         })
         val (searchRow, queryField) = sheetSearchField(getString(R.string.widget_gallery_search))
@@ -4262,7 +4335,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun gallerySection(title: String): TextView = TextView(this).apply {
         text = title
         textSize = 13f
-        setTextColor(0x99EBEBF5.toInt())
+        setTextColor(0xCCFFFFFF.toInt())
         setPadding(dpToPx(4f), dpToPx(14f), 0, dpToPx(8f))
     }
 
@@ -4271,7 +4344,7 @@ class LauncherActivity : AppCompatActivity() {
         var index = 1
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = LauncherTheme.rounded(this@LauncherActivity, 0xCC121A26.toInt(), 24f, 0x55D7E6FF)
+            background = LeaFrostGlass.of(this@LauncherActivity, 24f)
             setPadding(dpToPx(14f), dpToPx(12f), dpToPx(14f), dpToPx(12f))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -4286,7 +4359,7 @@ class LauncherActivity : AppCompatActivity() {
         val previewHost = FrameLayout(this)
         val sizeLabel = TextView(this).apply {
             textSize = 13f
-            setTextColor(0x99EBEBF5.toInt())
+            setTextColor(0xCCFFFFFF.toInt())
             gravity = Gravity.CENTER
         }
         val dots = LinearLayout(this).apply {
@@ -4304,7 +4377,7 @@ class LauncherActivity : AppCompatActivity() {
                     size = size
                 )
             ) { }
-            preview.background = LauncherTheme.widgetCardBackground(this, kind.pref)
+            preview.background = LeaFrostGlass.of(this, LauncherTheme.palette(this).widgetCardRadiusDp)
             val width = when (size) {
                 WidgetSize.SMALL -> dpToPx(148f)
                 WidgetSize.MEDIUM -> dpToPx(300f)
@@ -4330,13 +4403,12 @@ class LauncherActivity : AppCompatActivity() {
                     )
                     textSize = 13f
                     gravity = Gravity.CENTER
-                    setTextColor(if (chipIndex == index) 0xFF10141C.toInt() else 0xFFD7E6FF.toInt())
-                    background = LauncherTheme.rounded(
-                        this@LauncherActivity,
-                        if (chipIndex == index) 0xFFD7E6FF.toInt() else 0x332A3A55,
-                        14f,
-                        0x33FFFFFF
-                    )
+                    setTextColor(0xFFFFFFFF.toInt())
+                    background = if (chipIndex == index) {
+                        LeaFrostGlass(14f * resources.displayMetrics.density, 0x99FFFFFF.toInt(), 0x66FFFFFF)
+                    } else {
+                        LeaFrostGlass.of(this@LauncherActivity, 14f)
+                    }
                     setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
                     setOnClickListener {
                         index = chipIndex
@@ -4380,8 +4452,8 @@ class LauncherActivity : AppCompatActivity() {
             textSize = 16f
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setTextColor(0xFF10141C.toInt())
-            background = LauncherTheme.rounded(this@LauncherActivity, 0xFFD7E6FF.toInt(), 16f, 0x66FFFFFF)
+            setTextColor(0xFFFFFFFF.toInt())
+            background = LeaFrostGlass(16f * resources.displayMetrics.density, 0x99FFFFFF.toInt(), 0x66FFFFFF)
             setPadding(dpToPx(16f), dpToPx(10f), dpToPx(16f), dpToPx(10f))
             setOnClickListener {
                 HapticFeedback.light(this@LauncherActivity)
@@ -4528,7 +4600,6 @@ class LauncherActivity : AppCompatActivity() {
             ?: return TextView(this).apply { text = getString(R.string.widget_unavailable) }
         val shown = visibleStackMember(widget)
         val card = FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity, shown.builtin)
             clipToOutline = true
             tag = AppInfo(
                 packageName = HOME_WIDGET_PREFIX + widget.id,
@@ -4536,6 +4607,7 @@ class LauncherActivity : AppCompatActivity() {
                 isSystemApp = true
             )
         }
+        LeaGlass.install(card, LauncherTheme.palette(this).widgetCardRadiusDp, ::installBackdropCapture)
         val content = if (shown.isAppWidget) {
             val host = widgetViews[shown.appWidgetId]
                 ?: widgetHost.createWidgetView(shown.appWidgetId)?.also { widgetViews[shown.appWidgetId] = it }
@@ -4553,6 +4625,10 @@ class LauncherActivity : AppCompatActivity() {
             builtinWidgetFactory.build(shown) { permission ->
                 widgetPermission.launch(permission)
             }
+        }
+        if (shown.isAppWidget) {
+            val inset = dpToPx(6f)
+            content.setPadding(inset, inset, inset, inset)
         }
         card.addView(
             content,

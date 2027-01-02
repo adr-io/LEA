@@ -73,7 +73,7 @@
         android:importantForAccessibility="no"
         android:paddingStart="2dp"
         android:text="›"
-        android:textColor="#99D7E6FF"
+        android:textColor="#CCFFFFFF"
         android:textSize="22sp"
         android:visibility="gone" />
 
@@ -90,7 +90,7 @@
         android:paddingTop="4dp"
         android:paddingEnd="10dp"
         android:paddingBottom="4dp"
-        android:textColor="#FFD7E6FF"
+        android:textColor="#FFFFFFFF"
         android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

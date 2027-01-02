@@ -49,6 +49,7 @@ import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
 import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.ScreenEdges
+import com.ioslauncher.launcher.util.LeaGlassBackdrop
 import com.ioslauncher.launcher.util.WallpaperPreview
 
 class SettingsActivity : AppCompatActivity() {
@@ -94,6 +95,7 @@ class SettingsActivity : AppCompatActivity() {
             runOnUiThread {
                 if (!isDestroyed) {
                     WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                    LeaGlassBackdrop.update(bitmap)
                 }
             }
         }.start()
@@ -1094,6 +1096,7 @@ class HiddenAppsActivity : AppCompatActivity() {
             runOnUiThread {
                 if (!isDestroyed) {
                     WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                    LeaGlassBackdrop.update(bitmap)
                 }
             }
         }.start()
@@ -1214,6 +1217,7 @@ class BackupRestoreActivity : AppCompatActivity() {
             runOnUiThread {
                 if (!isDestroyed) {
                     WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
+                    LeaGlassBackdrop.update(bitmap)
                 }
             }
         }.start()
