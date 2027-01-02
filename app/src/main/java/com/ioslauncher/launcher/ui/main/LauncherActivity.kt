@@ -672,43 +672,11 @@ class LauncherActivity : AppCompatActivity() {
         val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            systemBarBottom = bars.bottom
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                .coerceAtLeast(bars.bottom)
+            systemBarBottom = navBottom
             viewPager?.setPadding(0, bars.top, 0, 0)
-            dockContainer?.let { dock ->
-                (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = 0
-                    dock.layoutParams = params
-                }
-            }
-            // The classic dock is flush with the bottom edge; the icons sit
-            // in the 96dp shelf above the navigation inset.
-            val dockHeight = dpToPx(96f) + bars.bottom
-            findViewById<View>(R.id.dock_background)?.let { glass ->
-                glass.layoutParams = glass.layoutParams.apply { height = dockHeight }
-            }
-            dockLayout?.let { layout ->
-                layout.layoutParams = layout.layoutParams.apply { height = dockHeight }
-                val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
-                layout.setPadding(side, 0, side, bars.bottom)
-            }
-            pageIndicator?.let { indicator ->
-                (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(108f) + bars.bottom
-                    indicator.layoutParams = params
-                }
-            }
-            searchPill?.let { pill ->
-                (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(128f) + bars.bottom
-                    pill.layoutParams = params
-                }
-            }
-            editModeBar?.let { bar ->
-                (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(182f) + bars.bottom
-                    bar.layoutParams = params
-                }
-            }
+            applyDockMetrics(navBottom)
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -824,8 +792,86 @@ class LauncherActivity : AppCompatActivity() {
         } else {
             com.ioslauncher.launcher.ui.view.DockShelfDrawable()
         }
-        dockLayout?.clipChildren = true
-        dockLayout?.clipToPadding = true
+        dockLayout?.clipChildren = false
+        dockLayout?.clipToPadding = false
+        (dockContainer as? ViewGroup)?.clipChildren = false
+        (dockContainer as? ViewGroup)?.clipToPadding = false
+    }
+
+    private fun dockIconSizePx(): Int =
+        dpToPx(ResponsiveLayout.iconSizeDp(this, iconScale).coerceAtLeast(44f))
+
+    private fun dockShelfHeightPx(): Int {
+        val icon = dockIconSizePx()
+        val reflection = (icon * 0.40f).toInt()
+        // Top margin, icon, reflection, and a little floor under the fade.
+        return dpToPx(18f) + icon + reflection + dpToPx(20f)
+    }
+
+    private fun homeContentBottomPaddingPx(navBottom: Int = systemBarBottom): Int {
+        val shelf = dockShelfHeightPx()
+        val gap = navBottom.coerceAtLeast(dpToPx(10f))
+        // Search pill is 28dp tall and sits 28dp above the shelf.
+        return shelf + gap + dpToPx(68f)
+    }
+
+    private fun applyDockMetrics(navBottom: Int = systemBarBottom) {
+        val shelf = dockShelfHeightPx()
+        val gap = navBottom.coerceAtLeast(dpToPx(10f))
+        dockContainer?.let { dock ->
+            (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = gap
+                dock.layoutParams = params
+            }
+        }
+        findViewById<View>(R.id.dock_background)?.let { glass ->
+            glass.layoutParams = glass.layoutParams.apply { height = shelf }
+        }
+        dockLayout?.let { layout ->
+            layout.layoutParams = layout.layoutParams.apply { height = shelf }
+            val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 10f)
+            layout.setPadding(side, dpToPx(18f), side, dpToPx(6f))
+            layout.clipChildren = false
+            layout.clipToPadding = false
+        }
+        pageIndicator?.let { indicator ->
+            (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = shelf + gap + dpToPx(10f)
+                indicator.layoutParams = params
+            }
+        }
+        searchPill?.let { pill ->
+            (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = shelf + gap + dpToPx(28f)
+                pill.layoutParams = params
+            }
+        }
+        val pageBottom = homeContentBottomPaddingPx(navBottom)
+        viewPager?.let { pager ->
+            val recycler = pager.getChildAt(0) as? RecyclerView
+            recycler?.let { host ->
+                for (i in 0 until host.childCount) {
+                    val page = host.getChildAt(i) ?: continue
+                    page.findViewById<View>(R.id.apps_grid)?.let { grid ->
+                        grid.setPadding(grid.paddingLeft, grid.paddingTop, grid.paddingRight, pageBottom)
+                    }
+                    page.findViewById<View>(R.id.widget_page_scroll)?.let { widgets ->
+                        widgets.setPadding(widgets.paddingLeft, widgets.paddingTop, widgets.paddingRight, pageBottom)
+                    }
+                }
+            }
+        }
+        editModeBar?.let { bar ->
+            (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = shelf + gap + dpToPx(48f)
+                bar.layoutParams = params
+            }
+        }
+    }
+
+    fun applyNavigationInsetForScreenshot(bottomPx: Int) {
+        applyDockMetrics(bottomPx)
+        findViewById<View>(R.id.root_layout)?.requestLayout()
     }
 
     private fun setupGestures() {
@@ -1085,6 +1131,7 @@ class LauncherActivity : AppCompatActivity() {
             previousSearch != showSearchBar ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
+            if (previousIcon != iconScale) applyDockMetrics()
             refreshAll()
         }
         loadSystemWallpaper()
@@ -1455,6 +1502,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun updateDock() {
         val dock = dockLayout ?: return
+        applyDockMetrics()
         // Tablets: cluster the four icons in the middle (max ~480dp) like
         // the iPad dock instead of spreading them across the full width.
         // Phones keep the classic edge-to-edge distribution.
@@ -4046,7 +4094,7 @@ class LauncherActivity : AppCompatActivity() {
         fun bind(pageIndex: Int) {
             appsGrid.columns = gridColumns
             appsGrid.rows = gridRows
-            appsGrid.setPadding(dpToPx(12f), dpToPx(4f), dpToPx(12f), dpToPx(156f))
+            appsGrid.setPadding(dpToPx(12f), dpToPx(4f), dpToPx(12f), homeContentBottomPaddingPx())
             val pages = packedPages()
             val packed = pages.getOrElse(pageIndex) {
                 com.ioslauncher.launcher.widget.PackedPage(emptyList(), 0)

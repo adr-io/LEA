@@ -4,29 +4,33 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
+import android.util.TypedValue
 import android.view.View
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.ioslauncher.launcher.util.LauncherTheme
-import com.ioslauncher.launcher.util.LeaMaterial
 
 /**
- * Draws one LEA material card per visible preference group, including when
- * the first row of that group has scrolled off screen.
+ * Draws one Material 3 surface card per visible preference group, including
+ * when the first row of that group has scrolled off screen.
  */
 class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoration() {
 
     private val density = context.resources.displayMetrics.density
-    private val palette = LauncherTheme.palette(context)
-    private val hairlinePaint = Paint().apply {
-        color = palette.hairline
-        strokeWidth = (1f * density)
-    }
-    private val radius = palette.settingsCardRadiusDp * density
+    private val radius = 20f * density
     private val groupGap = (12f * density).toInt()
-    private val hairlineInset = 64f * density
+    private val hairlineInset = 72f * density
+    private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = themeColor(context, com.google.android.material.R.attr.colorSurfaceContainer)
+    }
+    private val hairlinePaint = Paint().apply {
+        color = themeColor(context, com.google.android.material.R.attr.colorOutlineVariant)
+        strokeWidth = 1f * density
+        alpha = 90
+    }
+    private val cardRect = RectF()
 
     private data class Info(
         val index: Int,
@@ -81,10 +85,8 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
                     left = minOf(left, sibling.left)
                     right = maxOf(right, sibling.right)
                 }
-                val card = com.ioslauncher.launcher.util.LeaFrostGlass(radius)
-                card.callback = parent
-                card.setBounds(left, top, right, bottom)
-                card.draw(canvas)
+                cardRect.set(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+                canvas.drawRoundRect(cardRect, radius, radius, cardPaint)
             }
             if (info.index != info.count - 1) {
                 canvas.drawLine(
@@ -96,5 +98,11 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
                 )
             }
         }
+    }
+
+    private fun themeColor(context: Context, attr: Int): Int {
+        val value = TypedValue()
+        return if (context.theme.resolveAttribute(attr, value, true)) value.data
+        else 0xFFECEEF4.toInt()
     }
 }

@@ -74,8 +74,16 @@ class HomeScreenScreenshotTest {
         launchHome("ios").use { scenario ->
             scenario.onActivity { activity ->
                 waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
                 capture(activity, "01-home-ios.png")
                 captureDockCloseup(activity, "01-dock-closeup-ios.png")
+                capture(activity, "01-home-gesture-nav-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-gesture-ios.png")
+                activity.applyNavigationInsetForScreenshot((48 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, "01-home-three-button-nav-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-three-button-ios.png")
             }
         }
     }
@@ -107,7 +115,25 @@ class HomeScreenScreenshotTest {
         launchHome("ios").use { scenario ->
             scenario.onActivity { activity ->
                 waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
                 capture(activity, "05-home-widgets-ios.png")
+            }
+        }
+        val largeApp = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(largeApp)
+        seedWallpaper(largeApp)
+        seedLayoutAndRecents(largeApp, "ios")
+        largeApp.getSharedPreferences("launcher_prefs", 0).edit()
+            .putString("icon_size", "large")
+            .apply()
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, "01-home-large-icons-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-large-icons-ios.png")
             }
         }
         val app = ApplicationProvider.getApplicationContext<Application>()
@@ -117,6 +143,8 @@ class HomeScreenScreenshotTest {
         ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
                 capture(activity, "05-home-widgets-light-ios.png")
             }
         }
@@ -144,6 +172,20 @@ class HomeScreenScreenshotTest {
 
     @Test
     fun settingsScreen() {
+        captureSettings(night = false, top = "07-settings-light-ios.png", scrolled = "07-settings-light-scrolled-ios.png")
+        captureSettings(night = false, top = "07-settings-ios.png", scrolled = "07-settings-scrolled-ios.png")
+    }
+
+    @Test
+    fun settingsScreenDark() {
+        captureSettings(night = true, top = "07-settings-dark-ios.png", scrolled = "07-settings-dark-scrolled-ios.png")
+    }
+
+    private fun captureSettings(night: Boolean, top: String, scrolled: String) {
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            if (night) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+            else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+        )
         val app = ApplicationProvider.getApplicationContext<Application>()
         seedSampleApps(app)
         seedWallpaper(app)
@@ -152,17 +194,15 @@ class HomeScreenScreenshotTest {
             scenario.onActivity { activity ->
                 idle()
                 ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(700))
-                // The settings toolbar glass shader references RuntimeColorFilter,
-                // which this Robolectric SDK jar does not ship. Hide that one
-                // view so the grouped settings list itself can still be captured.
-                hideLiquidGlass(activity.window.decorView)
-                capture(activity, "07-settings-ios.png")
+                capture(activity, top)
                 val list = findRecycler(activity.window.decorView)
-                list?.scrollBy(0, 900)
+                list?.scrollBy(0, 1280)
+                idle()
+                (activity as? com.ioslauncher.launcher.ui.settings.SettingsActivity)
+                    ?.collapseSettingsTitle(true)
                 idle()
                 ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(200))
-                hideLiquidGlass(activity.window.decorView)
-                capture(activity, "07-settings-scrolled-ios.png")
+                capture(activity, scrolled)
             }
         }
     }
@@ -277,7 +317,17 @@ class HomeScreenScreenshotTest {
     private fun capture(activity: android.app.Activity, name: String) {
         idle()
         val root = activity.window.decorView
-        root.captureRoboImage(File(screenshotDir, name).absolutePath)
+        val bitmap = Bitmap.createBitmap(
+            root.width.coerceAtLeast(1),
+            root.height.coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.BLACK)
+        root.draw(canvas)
+        FileOutputStream(File(screenshotDir, name)).use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 
     private fun captureDockCloseup(activity: LauncherActivity, name: String) {
@@ -288,7 +338,7 @@ class HomeScreenScreenshotTest {
         fullCanvas.drawColor(android.graphics.Color.BLACK)
         root.draw(fullCanvas)
         val dock = activity.findViewById<View>(R.id.dock_container)
-        val top = (dock?.top ?: (full.height - 280)).coerceAtLeast(0)
+        val top = ((dock?.top ?: (full.height - 280)) - 12).coerceAtLeast(0)
         val height = (full.height - top).coerceAtLeast(1)
         val crop = Bitmap.createBitmap(full, 0, top, full.width, height)
         FileOutputStream(File(screenshotDir, name)).use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }

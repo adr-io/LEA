@@ -40,12 +40,14 @@
         android:id="@+id/dock_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom">
+        android:layout_gravity="bottom"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <com.example.liquidglass.LiquidGlassView
             android:id="@+id/dock_background"
             android:layout_width="match_parent"
-            android:layout_height="132dp"
+            android:layout_height="140dp"
             android:layout_gravity="bottom"
             android:alpha="0.55"
             app:cornerRadius="0dp"
@@ -62,12 +64,13 @@
         <LinearLayout
             android:id="@+id/dock_layout"
             android:layout_width="match_parent"
-            android:layout_height="132dp"
+            android:layout_height="140dp"
             android:layout_gravity="bottom"
-            android:clipChildren="true"
-            android:clipToPadding="true"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal"
             android:paddingStart="10dp"
+            android:paddingTop="18dp"
             android:paddingEnd="10dp"
             android:paddingBottom="6dp"
             android:gravity="bottom" />

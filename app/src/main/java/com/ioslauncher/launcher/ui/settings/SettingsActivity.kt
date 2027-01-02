@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ioslauncher.launcher.util.ThemePalette
 import android.content.Context
 import android.content.Intent
+import android.util.TypedValue
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -44,13 +45,10 @@ import com.ioslauncher.launcher.data.IconPackRepository
 import com.ioslauncher.launcher.data.LayoutRepository
 import com.ioslauncher.launcher.service.isNotificationAccessGranted
 import com.ioslauncher.launcher.ui.IosSheets
-import com.ioslauncher.launcher.util.GlassUi
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
 import com.ioslauncher.launcher.util.ResponsiveLayout
 import com.ioslauncher.launcher.util.ScreenEdges
-import com.ioslauncher.launcher.util.LeaGlassBackdrop
-import com.ioslauncher.launcher.util.WallpaperPreview
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -59,50 +57,31 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_LEA_Settings)
+        com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
-        // The Material U theme carries its own Material accent/preference palette;
-        // the iOS styling stays untouched and remains the default.
-        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
-        }
         setContentView(R.layout.activity_settings_main)
         ScreenEdges.apply(
             this,
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
-        // The glass header must render once and stay inside its rounded shape;
-        // dynamic re-rendering made it flicker like a loose box.
-        val themePalette = LauncherTheme.palette(this)
-        GlassUi.prepare(
-            findViewById(R.id.toolbar_glass),
-            themePalette.toolbarRadiusDp,
-            addSheen = true,
-            adaptive = true,
-            tintColor = themePalette.glassTint
-        )
-        // Tablets single-pane: centre the settings column and header
-        // instead of stretching the cards across the whole width. In the
-        // two-pane landscape layout the detail pane gets the full width
-        // (like the iPad Settings detail column), so no centring there.
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !night
+            isAppearanceLightNavigationBars = !night
+        }
         val twoPane = findViewById<RecyclerView>(R.id.sidebar_list) != null
         if (!twoPane) {
             ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
-            ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
         }
-        Thread {
-            val bitmap = WallpaperPreview.load(this)
-            runOnUiThread {
-                if (!isDestroyed) {
-                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
-                    LeaGlassBackdrop.update(bitmap)
-                }
-            }
-        }.start()
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
         supportActionBar?.title = getString(R.string.settings_title)
+        findViewById<com.google.android.material.appbar.CollapsingToolbarLayout>(R.id.settings_collapsing)
+            ?.title = getString(R.string.settings_title)
 
         val sidebarList = findViewById<RecyclerView>(R.id.sidebar_list)
         if (twoPane && sidebarList != null) {
@@ -122,7 +101,7 @@ class SettingsActivity : AppCompatActivity() {
                 getString(R.string.version_format, runCatching {
                     packageManager.getPackageInfo(packageName, 0).versionName
                 }.getOrNull() ?: "")
-            findViewById<View>(R.id.settings_hero)?.post { bindSettingsChrome(0) }
+            findViewById<View>(R.id.settings_container)?.post { bindSettingsChrome(0) }
         }
     }
 
@@ -130,26 +109,14 @@ class SettingsActivity : AppCompatActivity() {
         val list = findSettingsList()
         if (list == null) {
             if (attempt < 12) {
-                findViewById<View>(R.id.settings_hero)?.postDelayed({ bindSettingsChrome(attempt + 1) }, 40)
+                findViewById<View>(R.id.settings_container)?.postDelayed({ bindSettingsChrome(attempt + 1) }, 40)
             }
             return
         }
-        val hero = findViewById<View>(R.id.settings_hero)
-        val largeTitle = findViewById<android.widget.TextView>(R.id.settings_large_title)
         val search = findViewById<android.widget.EditText>(R.id.settings_search)
-        val toolbarGlass = findViewById<View>(R.id.toolbar_glass)
-        toolbarGlass?.alpha = 0.35f
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val collapsed = recyclerView.computeVerticalScrollOffset() > 24
-                largeTitle?.animate()?.cancel()
-                largeTitle?.alpha = if (collapsed) 0f else 1f
-                largeTitle?.visibility = if (collapsed) View.GONE else View.VISIBLE
-                findViewById<View>(R.id.settings_eyebrow)?.visibility =
-                    if (collapsed) View.GONE else View.VISIBLE
-                toolbarGlass?.alpha = if (collapsed) 1f else 0.35f
-                supportActionBar?.title = if (collapsed) getString(R.string.settings_title) else ""
-                hero?.translationY = 0f
+                collapseSettingsTitle(recyclerView.computeVerticalScrollOffset() > 24)
             }
         })
         search?.addTextChangedListener(object : android.text.TextWatcher {
@@ -188,12 +155,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     fun collapseSettingsTitle(collapsed: Boolean) {
-        val largeTitle = findViewById<android.widget.TextView>(R.id.settings_large_title)
-        largeTitle?.visibility = if (collapsed) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.settings_eyebrow)?.visibility =
-            if (collapsed) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.toolbar_glass)?.alpha = if (collapsed) 1f else 0.35f
-        supportActionBar?.title = if (collapsed) getString(R.string.settings_title) else ""
+        val appBar = findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.app_bar)
+        appBar?.setExpanded(!collapsed, false)
     }
 
     fun styleSettingsRow(view: View) {
@@ -203,24 +166,26 @@ class SettingsActivity : AppCompatActivity() {
         if (hasSwitch) {
             val toggle = widget?.getChildAt(0)
             if (toggle is androidx.appcompat.widget.SwitchCompat) {
-                toggle.thumbTintList = null
-                toggle.trackTintList = null
-                toggle.thumbDrawable = ContextCompat.getDrawable(this, R.drawable.lea_toggle_thumb)
-                toggle.trackDrawable = ContextCompat.getDrawable(this, R.drawable.lea_toggle_track)
                 toggle.showText = false
-                toggle.switchMinWidth = sidebarDp(46)
+            }
+        }
+        view.findViewById<android.widget.ImageView>(android.R.id.icon)?.let { icon ->
+            val tint = TypedValue()
+            if (theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, tint, true)) {
+                icon.setColorFilter(tint.data)
             }
         }
         if (!hasSwitch && chevron.visibility != View.VISIBLE) {
             chevron.visibility = View.VISIBLE
         }
+        if (hasSwitch) chevron.visibility = View.GONE
         val summary = view.findViewById<android.widget.TextView>(android.R.id.summary)
         val value = view.findViewById<android.widget.TextView>(R.id.ios_value)
         val summaryText = summary?.text?.toString().orEmpty()
         if (value != null && summaryText.isNotBlank() && summaryText.length <= 28 && !summaryText.contains('\n')) {
             value.text = summaryText
             value.visibility = View.VISIBLE
-            value.setBackgroundResource(R.drawable.lea_value_chip)
+            value.setBackgroundResource(R.drawable.m3_value_chip)
             summary?.visibility = View.GONE
             chevron.visibility = View.GONE
         }
@@ -267,9 +232,14 @@ class SettingsActivity : AppCompatActivity() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun setupSidebar(list: RecyclerView, savedInstanceState: Bundle?) {
-        val palette = LauncherTheme.palette(this)
-        findViewById<View>(R.id.sidebar)?.setBackgroundColor(palette.settingsCardFill)
-        findViewById<View>(R.id.sidebar_divider)?.setBackgroundColor(palette.hairline)
+        val surface = TypedValue()
+        if (theme.resolveAttribute(com.google.android.material.R.attr.colorSurfaceContainer, surface, true)) {
+            findViewById<View>(R.id.sidebar)?.setBackgroundColor(surface.data)
+        }
+        val outline = TypedValue()
+        if (theme.resolveAttribute(com.google.android.material.R.attr.colorOutlineVariant, outline, true)) {
+            findViewById<View>(R.id.sidebar_divider)?.setBackgroundColor(outline.data)
+        }
         findViewById<View>(R.id.sidebar)?.let { sidebar ->
             ViewCompat.setOnApplyWindowInsetsListener(sidebar) { v, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -278,7 +248,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         sidebarSelected = savedInstanceState?.getInt(KEY_SIDEBAR_SELECTED, 0) ?: 0
-        val adapter = SidebarCategoryAdapter(palette) { index ->
+        val adapter = SidebarCategoryAdapter { index ->
             sidebarSelected = index
             val item = sidebarCategories[index]
             supportActionBar?.title = getString(item.titleRes)
@@ -300,7 +270,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private inner class SidebarCategoryAdapter(
-        private val palette: ThemePalette,
         private val onSelect: (Int) -> Unit
     ) : RecyclerView.Adapter<SidebarCategoryAdapter.RowHolder>() {
 
@@ -328,7 +297,9 @@ class SettingsActivity : AppCompatActivity() {
             val label = TextView(parent.context).apply {
                 textSize = 16f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textPrimary)
+                val text = TypedValue()
+                parent.context.theme.resolveAttribute(android.R.attr.textColorPrimary, text, true)
+                setTextColor(text.data)
                 layoutParams = LinearLayout.LayoutParams(
                     RecyclerView.LayoutParams.WRAP_CONTENT,
                     RecyclerView.LayoutParams.WRAP_CONTENT
@@ -344,34 +315,27 @@ class SettingsActivity : AppCompatActivity() {
             holder.icon.setImageResource(item.iconRes)
             holder.label.text = holder.root.context.getString(item.titleRes)
             val isSelected = position == selected
+            val selectedFill = TypedValue()
+            val selectedText = TypedValue()
+            val normalText = TypedValue()
+            holder.root.context.theme.resolveAttribute(
+                com.google.android.material.R.attr.colorSecondaryContainer, selectedFill, true
+            )
+            holder.root.context.theme.resolveAttribute(
+                com.google.android.material.R.attr.colorOnSecondaryContainer, selectedText, true
+            )
+            holder.root.context.theme.resolveAttribute(android.R.attr.textColorPrimary, normalText, true)
             holder.root.background = if (isSelected) {
                 GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = sidebarDp(10).toFloat()
-                    if (palette.theme == LauncherThemeId.MATERIAL) {
-                        // M3 navigation rail/drawer selection: tonal pill.
-                        setColor(palette.pillFill)
-                    } else {
-                        setColor(
-                            Color.argb(
-                                56,
-                                Color.red(palette.accent),
-                                Color.green(palette.accent),
-                                Color.blue(palette.accent)
-                            )
-                        )
-                    }
+                    cornerRadius = sidebarDp(16).toFloat()
+                    setColor(selectedFill.data)
                 }
             } else {
                 ColorDrawable(Color.TRANSPARENT)
             }
-            holder.label.setTextColor(
-                if (isSelected && palette.theme == LauncherThemeId.MATERIAL) {
-                    0xFFD3E3FD.toInt() // onPrimaryContainer
-                } else {
-                    palette.textPrimary
-                }
-            )
+            holder.label.setTextColor(if (isSelected) selectedText.data else normalText.data)
+            holder.icon.setColorFilter(if (isSelected) selectedText.data else normalText.data)
             holder.root.setOnClickListener {
                 selected = position
                 notifyDataSetChanged()
@@ -410,6 +374,7 @@ class SettingsActivity : AppCompatActivity() {
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
             listView?.addItemDecoration(GroupedPreferenceDecoration(requireContext()))
+            listView?.isNestedScrollingEnabled = true
             listView?.clipToPadding = false
             listView?.setPadding(0, 0, 0, (24 * resources.displayMetrics.density).toInt())
             listView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -1065,41 +1030,16 @@ class SettingsActivity : AppCompatActivity() {
 class HiddenAppsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_LEA_Settings)
+        com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
-        // The Material U theme carries its own Material accent/preference palette;
-        // the iOS styling stays untouched and remains the default.
-        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
-        }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
             this,
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
-        // The glass header must render once and stay inside its rounded shape;
-        // dynamic re-rendering made it flicker like a loose box.
-        val themePalette = LauncherTheme.palette(this)
-        GlassUi.prepare(
-            findViewById(R.id.toolbar_glass),
-            themePalette.toolbarRadiusDp,
-            addSheen = true,
-            adaptive = true,
-            tintColor = themePalette.glassTint
-        )
-        // Tablets: centre the settings column and header instead of
-        // stretching the cards across the whole width.
         ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
-        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
-        Thread {
-            val bitmap = WallpaperPreview.load(this)
-            runOnUiThread {
-                if (!isDestroyed) {
-                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
-                    LeaGlassBackdrop.update(bitmap)
-                }
-            }
-        }.start()
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -1186,41 +1126,16 @@ class HiddenAppsActivity : AppCompatActivity() {
 class BackupRestoreActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_LEA_Settings)
+        com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
-        // The Material U theme carries its own Material accent/preference palette;
-        // the iOS styling stays untouched and remains the default.
-        if (LauncherTheme.current(this) == LauncherThemeId.MATERIAL) {
-            setTheme(R.style.Theme_IOSLauncher_Settings_Material)
-        }
         setContentView(R.layout.activity_settings)
         ScreenEdges.apply(
             this,
             findViewById(R.id.app_bar),
             findViewById(R.id.settings_container)
         )
-        // The glass header must render once and stay inside its rounded shape;
-        // dynamic re-rendering made it flicker like a loose box.
-        val themePalette = LauncherTheme.palette(this)
-        GlassUi.prepare(
-            findViewById(R.id.toolbar_glass),
-            themePalette.toolbarRadiusDp,
-            addSheen = true,
-            adaptive = true,
-            tintColor = themePalette.glassTint
-        )
-        // Tablets: centre the settings column and header instead of
-        // stretching the cards across the whole width.
         ResponsiveLayout.applyCenteredPadding(findViewById(R.id.settings_container), 680, 0f)
-        ResponsiveLayout.applyCenteredMargins(findViewById(R.id.toolbar_glass), 680, 14f)
-        Thread {
-            val bitmap = WallpaperPreview.load(this)
-            runOnUiThread {
-                if (!isDestroyed) {
-                    WallpaperPreview.show(findViewById(R.id.wallpaper), bitmap)
-                    LeaGlassBackdrop.update(bitmap)
-                }
-            }
-        }.start()
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
