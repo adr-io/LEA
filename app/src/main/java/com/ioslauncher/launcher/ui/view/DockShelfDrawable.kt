@@ -25,8 +25,8 @@ class DockShelfDrawable(
     private val veil = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x10000000 }
     private val lip = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3.2f
-        color = 0xF7FFFFFF.toInt()
+        strokeWidth = 3.8f
+        color = 0xFFFFFFFF.toInt()
         strokeCap = Paint.Cap.ROUND
     }
     private val bevel = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -59,7 +59,7 @@ class DockShelfDrawable(
         if (w <= 0f || h <= 0f) return
         val top = 0f
         val topInset = w * 0.042f
-        val bevelH = (h * 0.11f).coerceIn(6f, 10f)
+        val bevelH = (h * 0.16f).coerceIn(14f, 20f)
         val floorBottom = h - bevelH
         val radius = 10f
         path.reset()
@@ -119,7 +119,7 @@ class DockShelfDrawable(
         bevelPath.close()
         bevel.shader = LinearGradient(
             0f, floorBottom, 0f, h,
-            intArrayOf(0x66D7E6F2, 0x99081420.toInt()),
+            intArrayOf(0x88E8F2FA.toInt(), 0xCC061018.toInt()),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )

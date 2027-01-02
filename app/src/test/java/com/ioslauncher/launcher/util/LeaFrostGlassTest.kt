@@ -2,6 +2,7 @@ package com.ioslauncher.launcher.util
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import com.ioslauncher.launcher.ui.view.DockContactShadowDrawable
 import com.ioslauncher.launcher.ui.view.DockGlassDrawable
 import com.ioslauncher.launcher.ui.view.DockShelfDrawable
 import org.junit.Assert.assertTrue
@@ -37,7 +38,7 @@ class LeaFrostGlassTest {
         val center = bitmap.getPixel(100, 40)
         val topRim = bitmap.getPixel(100, 8)
         val bottomRim = bitmap.getPixel(100, 78)
-        assertTrue("glass fill should stay translucent", (center ushr 24) in 28..170)
+        assertTrue("glass fill should stay translucent", (center ushr 24) in 16..150)
         assertTrue("top rim should read brighter than the fill", luma(topRim) >= luma(center))
         assertTrue("top rim should be brighter than the bottom rim", luma(topRim) >= luma(bottomRim))
     }
@@ -57,6 +58,18 @@ class LeaFrostGlassTest {
         assertTrue(luma(lip) >= luma(floor))
         assertTrue("front bevel should be darker than the highlight lip", luma(bevel) < luma(lip))
         assertTrue("back of the floor should stay frosted", (back ushr 24) > 8)
+    }
+
+    @Test
+    fun dockContactShadowIsDarkInTheCentreAndFadesOut() {
+        val drawable = DockContactShadowDrawable()
+        drawable.setBounds(0, 0, 80, 24)
+        val bitmap = Bitmap.createBitmap(80, 24, Bitmap.Config.ARGB_8888)
+        drawable.draw(Canvas(bitmap))
+        val centre = bitmap.getPixel(40, 12)
+        val edge = bitmap.getPixel(2, 12)
+        assertTrue("contact shadow centre should be visibly dark", (centre ushr 24) > 90)
+        assertTrue("contact shadow should fade toward the edge", (edge ushr 24) < (centre ushr 24) / 2)
     }
 
     private fun luma(color: Int): Int {

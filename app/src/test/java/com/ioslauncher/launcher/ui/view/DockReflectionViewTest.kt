@@ -38,7 +38,7 @@ class DockReflectionViewTest {
         val topAlpha = top ushr 24
         val bottomAlpha = bottom ushr 24
         assertTrue("reflection should span the icon width", (left ushr 24) > 20 && (right ushr 24) > 20)
-        assertTrue("top of the reflection should stay crisp near the icon", topAlpha in 90..180)
+        assertTrue("top of the reflection should stay crisp near the icon", topAlpha in 120..210)
         assertTrue("reflection should fade toward the front lip", bottomAlpha < 20)
         assertTrue("mirrored copy should keep the icon colour", (top and 0x00FF0000) != 0)
     }

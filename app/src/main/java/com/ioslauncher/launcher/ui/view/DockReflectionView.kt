@@ -49,8 +49,8 @@ class DockReflectionView(context: Context) : View(context) {
         bufferCanvas.restoreToCount(flip)
         fade.shader = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
-            intArrayOf(0x8C000000.toInt(), 0x4D000000, 0x1A000000, 0x00000000),
-            floatArrayOf(0f, 0.28f, 0.62f, 0.94f),
+            intArrayOf(0xB3000000.toInt(), 0x73000000, 0x2E000000, 0x00000000),
+            floatArrayOf(0f, 0.22f, 0.58f, 0.92f),
             Shader.TileMode.CLAMP
         )
         bufferCanvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fade)

@@ -849,7 +849,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun dockFloorHeightPx(): Int {
         val icon = dockIconSizePx()
         val reflection = (icon * 0.40f).toInt()
-        return (icon * 0.32f).toInt() + reflection + dpToPx(12f)
+        return (icon * 0.32f).toInt() + reflection + dpToPx(18f)
     }
 
     private fun dockShelfHeightPx(navBottom: Int = systemBarBottom): Int {
@@ -1629,29 +1629,28 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun addDockContactShadow(item: FrameLayout) {
         val icon = item.findViewById<View>(R.id.icon_box) ?: return
-        val attach = {
-            if (item.findViewWithTag<View>("dock_contact") == null) {
-                val size = icon.width.takeIf { it > 0 } ?: icon.layoutParams?.width ?: dpToPx(64f)
-                val shadow = View(this).apply {
-                    tag = "dock_contact"
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        shape = android.graphics.drawable.GradientDrawable.OVAL
-                        setColor(0x3D000000)
-                    }
-                    alpha = 0.55f
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                item.addView(
-                    shadow,
-                    0,
-                    FrameLayout.LayoutParams((size * 0.78f).toInt(), dpToPx(8f)).apply {
-                        gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-                        bottomMargin = (size * 0.40f).toInt() + dpToPx(4f)
-                    }
-                )
-            }
+        if (item.findViewWithTag<View>("dock_contact") != null) return
+        val size = icon.layoutParams?.width?.takeIf { it > 0 }
+            ?: icon.width.takeIf { it > 0 }
+            ?: dpToPx(64f)
+        val reflectionH = (size * 0.40f).toInt()
+        val shadowH = dpToPx(22f)
+        val contactFromBottom = reflectionH + dpToPx(2f)
+        val shadow = View(this).apply {
+            tag = "dock_contact"
+            background = com.ioslauncher.launcher.ui.view.DockContactShadowDrawable()
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        if (icon.width > 0 || item.isLaidOut) attach() else item.post { attach() }
+        // Wider than the icon so the oval peeks out on both sides of the
+        // contact line instead of hiding entirely under the icon and reflection.
+        item.addView(
+            shadow,
+            0,
+            FrameLayout.LayoutParams((size * 1.24f).toInt(), shadowH).apply {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                bottomMargin = (contactFromBottom - shadowH / 2).coerceAtLeast(0)
+            }
+        )
     }
 
     private fun addDockReflection(item: FrameLayout) {
