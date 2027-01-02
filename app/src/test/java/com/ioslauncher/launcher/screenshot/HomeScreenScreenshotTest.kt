@@ -74,7 +74,55 @@ class HomeScreenScreenshotTest {
         launchHome("ios").use { scenario ->
             scenario.onActivity { activity ->
                 waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
                 capture(activity, "01-home-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-ios.png")
+                capture(activity, "01-home-gesture-nav-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-gesture-ios.png")
+                activity.applyNavigationInsetForScreenshot((48 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, "01-home-three-button-nav-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-three-button-ios.png")
+            }
+        }
+    }
+
+    @Test
+    fun dockStyleVariants() {
+        captureDockVariant("classic", light = false, home = "01-home-classic-ios.png", dock = "01-dock-closeup-classic-ios.png")
+        captureDockVariant("classic", light = true, home = "01-home-classic-light-ios.png", dock = "01-dock-closeup-classic-light-ios.png")
+        captureDockVariant("shelf", light = false, home = "01-home-shelf-ios.png", dock = "01-dock-closeup-shelf-ios.png")
+        captureDockVariant("shelf", light = true, home = "01-home-shelf-light-ios.png", dock = "01-dock-closeup-shelf-light-ios.png")
+        captureDockVariant("glass", light = false, home = "01-home-glass-ios.png", dock = "01-dock-closeup-glass-ios.png")
+        captureDockVariant("glass", light = true, home = "01-home-glass-light-ios.png", dock = "01-dock-closeup-glass-light-ios.png")
+        captureDockVariant("classic", light = false, home = "01-home-classic-three-button-ios.png", dock = "01-dock-closeup-classic-three-button-ios.png", navDp = 48)
+        captureDockVariant("shelf", light = false, home = "01-home-shelf-three-button-ios.png", dock = "01-dock-closeup-shelf-three-button-ios.png", navDp = 48)
+        captureDockVariant("glass", light = false, home = "01-home-glass-three-button-ios.png", dock = "01-dock-closeup-glass-three-button-ios.png", navDp = 48)
+    }
+
+    private fun captureDockVariant(
+        style: String,
+        light: Boolean,
+        home: String,
+        dock: String,
+        navDp: Int = 24
+    ) {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(app)
+        seedWallpaper(app, light = light)
+        seedLayoutAndRecents(app, "ios")
+        app.getSharedPreferences("launcher_prefs", 0).edit()
+            .putString("dock_style", style)
+            .apply()
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.applyDockStyleForScreenshot(style)
+                activity.applyNavigationInsetForScreenshot((navDp * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, home)
+                captureDockCloseup(activity, dock)
             }
         }
     }
@@ -99,6 +147,115 @@ class HomeScreenScreenshotTest {
     fun longPressQuickActions() {
         captureQuickActions("ios", "03-quick-actions-ios.png")
         captureQuickActions("material", "03-quick-actions-material.png")
+    }
+
+    @Test
+    fun homeWithWidgets() {
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, "05-home-widgets-ios.png")
+            }
+        }
+        val largeApp = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(largeApp)
+        seedWallpaper(largeApp)
+        seedLayoutAndRecents(largeApp, "ios")
+        largeApp.getSharedPreferences("launcher_prefs", 0).edit()
+            .putString("icon_size", "large")
+            .apply()
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, "01-home-large-icons-ios.png")
+                captureDockCloseup(activity, "01-dock-closeup-large-icons-ios.png")
+            }
+        }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(app)
+        seedWallpaper(app, light = true)
+        seedLayoutAndRecents(app, "ios")
+        ActivityScenario.launch(LauncherActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.applyNavigationInsetForScreenshot((24 * activity.resources.displayMetrics.density).toInt())
+                idle()
+                capture(activity, "05-home-widgets-light-ios.png")
+            }
+        }
+    }
+
+    @Test
+    fun widgetPicker() {
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.showHomeWidgetPicker()
+                idle()
+                capture(activity, "06-widget-picker-ios.png")
+            }
+        }
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.showHomeWidgetPicker("Uhr")
+                idle()
+                capture(activity, "06-widget-picker-search-ios.png")
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreen() {
+        captureSettings(night = false, top = "07-settings-light-ios.png", scrolled = "07-settings-light-scrolled-ios.png")
+        captureSettings(night = false, top = "07-settings-ios.png", scrolled = "07-settings-scrolled-ios.png")
+    }
+
+    @Test
+    fun settingsScreenDark() {
+        captureSettings(night = true, top = "07-settings-dark-ios.png", scrolled = "07-settings-dark-scrolled-ios.png")
+    }
+
+    private fun captureSettings(night: Boolean, top: String, scrolled: String) {
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            if (night) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+            else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+        )
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        seedSampleApps(app)
+        seedWallpaper(app)
+        seedLayoutAndRecents(app, "ios")
+        ActivityScenario.launch(com.ioslauncher.launcher.ui.settings.SettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                idle()
+                ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(700))
+                capture(activity, top)
+                val list = findRecycler(activity.window.decorView)
+                list?.scrollBy(0, 1280)
+                idle()
+                (activity as? com.ioslauncher.launcher.ui.settings.SettingsActivity)
+                    ?.collapseSettingsTitle(true)
+                idle()
+                ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(200))
+                capture(activity, scrolled)
+            }
+        }
+    }
+
+    @Test
+    fun editMode() {
+        launchHome("ios").use { scenario ->
+            scenario.onActivity { activity ->
+                waitForHome(activity)
+                activity.enterEditModeForScreenshot()
+                idle()
+                capture(activity, "08-edit-mode-ios.png")
+            }
+        }
     }
 
     @Test
@@ -139,6 +296,7 @@ class HomeScreenScreenshotTest {
                     )
                 )
                 idle()
+                ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(80))
                 capture(activity, name)
             }
         }
@@ -195,15 +353,77 @@ class HomeScreenScreenshotTest {
         )
     }
 
-    private fun capture(activity: LauncherActivity, name: String) {
+    private fun capture(activity: android.app.Activity, name: String) {
         idle()
         val root = activity.window.decorView
-        root.captureRoboImage(File(screenshotDir, name).absolutePath)
+        val bitmap = Bitmap.createBitmap(
+            root.width.coerceAtLeast(1),
+            root.height.coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.BLACK)
+        root.draw(canvas)
+        FileOutputStream(File(screenshotDir, name)).use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    private fun captureDockCloseup(activity: LauncherActivity, name: String) {
+        idle()
+        val root = activity.window.decorView
+        val full = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val fullCanvas = Canvas(full)
+        fullCanvas.drawColor(android.graphics.Color.BLACK)
+        root.draw(fullCanvas)
+        val dock = activity.findViewById<View>(R.id.dock_container)
+        val top = ((dock?.top ?: (full.height - 280)) - 12).coerceAtLeast(0)
+        val height = (full.height - top).coerceAtLeast(1)
+        val crop = Bitmap.createBitmap(full, 0, top, full.width, height)
+        FileOutputStream(File(screenshotDir, name)).use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
         ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(32))
+    }
+
+    private fun hideSheetForScreenshot(activity: LauncherActivity) {
+        activity.onBackPressedDispatcher.onBackPressed()
+        idle()
+    }
+
+    private fun findRecycler(view: View?): androidx.recyclerview.widget.RecyclerView? {
+        if (view is androidx.recyclerview.widget.RecyclerView) return view
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) {
+                findRecycler(view.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun hideLiquidGlass(view: View?) {
+        if (view == null) return
+        if (view.javaClass.name.contains("LiquidGlassView")) {
+            view.visibility = View.INVISIBLE
+        }
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) hideLiquidGlass(view.getChildAt(i))
+        }
+    }
+
+    private fun findByDescription(activity: LauncherActivity, description: String): View? {
+        val views = mutableListOf<View>()
+        fun walk(view: View?) {
+            if (view == null) return
+            views += view
+            if (view is android.view.ViewGroup) {
+                for (i in 0 until view.childCount) walk(view.getChildAt(i))
+            }
+        }
+        walk(activity.findViewById(R.id.root_layout))
+        return views.firstOrNull { it.contentDescription?.toString() == description }
     }
 
     private fun findLabeledApp(activity: LauncherActivity, label: String): View? {
@@ -270,19 +490,32 @@ class HomeScreenScreenshotTest {
         }
     }
 
-    private fun seedWallpaper(app: Application) {
+    private fun seedWallpaper(app: Application, light: Boolean = false) {
         val file = File(app.cacheDir, "screenshot-wallpaper.png")
         val bitmap = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 1080f, 2400f,
-                intArrayOf(Color.parseColor("#1B1030"), Color.parseColor("#3A1C5A"), Color.parseColor("#0E2A3A")),
+                intArrayOf(
+                    Color.parseColor(if (light) "#F4D7A8" else "#1B1030"),
+                    Color.parseColor(if (light) "#7EB6E8" else "#3A1C5A"),
+                    Color.parseColor(if (light) "#F7F1E6" else "#0E2A3A")
+                ),
                 floatArrayOf(0f, 0.55f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawRect(0f, 0f, 1080f, 2400f, paint)
+        // Soft colour fields so the dock close-up can show the lens bending
+        // the wallpaper. A flat gradient hides refraction in a still PNG.
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+        glow.color = Color.parseColor(if (light) "#66F08A6A" else "#663D1F78")
+        canvas.drawCircle(220f, 1980f, 280f, glow)
+        glow.color = Color.parseColor(if (light) "#667EB6E8" else "#552EC4B6")
+        canvas.drawCircle(860f, 2140f, 320f, glow)
+        glow.color = Color.parseColor(if (light) "#55FFFFFF" else "#443A1C5A")
+        canvas.drawCircle(540f, 1860f, 240f, glow)
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         app.getSharedPreferences("launcher_prefs", 0).edit()
             .putString("wallpaper_uri", file.toURI().toString())
@@ -295,7 +528,8 @@ class HomeScreenScreenshotTest {
     private fun seedLayoutAndRecents(app: Application, theme: String) {
         app.getSharedPreferences("launcher_prefs", 0).edit()
             .putString("launcher_theme", theme)
-            .putString("icon_pack", "plaguesur")
+            .putString("icon_pack", "lea")
+            .putString("dock_style", "glass")
             .apply()
 
         val dock = listOf(

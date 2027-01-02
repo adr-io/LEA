@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LEA.Settings" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowBackground">@color/settings_fallback_surface</item>
+        <item name="android:colorBackground">@color/settings_fallback_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowEnterAnimation">@anim/slide_up</item>
+        <item name="android:windowExitAnimation">@anim/fade_out</item>
+        <item name="colorPrimary">@color/settings_fallback_primary</item>
+        <item name="colorOnPrimary">@color/settings_fallback_on_primary</item>
+        <item name="colorPrimaryContainer">@color/settings_fallback_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/settings_fallback_on_primary_container</item>
+        <item name="colorSurface">@color/settings_fallback_surface</item>
+        <item name="colorOnSurface">@color/settings_fallback_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/settings_fallback_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/settings_fallback_surface_container</item>
+        <item name="colorOutline">@color/settings_fallback_outline</item>
+        <item name="preferenceTheme">@style/PreferenceTheme.M3Launcher</item>
+    </style>
+</resources>

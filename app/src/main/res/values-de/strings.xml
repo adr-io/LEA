@@ -21,6 +21,7 @@
     <string name="app_suggestions">App-Vorschläge</string>
     <string name="show_search_bar">Suchleiste anzeigen</string>
     <string name="icon_size">Icon-Größe</string>
+    <string name="dock_style">Dock-Stil</string>
     <string name="grid_size">Raster</string>
     <string name="animation_speed">Animationen</string>
     <string name="backup_restore">Sicherung &amp; Wiederherstellung</string>
@@ -56,7 +57,8 @@
     <string name="widget_unavailable">Widget nicht verfügbar – bitte entfernen und neu hinzufügen</string>
     <string name="widget_options">Widget-Optionen</string>
     <string name="icon_pack">Icon-Pack</string>
-    <string name="icon_pack_summary">PlagueSur, Android Material U oder Android Legacy Icons</string>
+    <string name="icon_pack_summary">LEA, PlagueSur, Android Material U oder Android Legacy Icons</string>
+    <string name="icon_pack_lea">LEA</string>
     <string name="icon_pack_plaguesur">PlagueSur</string>
     <string name="icon_pack_materialu">Android Material U</string>
     <string name="icon_pack_legacy">Android Legacy</string>
@@ -115,7 +117,7 @@
         <item>Türkis</item>
         <item>Grau</item>
     </string-array>
-    <string name="launcher_theme_summary">iOS Liquid Glass oder Material U (Material You)</string>
+    <string name="launcher_theme_summary">LEA Liquid Glass oder Material U (Material You)</string>
     <string name="wallpaper_summary_default">System-Hintergrundbild aktiv – eigenes auswählen</string>
     <string name="wallpaper_summary_custom">Eigenes Hintergrundbild aktiv – tippen zum Ändern</string>
     <string name="wallpaper_dim">Hintergrund abdunkeln</string>
@@ -165,6 +167,7 @@
     <string name="custom_icons_reset_done">Eigene Icons entfernt</string>
     <string name="grid_size_summary">Spalten auf den App-Seiten</string>
     <string name="icon_size_summary">Größe der App-Icons</string>
+    <string name="dock_style_summary">Klassische Leiste, Snow-Leopard-Regal oder schwebendes Liquid Glass</string>
     <string name="animation_speed_summary">Tempo der Übergänge</string>
     <string name="show_search_bar_summary">Suchleiste auf der Widget-Seite und Such-Pille auf den App-Seiten</string>
     <string name="notification_badges_summary">Badges auf den App-Icons anzeigen</string>
@@ -175,4 +178,46 @@
     <string name="set_default_pending">LΞA ist nicht als Standard festgelegt</string>
     <string name="backup_restore_summary">Layout als Text teilen, aus der Zwischenablage wiederherstellen oder zurücksetzen</string>
     <string name="about_summary">Liquid. Elevated. Aesthetic. — Open-Source-Launcher von Jonas Adrio</string>
+    <string name="settings_section_home">Startbildschirm</string>
+    <string name="settings_section_look">Darstellung</string>
+    <string name="menu_section_home">Startbildschirm</string>
+    <string name="menu_section_app">App</string>
+    <string name="menu_section_launcher">Launcher</string>
+    <string name="widget_add_short">Widget</string>
+    <string name="widget_clock">Uhr</string>
+    <string name="widget_weather">Wetter</string>
+    <string name="widget_calendar">Kalender</string>
+    <string name="widget_battery">Batterie</string>
+    <string name="widget_photos">Fotos</string>
+    <string name="widget_size_small">Klein</string>
+    <string name="widget_size_medium">Mittel</string>
+    <string name="widget_size_large">Groß</string>
+    <string name="widget_choose_size">Größe wählen</string>
+    <string name="widget_stack">Zum Stapel hinzufügen</string>
+    <string name="widget_builtin_section">LEA-Widgets</string>
+    <string name="widget_android_section">App-Widgets</string>
+    <string name="widget_weather_loading">Wetter wird geladen …</string>
+    <string name="widget_weather_offline">Wetter nicht verfügbar</string>
+    <string name="widget_calendar_permission">Tippen, um Kalenderzugriff zu erlauben</string>
+    <string name="widget_calendar_empty">Keine anstehenden Termine</string>
+    <string name="widget_battery_charging">Wird geladen</string>
+    <string name="widget_battery_discharging">Akkubetrieb</string>
+    <string name="widget_photos_permission">Tippen, um Fotozugriff zu erlauben</string>
+    <string name="widget_photos_empty">Noch keine Fotos</string>
+    <string name="weather_clear">Klar</string>
+    <string name="weather_cloudy">Bewölkt</string>
+    <string name="weather_fog">Nebel</string>
+    <string name="weather_rain">Regen</string>
+    <string name="weather_snow">Schnee</string>
+    <string name="weather_storm">Gewitter</string>
+    <string name="widget_remove_home">Widget entfernen</string>
+    <string name="widget_page_hint">Widgets liegen jetzt auf den Startseiten. Nach rechts wischen für Apps.</string>
+    <string name="widget_gallery_title">Widgets</string>
+    <string name="widget_gallery_subtitle">Live-Vorschau in LEA-Glas</string>
+    <string name="widget_gallery_search">Widgets suchen</string>
+    <string name="widget_add_confirm">Auf Home legen</string>
+    <string name="settings_search">Suchen</string>
+    <string name="settings_header_subtitle">Liquid. Elevated. Aesthetic.</string>
+    <string name="sheet_handle">Ziehgriff</string>
+    <string name="widget_clock_dial">Analoguhr</string>
 </resources>

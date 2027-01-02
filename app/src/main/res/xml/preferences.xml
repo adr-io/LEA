@@ -81,7 +81,7 @@
                 android:summary="@string/icon_pack_summary"
                 android:entries="@array/icon_pack_entries"
                 android:entryValues="@array/icon_pack_values"
-                android:defaultValue="plaguesur"
+                android:defaultValue="lea"
                 android:dialogTitle="@string/icon_pack" />
 
             <ListPreference
@@ -103,6 +103,16 @@
                 android:entryValues="@array/icon_size_values"
                 android:defaultValue="normal"
                 android:dialogTitle="@string/icon_size" />
+
+            <ListPreference
+                android:key="dock_style"
+                android:icon="@drawable/settings_ic_theme"
+                android:title="@string/dock_style"
+                android:summary="@string/dock_style_summary"
+                android:entries="@array/dock_style_entries"
+                android:entryValues="@array/dock_style_values"
+                android:defaultValue="glass"
+                android:dialogTitle="@string/dock_style" />
 
             <SwitchPreferenceCompat
                 android:key="show_search_bar"
@@ -136,6 +146,16 @@
                 android:title="@string/layout_lock"
                 android:summary="@string/layout_lock_summary"
                 android:defaultValue="false" />
+
+            <ListPreference
+                android:key="dock_style"
+                android:icon="@drawable/settings_ic_theme"
+                android:title="@string/dock_style"
+                android:summary="@string/dock_style_summary"
+                android:entries="@array/dock_style_entries"
+                android:entryValues="@array/dock_style_values"
+                android:defaultValue="glass"
+                android:dialogTitle="@string/dock_style" />
         </PreferenceCategory>
     </PreferenceScreen>
 

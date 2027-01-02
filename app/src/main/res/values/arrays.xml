@@ -18,11 +18,13 @@
     </string-array>
 
     <string-array name="icon_pack_entries">
+        <item>LEA</item>
         <item>PlagueSur</item>
         <item>Android Material U</item>
         <item>Android Legacy</item>
     </string-array>
     <string-array name="icon_pack_values">
+        <item>lea</item>
         <item>plaguesur</item>
         <item>materialu</item>
         <item>legacy</item>
@@ -42,7 +44,7 @@
     </string-array>
 
     <string-array name="launcher_theme_entries">
-        <item>iOS Liquid Glass</item>
+        <item>LEA Liquid Glass</item>
         <item>Material U</item>
     </string-array>
     <string-array name="launcher_theme_values">
@@ -50,6 +52,17 @@
         <item>material</item>
     </string-array>
     
+    <string-array name="dock_style_entries">
+        <item>Classic</item>
+        <item>Snow Leopard shelf</item>
+        <item>Liquid Glass dock</item>
+    </string-array>
+    <string-array name="dock_style_values">
+        <item>classic</item>
+        <item>shelf</item>
+        <item>glass</item>
+    </string-array>
+
     <string-array name="icon_size_entries">
         <item>Small</item>
         <item>Normal</item>

@@ -3,7 +3,7 @@
 # LΞA — Liquid. Elevated. Aesthetic. Android Launcher
 
 **LΞA** is a slim Android launcher: every app lives directly on the home
-screen pages — no app drawer — with widgets on their own page on the left, combined with modern
+screen pages — no app drawer — with iOS-sized widgets on the same grid, combined with modern
 **Liquid Glass** effects for search and suggestions.
 
 > Inspired by the [Bliss Launcher](https://doc.e.foundation/os/apps/bliss-launcher/) and the design

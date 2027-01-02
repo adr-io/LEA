@@ -13,6 +13,17 @@
         <item>6</item>
     </string-array>
     
+    <string-array name="dock_style_entries">
+        <item>Klassisch</item>
+        <item>Snow-Leopard-Regal</item>
+        <item>Liquid-Glass-Dock</item>
+    </string-array>
+    <string-array name="dock_style_values">
+        <item>classic</item>
+        <item>shelf</item>
+        <item>glass</item>
+    </string-array>
+
     <string-array name="icon_size_entries">
         <item>Klein</item>
         <item>Normal</item>
@@ -37,6 +48,28 @@
         <item>normal</item>
         <item>fast</item>
         <item>off</item>
+    </string-array>
+
+    <string-array name="icon_pack_entries">
+        <item>LEA</item>
+        <item>PlagueSur</item>
+        <item>Android Material U</item>
+        <item>Android Legacy</item>
+    </string-array>
+    <string-array name="icon_pack_values">
+        <item>lea</item>
+        <item>plaguesur</item>
+        <item>materialu</item>
+        <item>legacy</item>
+    </string-array>
+
+    <string-array name="launcher_theme_entries">
+        <item>LEA Liquid Glass</item>
+        <item>Material U</item>
+    </string-array>
+    <string-array name="launcher_theme_values">
+        <item>ios</item>
+        <item>material</item>
     </string-array>
 
     <string-array name="language_entries">

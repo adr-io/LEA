@@ -5,75 +5,53 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.util.TypedValue
 import android.view.View
 import androidx.preference.PreferenceCategory
+import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.ioslauncher.launcher.util.LauncherTheme
 
 /**
- * iOS grouped-list look for preference screens: all rows of one category are
- * drawn as a single rounded card (with hairline separators between rows)
- * instead of individual floating bubbles.
+ * Draws one Material 3 surface card per visible preference group, including
+ * when the first row of that group has scrolled off screen.
  */
 class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoration() {
 
     private val density = context.resources.displayMetrics.density
-
-    // Theme-aware paints: iOS liquid glass (default) or Material U panels.
-    // The activity is recreated on a theme switch, so reading the palette
-    // once here is enough.
-    private val palette = LauncherTheme.palette(context)
-
-    // Liquid-glass card: translucent dark base + white frost sheen + hairline.
+    private val radius = 20f * density
+    private val groupGap = (12f * density).toInt()
+    private val hairlineInset = 72f * density
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = palette.settingsCardFill
-    }
-    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        // Vertical sheen is set per card in onDraw (bounds-dependent).
-        shader = null
-    }
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = palette.cardStroke
-        strokeWidth = (1f * density)
-    }
-    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = (1.2f * density)
-        // Catch-light along the top edge, fading towards the sides.
-        shader = android.graphics.LinearGradient(
-            0f, 0f, 0f, 1f,
-            intArrayOf(palette.settingsRimTop, 0x00FFFFFF),
-            floatArrayOf(0f, 1f),
-            android.graphics.Shader.TileMode.CLAMP
-        )
+        color = themeColor(context, com.google.android.material.R.attr.colorSurfaceContainer)
     }
     private val hairlinePaint = Paint().apply {
-        color = palette.hairline
-        strokeWidth = (1f * density)
+        color = themeColor(context, com.google.android.material.R.attr.colorOutlineVariant)
+        strokeWidth = 1f * density
+        alpha = 90
     }
-    private val radius = palette.settingsCardRadiusDp * density
-    private val groupGap = (12f * density).toInt()
-    private val hairlineInset = 16f * density
+    private val cardRect = RectF()
 
-    private data class Info(val index: Int, val count: Int, val isHeader: Boolean = false)
+    private data class Info(
+        val index: Int,
+        val count: Int,
+        val group: PreferenceGroup?,
+        val isHeader: Boolean = false
+    )
 
     private fun infoFor(parent: RecyclerView, view: View): Info? {
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return null
         val adapter = parent.adapter as? PreferenceGroupAdapter ?: return null
         val preference = adapter.getItem(position) ?: return null
-        // Category headers render as their own row; they get no card.
-        if (preference is PreferenceCategory) return Info(0, 1, isHeader = true)
-        // Rows can live in a PreferenceCategory or directly in the screen.
-        val group = preference.parent as? androidx.preference.PreferenceGroup ?: return null
+        if (preference is PreferenceCategory) return Info(0, 1, null, isHeader = true)
+        val group = preference.parent ?: return null
         val visible = (0 until group.preferenceCount)
             .map { group.getPreference(it) }
             .filter { it.isVisible }
         val index = visible.indexOf(preference)
         if (index < 0) return null
-        return Info(index, visible.size)
+        return Info(index, visible.size, group)
     }
 
     override fun getItemOffsets(
@@ -87,60 +65,44 @@ class GroupedPreferenceDecoration(context: Context) : RecyclerView.ItemDecoratio
     }
 
     override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+        val drawn = HashSet<PreferenceGroup>()
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             val info = infoFor(parent, child) ?: continue
             if (info.isHeader) continue
-            val left = child.left.toFloat()
-            val right = child.right.toFloat()
-            val top = child.top.toFloat()
-            val bottom = child.bottom.toFloat()
-            val first = info.index == 0
-            val last = info.index == info.count - 1
-            val rect = RectF(left, top, right, bottom)
-            // Frost sheen bound to this card's height (white fading downwards).
-            sheenPaint.shader = android.graphics.LinearGradient(
-                0f, top, 0f, bottom,
-                intArrayOf(palette.settingsSheenTop, palette.settingsSheenMid, 0x00FFFFFF),
-                floatArrayOf(0f, 0.45f, 1f),
-                android.graphics.Shader.TileMode.CLAMP
-            )
-            when {
-                first && last -> {
-                    canvas.drawRoundRect(rect, radius, radius, cardPaint)
-                    canvas.drawRoundRect(rect, radius, radius, sheenPaint)
-                    canvas.drawRoundRect(rect, radius, radius, strokePaint)
+            val group = info.group ?: continue
+            if (drawn.add(group)) {
+                var top = child.top
+                var bottom = child.bottom
+                var left = child.left
+                var right = child.right
+                for (j in 0 until parent.childCount) {
+                    val sibling = parent.getChildAt(j)
+                    val siblingInfo = infoFor(parent, sibling) ?: continue
+                    if (siblingInfo.group !== group) continue
+                    top = minOf(top, sibling.top)
+                    bottom = maxOf(bottom, sibling.bottom)
+                    left = minOf(left, sibling.left)
+                    right = maxOf(right, sibling.right)
                 }
-                else -> {
-                    // Corner radii: top-left, top-right, bottom-right, bottom-left.
-                    val radii = when {
-                        first -> floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-                        last -> floatArrayOf(0f, 0f, 0f, 0f, radius, radius, radius, radius)
-                        else -> FloatArray(8)
-                    }
-                    val path = android.graphics.Path()
-                    path.addRoundRect(rect, radii, android.graphics.Path.Direction.CW)
-                    canvas.drawPath(path, cardPaint)
-                    canvas.drawPath(path, sheenPaint)
-                    canvas.drawPath(path, strokePaint)
-                }
+                cardRect.set(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+                canvas.drawRoundRect(cardRect, radius, radius, cardPaint)
             }
-            // Catch-light along the top edge of the first card of a group.
-            if (first) {
-                val rim = RectF(
-                    left + radius * 0.6f, top + 0.75f * density,
-                    right - radius * 0.6f, top + 0.75f * density + rimPaint.strokeWidth
-                )
-                canvas.save()
-                canvas.clipRect(rect)
-                canvas.drawRoundRect(rim, rimPaint.strokeWidth, rimPaint.strokeWidth, rimPaint)
-                canvas.restore()
-            }
-            if (!last) {
+            if (info.index != info.count - 1) {
                 canvas.drawLine(
-                    left + hairlineInset, bottom, right - hairlineInset, bottom, hairlinePaint
+                    child.left + hairlineInset,
+                    child.bottom.toFloat(),
+                    child.right - hairlineInset,
+                    child.bottom.toFloat(),
+                    hairlinePaint
                 )
             }
         }
+    }
+
+    private fun themeColor(context: Context, attr: Int): Int {
+        val value = TypedValue()
+        return if (context.theme.resolveAttribute(attr, value, true)) value.data
+        else 0xFFECEEF4.toInt()
     }
 }

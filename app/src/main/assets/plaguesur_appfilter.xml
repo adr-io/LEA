@@ -56,10 +56,10 @@
     <item component="ComponentInfo{com.microsoft.skydrive/}" drawable="ip_plague_onedrive" />
 
     <!-- Extended coverage: popular stock/FOSS/third-party packages (category-mapped to the closest PlagueSur motif) -->
-    <item component="ComponentInfo{com.google.android.apps.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.google.android.apps.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.google.android.apps.tachyon/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.android.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.samsung.android.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.samsung.android.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{org.fossify.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.simplemobiletools.smsmessenger/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.whatsapp/}" drawable="ip_plague_phone" />
@@ -129,12 +129,12 @@
     <item component="ComponentInfo{com.mi.android.fileexplorer/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.ghisler.android.TotalCommander/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.cxinventor.file.explorer/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.google.android.keep/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.miui.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{org.fossify.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.simplemobiletools.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.samsung.android.app.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.microsoft.office.onenote/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.google.android.keep/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.miui.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{org.fossify.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.simplemobiletools.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.samsung.android.app.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.microsoft.office.onenote/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.owncloud.android/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{org.nextcloud.client/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.google.android.apps.docs.editors.docs/}" drawable="ip_plague_files" />
@@ -301,7 +301,7 @@
     <item component="ComponentInfo{com.coloros.contacts/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.asus.contacts/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.coloros.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.huawei.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.huawei.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.asus.mms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.asus.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.sonyericsson.android.album/}" drawable="ip_plague_gallery" />
@@ -328,10 +328,10 @@
     <item component="ComponentInfo{com.asus.browser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.coloros.weather2/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.asus.weather/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.coloros.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.oplus.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.huawei.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.asus.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.coloros.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.oplus.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.huawei.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.asus.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.miui.screenrecorder/}" drawable="ip_plague_googleapp" />
     <item component="ComponentInfo{com.coloros.screenrecorder/}" drawable="ip_plague_googleapp" />
     <item component="ComponentInfo{com.android.soundrecorder/}" drawable="ip_plague_googleapp" />
@@ -345,7 +345,7 @@
     <item component="ComponentInfo{ch.threema.app/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{im.vector.app/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{org.matrix.android.sdk/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.amazon.device.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.amazon.device.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.linecorp.lineandroid/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{jp.naver.line.android/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.kakao.talk/}" drawable="ip_plague_phone" />
@@ -447,7 +447,7 @@
     <item component="ComponentInfo{com.simplekeyboard/}" drawable="ip_plague_keyboard" />
     <item component="ComponentInfo{com.sonyericsson.android.phone/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.oplus.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.sonyericsson.android.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.sonyericsson.android.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.samsung.android.calculator/}" drawable="ip_plague_calculator" />
     <item component="ComponentInfo{com.samsung.android.myfiles/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.oplus.screenrecorder/}" drawable="ip_plague_googleapp" />
@@ -493,9 +493,9 @@
     <item component="ComponentInfo{com.samsung.android.browser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.samsung.android.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.samsung.android.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.samsung.android.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.samsung.android.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.samsung.android.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.samsung.android.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.samsung.android.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.samsung.android.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.samsung.android.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.samsung.android.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.samsung.android.player/}" drawable="ip_plague_spotify" />
@@ -518,7 +518,7 @@
     <item component="ComponentInfo{com.sec.android.app.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.sec.android.app.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.sec.android.app.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.sec.android.app.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.sec.android.app.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.sec.android.app.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.sec.android.app.gallery3d/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.sec.android.app.photos/}" drawable="ip_plague_gallery" />
@@ -537,9 +537,9 @@
     <item component="ComponentInfo{com.sec.android.app.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.sec.android.app.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.sec.android.app.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.sec.android.app.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.sec.android.app.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.sec.android.app.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.sec.android.app.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.sec.android.app.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.sec.android.app.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.sec.android.app.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.sec.android.app.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.sec.android.app.player/}" drawable="ip_plague_spotify" />
@@ -562,7 +562,7 @@
     <item component="ComponentInfo{com.miui.telephony/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.miui.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.miui.people/}" drawable="ip_plague_contacts" />
-    <item component="ComponentInfo{com.miui.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.miui.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.miui.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.miui.gallery3d/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.miui.photos/}" drawable="ip_plague_gallery" />
@@ -574,8 +574,8 @@
     <item component="ComponentInfo{com.miui.myfiles/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.miui.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.miui.weather/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.miui.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.miui.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.miui.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.miui.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.miui.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.miui.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.miui.video/}" drawable="ip_plague_youtube" />
@@ -596,7 +596,7 @@
     <item component="ComponentInfo{com.mi.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.mi.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.mi.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.mi.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.mi.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.mi.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.mi.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.mi.gallery3d/}" drawable="ip_plague_gallery" />
@@ -618,9 +618,9 @@
     <item component="ComponentInfo{com.mi.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.mi.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.mi.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.mi.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.mi.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.mi.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.mi.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.mi.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.mi.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.mi.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.mi.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.mi.player/}" drawable="ip_plague_spotify" />
@@ -643,7 +643,7 @@
     <item component="ComponentInfo{com.coloros.telephony/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.coloros.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.coloros.people/}" drawable="ip_plague_contacts" />
-    <item component="ComponentInfo{com.coloros.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.coloros.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.coloros.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.coloros.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.coloros.photos/}" drawable="ip_plague_gallery" />
@@ -655,8 +655,8 @@
     <item component="ComponentInfo{com.coloros.myfiles/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.coloros.fileexplorer/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.coloros.webbrowser/}" drawable="ip_plague_chrome" />
-    <item component="ComponentInfo{com.coloros.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.coloros.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.coloros.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.coloros.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.coloros.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.coloros.player/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.coloros.videoplayer/}" drawable="ip_plague_youtube" />
@@ -673,7 +673,7 @@
     <item component="ComponentInfo{com.oplus.telephony/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.oplus.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.oplus.people/}" drawable="ip_plague_contacts" />
-    <item component="ComponentInfo{com.oplus.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.oplus.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.oplus.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.oplus.gallery3d/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.oplus.photos/}" drawable="ip_plague_gallery" />
@@ -687,8 +687,8 @@
     <item component="ComponentInfo{com.oplus.fileexplorer/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.oplus.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.oplus.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.oplus.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.oplus.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.oplus.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.oplus.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.oplus.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.oplus.player/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.oplus.videoplayer/}" drawable="ip_plague_youtube" />
@@ -707,7 +707,7 @@
     <item component="ComponentInfo{com.oneplus.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.oneplus.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.oneplus.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.oneplus.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.oneplus.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.oneplus.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.oneplus.gallery3d/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.oneplus.photos/}" drawable="ip_plague_gallery" />
@@ -722,9 +722,9 @@
     <item component="ComponentInfo{com.oneplus.browser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.oneplus.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.oneplus.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.oneplus.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.oneplus.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.oneplus.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.oneplus.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.oneplus.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.oneplus.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.oneplus.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.oneplus.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.oneplus.player/}" drawable="ip_plague_spotify" />
@@ -760,8 +760,8 @@
     <item component="ComponentInfo{com.huawei.fileexplorer/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.huawei.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.huawei.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.huawei.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.huawei.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.huawei.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.huawei.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.huawei.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.huawei.player/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.huawei.videoplayer/}" drawable="ip_plague_youtube" />
@@ -782,7 +782,7 @@
     <item component="ComponentInfo{com.honor.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.honor.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.honor.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.honor.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.honor.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.honor.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.honor.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.honor.gallery3d/}" drawable="ip_plague_gallery" />
@@ -804,9 +804,9 @@
     <item component="ComponentInfo{com.honor.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.honor.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.honor.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.honor.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.honor.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.honor.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.honor.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.honor.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.honor.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.honor.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.honor.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.honor.player/}" drawable="ip_plague_spotify" />
@@ -830,7 +830,7 @@
     <item component="ComponentInfo{com.asus.telephony/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.asus.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.asus.people/}" drawable="ip_plague_contacts" />
-    <item component="ComponentInfo{com.asus.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.asus.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.asus.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.asus.gallery3d/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.asus.photos/}" drawable="ip_plague_gallery" />
@@ -844,8 +844,8 @@
     <item component="ComponentInfo{com.asus.fileexplorer/}" drawable="ip_plague_files" />
     <item component="ComponentInfo{com.asus.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.asus.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.asus.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.asus.notepad/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.asus.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.asus.notepad/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.asus.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.asus.player/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.asus.video/}" drawable="ip_plague_youtube" />
@@ -887,9 +887,9 @@
     <item component="ComponentInfo{com.sonyericsson.android.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.sonyericsson.android.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.sonyericsson.android.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.sonyericsson.android.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.sonyericsson.android.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.sonyericsson.android.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.sonyericsson.android.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.sonyericsson.android.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.sonyericsson.android.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.sonyericsson.android.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.sonyericsson.android.player/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.sonyericsson.android.video/}" drawable="ip_plague_youtube" />
@@ -914,7 +914,7 @@
     <item component="ComponentInfo{com.sony.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.sony.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.sony.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.sony.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.sony.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.sony.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.sony.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.sony.gallery3d/}" drawable="ip_plague_gallery" />
@@ -936,9 +936,9 @@
     <item component="ComponentInfo{com.sony.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.sony.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.sony.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.sony.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.sony.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.sony.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.sony.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.sony.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.sony.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.sony.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.sony.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.sony.player/}" drawable="ip_plague_spotify" />
@@ -964,7 +964,7 @@
     <item component="ComponentInfo{com.lge.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.lge.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.lge.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.lge.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.lge.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.lge.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.lge.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.lge.gallery3d/}" drawable="ip_plague_gallery" />
@@ -986,9 +986,9 @@
     <item component="ComponentInfo{com.lge.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.lge.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.lge.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.lge.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.lge.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.lge.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.lge.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.lge.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.lge.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.lge.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.lge.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.lge.player/}" drawable="ip_plague_spotify" />
@@ -1014,7 +1014,7 @@
     <item component="ComponentInfo{com.motorola.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.motorola.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.motorola.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.motorola.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.motorola.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.motorola.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.motorola.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.motorola.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1036,9 +1036,9 @@
     <item component="ComponentInfo{com.motorola.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.motorola.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.motorola.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.motorola.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.motorola.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.motorola.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.motorola.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.motorola.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.motorola.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.motorola.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.motorola.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.motorola.player/}" drawable="ip_plague_spotify" />
@@ -1064,7 +1064,7 @@
     <item component="ComponentInfo{com.nokia.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.nokia.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.nokia.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.nokia.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.nokia.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.nokia.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.nokia.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.nokia.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1086,9 +1086,9 @@
     <item component="ComponentInfo{com.nokia.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.nokia.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.nokia.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.nokia.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.nokia.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.nokia.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.nokia.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.nokia.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.nokia.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.nokia.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.nokia.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.nokia.player/}" drawable="ip_plague_spotify" />
@@ -1114,7 +1114,7 @@
     <item component="ComponentInfo{com.tcl.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.tcl.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.tcl.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.tcl.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.tcl.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.tcl.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.tcl.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.tcl.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1136,9 +1136,9 @@
     <item component="ComponentInfo{com.tcl.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.tcl.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.tcl.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.tcl.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.tcl.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.tcl.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.tcl.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.tcl.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.tcl.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.tcl.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.tcl.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.tcl.player/}" drawable="ip_plague_spotify" />
@@ -1164,7 +1164,7 @@
     <item component="ComponentInfo{com.zte.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.zte.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.zte.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.zte.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.zte.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.zte.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.zte.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.zte.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1186,9 +1186,9 @@
     <item component="ComponentInfo{com.zte.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.zte.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.zte.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.zte.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.zte.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.zte.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.zte.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.zte.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.zte.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.zte.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.zte.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.zte.player/}" drawable="ip_plague_spotify" />
@@ -1214,7 +1214,7 @@
     <item component="ComponentInfo{com.htc.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.htc.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.htc.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.htc.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.htc.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.htc.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.htc.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.htc.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1236,9 +1236,9 @@
     <item component="ComponentInfo{com.htc.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.htc.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.htc.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.htc.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.htc.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.htc.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.htc.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.htc.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.htc.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.htc.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.htc.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.htc.player/}" drawable="ip_plague_spotify" />
@@ -1264,7 +1264,7 @@
     <item component="ComponentInfo{com.lenovo.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.lenovo.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.lenovo.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.lenovo.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.lenovo.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.lenovo.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.lenovo.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.lenovo.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1286,9 +1286,9 @@
     <item component="ComponentInfo{com.lenovo.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.lenovo.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.lenovo.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.lenovo.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.lenovo.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.lenovo.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.lenovo.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.lenovo.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.lenovo.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.lenovo.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.lenovo.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.lenovo.player/}" drawable="ip_plague_spotify" />
@@ -1314,7 +1314,7 @@
     <item component="ComponentInfo{com.vivo.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.vivo.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.vivo.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.vivo.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.vivo.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.vivo.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.vivo.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.vivo.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1336,9 +1336,9 @@
     <item component="ComponentInfo{com.vivo.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.vivo.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.vivo.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.vivo.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.vivo.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.vivo.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.vivo.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.vivo.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.vivo.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.vivo.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.vivo.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.vivo.player/}" drawable="ip_plague_spotify" />
@@ -1363,7 +1363,7 @@
     <item component="ComponentInfo{com.iqoo.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.iqoo.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.iqoo.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.iqoo.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.iqoo.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.iqoo.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.iqoo.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.iqoo.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1385,9 +1385,9 @@
     <item component="ComponentInfo{com.iqoo.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.iqoo.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.iqoo.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.iqoo.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.iqoo.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.iqoo.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.iqoo.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.iqoo.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.iqoo.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.iqoo.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.iqoo.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.iqoo.player/}" drawable="ip_plague_spotify" />
@@ -1413,7 +1413,7 @@
     <item component="ComponentInfo{com.realme.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.realme.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.realme.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.realme.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.realme.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.realme.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.realme.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.realme.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1435,9 +1435,9 @@
     <item component="ComponentInfo{com.realme.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.realme.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.realme.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.realme.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.realme.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.realme.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.realme.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.realme.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.realme.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.realme.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.realme.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.realme.player/}" drawable="ip_plague_spotify" />
@@ -1463,7 +1463,7 @@
     <item component="ComponentInfo{com.transsion.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.transsion.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.transsion.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.transsion.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.transsion.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.transsion.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.transsion.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.transsion.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1484,9 +1484,9 @@
     <item component="ComponentInfo{com.transsion.browser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.transsion.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.transsion.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.transsion.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.transsion.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.transsion.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.transsion.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.transsion.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.transsion.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.transsion.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.transsion.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.transsion.player/}" drawable="ip_plague_spotify" />
@@ -1512,7 +1512,7 @@
     <item component="ComponentInfo{com.infinix.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.infinix.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.infinix.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.infinix.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.infinix.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.infinix.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.infinix.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.infinix.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1534,9 +1534,9 @@
     <item component="ComponentInfo{com.infinix.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.infinix.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.infinix.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.infinix.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.infinix.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.infinix.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.infinix.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.infinix.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.infinix.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.infinix.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.infinix.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.infinix.player/}" drawable="ip_plague_spotify" />
@@ -1562,7 +1562,7 @@
     <item component="ComponentInfo{com.tecno.addressbook/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.tecno.people/}" drawable="ip_plague_contacts" />
     <item component="ComponentInfo{com.tecno.mms/}" drawable="ip_plague_phone" />
-    <item component="ComponentInfo{com.tecno.messaging/}" drawable="ip_plague_phone" />
+    <item component="ComponentInfo{com.tecno.messaging/}" drawable="ip_plague_messages" />
     <item component="ComponentInfo{com.tecno.sms/}" drawable="ip_plague_phone" />
     <item component="ComponentInfo{com.tecno.gallery/}" drawable="ip_plague_gallery" />
     <item component="ComponentInfo{com.tecno.gallery3d/}" drawable="ip_plague_gallery" />
@@ -1584,9 +1584,9 @@
     <item component="ComponentInfo{com.tecno.webbrowser/}" drawable="ip_plague_chrome" />
     <item component="ComponentInfo{com.tecno.weather/}" drawable="ip_plague_weather" />
     <item component="ComponentInfo{com.tecno.weather2/}" drawable="ip_plague_weather" />
-    <item component="ComponentInfo{com.tecno.notes/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.tecno.notepad/}" drawable="ip_plague_files" />
-    <item component="ComponentInfo{com.tecno.note/}" drawable="ip_plague_files" />
+    <item component="ComponentInfo{com.tecno.notes/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.tecno.notepad/}" drawable="ip_plague_notes" />
+    <item component="ComponentInfo{com.tecno.note/}" drawable="ip_plague_notes" />
     <item component="ComponentInfo{com.tecno.music/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.tecno.musicplayer/}" drawable="ip_plague_spotify" />
     <item component="ComponentInfo{com.tecno.player/}" drawable="ip_plague_spotify" />

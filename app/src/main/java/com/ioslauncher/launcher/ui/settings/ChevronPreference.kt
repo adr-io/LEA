@@ -7,7 +7,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import com.ioslauncher.launcher.R
 
-/** iOS-style row with a trailing chevron for entries that open another screen. */
+/** LEA settings row with a trailing chevron for entries that open another screen. */
 class ChevronPreference @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
@@ -16,5 +16,6 @@ class ChevronPreference @JvmOverloads constructor(
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         holder.findViewById(R.id.ios_chevron)?.visibility = View.VISIBLE
+        holder.itemView.minimumHeight = (44 * holder.itemView.resources.displayMetrics.density).toInt()
     }
 }

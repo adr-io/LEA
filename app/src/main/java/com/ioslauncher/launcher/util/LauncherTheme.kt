@@ -164,7 +164,7 @@ object LauncherTheme {
 
     private val IOS_PALETTE = ThemePalette(
         theme = LauncherThemeId.IOS,
-        accent = 0xFF0A84FF.toInt(),
+        accent = 0xFFD7E6FF.toInt(),
         destructive = 0xFFFF453A.toInt(),
         textPrimary = 0xFFFFFFFF.toInt(),
         textSecondary = 0xFF98989E.toInt(),
@@ -174,17 +174,17 @@ object LauncherTheme {
         sheetFill = 0xFF14141C.toInt(),
         sheetRadiusDp = 16f,
         glassTint = 0x2EFFFFFF.toInt(),
-        dockGlassTint = 0x52000000.toInt(),
+        dockGlassTint = 0x33FFFFFF,
         dockTintColors = intArrayOf(
             0x40000000.toInt(), 0x4D000000.toInt(), 0x66000000.toInt()
         ),
         toolbarRadiusDp = 26f,
         searchRadiusDp = 26f,
         searchFieldTint = 0x26FFFFFF.toInt(),
-        searchFieldRadiusDp = 12f,
+        searchFieldRadiusDp = 18f,
         suggestionsRadiusDp = 24f,
-        settingsCardRadiusDp = 15f,
-        settingsCardFill = 0x66121A26.toInt(),
+        settingsCardRadiusDp = 22f,
+        settingsCardFill = 0xCC121A26.toInt(),
         settingsSheenTop = 0x30FFFFFF.toInt(),
         settingsSheenMid = 0x0FFFFFFF.toInt(),
         settingsRimTop = 0x59FFFFFF.toInt(),
@@ -192,7 +192,7 @@ object LauncherTheme {
         pillRadiusDp = 999f,
         folderFill = 0xB312202E.toInt(),
         folderRadiusDp = 28f,
-        folderOverlay = 0xD90A1622.toInt(),
+        folderOverlay = 0x66000000,
         widgetCardFill = 0x14FFFFFF.toInt(),
         widgetCardStroke = 0x26FFFFFF.toInt(),
         widgetCardRadiusDp = 24f,
@@ -269,33 +269,61 @@ object LauncherTheme {
         fill: Int,
         radiusDp: Float,
         stroke: Int? = null
-    ): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = dpToPx(context, radiusDp)
-        setColor(fill)
-        if (stroke != null) {
-            setStroke(dpToPx(context, 1f).toInt().coerceAtLeast(1), stroke)
-        }
+    ): Drawable {
+        val top = lighten(fill, 1.12f)
+        val bottom = darken(fill, 0.86f)
+        val density = context.resources.displayMetrics.density
+        return LeaMaterial.panel(
+            top,
+            bottom,
+            radiusDp * density,
+            elevationPx = 10f * density,
+            stroke = stroke
+        )
     }
 
     fun sheetBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.sheetFill, p.sheetRadiusDp, p.cardStroke)
+        return LeaFrostGlass.of(context, p.sheetRadiusDp.coerceAtLeast(24f))
     }
 
     fun pillBackground(context: Context): Drawable {
-        val p = palette(context)
-        return rounded(context, p.pillFill, p.pillRadiusDp, p.cardStroke)
+        return LeaFrostGlass.of(context, 20f)
     }
 
     fun folderBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.folderFill, p.folderRadiusDp, p.cardStroke)
+        return LeaFrostGlass.of(context, p.folderRadiusDp)
     }
 
     fun widgetCardBackground(context: Context): Drawable {
         val p = palette(context)
-        return rounded(context, p.widgetCardFill, p.widgetCardRadiusDp, p.widgetCardStroke)
+        return widgetCardBackground(context, null)
+    }
+
+    fun widgetCardBackground(context: Context, builtin: String?): Drawable {
+        val p = palette(context)
+        return LeaFrostGlass.of(context, p.widgetCardRadiusDp)
+    }
+
+    private fun lighten(color: Int, factor: Float): Int {
+        val a = Color.alpha(color)
+        return Color.argb(
+            a,
+            (Color.red(color) * factor).toInt().coerceAtMost(255),
+            (Color.green(color) * factor).toInt().coerceAtMost(255),
+            (Color.blue(color) * factor).toInt().coerceAtMost(255)
+        )
+    }
+
+    private fun darken(color: Int, factor: Float): Int {
+        val a = Color.alpha(color)
+        return Color.argb(
+            a,
+            (Color.red(color) * factor).toInt(),
+            (Color.green(color) * factor).toInt(),
+            (Color.blue(color) * factor).toInt()
+        )
     }
 
     fun dockBackground(context: Context): Drawable {

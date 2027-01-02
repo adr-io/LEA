@@ -53,6 +53,7 @@ import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -85,6 +86,11 @@ import com.ioslauncher.launcher.ui.settings.SettingsActivity
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPx
 import com.ioslauncher.launcher.util.ExtensionsKt.dpToPxF
 import com.ioslauncher.launcher.util.GlassUi
+import com.ioslauncher.launcher.util.HomeReorder
+import com.ioslauncher.launcher.util.LeaFrostGlass
+import com.ioslauncher.launcher.util.LeaGlass
+import com.ioslauncher.launcher.util.LeaGlassBackdrop
+import com.ioslauncher.launcher.util.LeaMaterial
 import com.ioslauncher.launcher.util.LauncherTheme
 import com.ioslauncher.launcher.util.LauncherThemeId
 import com.ioslauncher.launcher.util.ResponsiveLayout
@@ -92,8 +98,15 @@ import com.ioslauncher.launcher.util.HapticFeedback
 import com.ioslauncher.launcher.util.ImageUtils
 import com.ioslauncher.launcher.util.Motion
 import com.ioslauncher.launcher.util.PullSearch
+import com.ioslauncher.launcher.ui.view.HomeGridLayout
+import com.ioslauncher.launcher.widget.BuiltinWidget
+import com.ioslauncher.launcher.widget.BuiltinWidgetFactory
+import com.ioslauncher.launcher.widget.HomeGridPacker
+import com.ioslauncher.launcher.widget.HomeWidget
+import com.ioslauncher.launcher.widget.HomeWidgetRepository
 import com.ioslauncher.launcher.widget.WidgetHost
 import com.ioslauncher.launcher.widget.WidgetLayoutRepository
+import com.ioslauncher.launcher.widget.WidgetSize
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.ceil
@@ -109,6 +122,8 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var layoutRepository: LayoutRepository
     private lateinit var widgetHost: WidgetHost
     private lateinit var widgetLayoutRepository: WidgetLayoutRepository
+    private lateinit var homeWidgetRepository: HomeWidgetRepository
+    private lateinit var builtinWidgetFactory: BuiltinWidgetFactory
     private lateinit var customIconRepository: CustomIconRepository
     private lateinit var hiddenAppsRepository: HiddenAppsRepository
     private lateinit var prefs: SharedPreferences
@@ -132,6 +147,7 @@ class LauncherActivity : AppCompatActivity() {
     private var gridRows = 6
     private var appliedTheme = LauncherThemeId.IOS
     private var iconScale = 1f
+    private var dockStyle = DOCK_STYLE_GLASS
     private var animationScale = 1f
     private var animationsEnabled = true
     private var reducedMotion = false
@@ -172,6 +188,12 @@ class LauncherActivity : AppCompatActivity() {
 
     private var dockContainer: View? = null
     private var systemBarBottom = 0
+    private var lastLaunchedPackage: String? = null
+    private var dragShadow: ImageView? = null
+
+    private val widgetPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pagerAdapter?.notifyDataSetChanged()
+    }
 
     private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -208,9 +230,13 @@ class LauncherActivity : AppCompatActivity() {
         const val REQUEST_CONFIGURE_WIDGET = 203
         const val FOLDER_PREFIX = "__folder__:"
         const val WIDGET_PREFIX = "__widget__:"
+        const val HOME_WIDGET_PREFIX = "__home_widget__:"
         const val PREF_WALLPAPER = "wallpaper_uri"
         const val PREFS_RECENTS = "recent_packages"
         const val TAG = "LauncherActivity"
+        const val DOCK_STYLE_SHELF = "shelf"
+        const val DOCK_STYLE_GLASS = "glass"
+        const val DOCK_STYLE_CLASSIC = "classic"
         const val SHEEN_TAG = "glass_sheen"
         const val TYPE_WIDGET = 0
         const val TYPE_APPS = 1
@@ -248,6 +274,9 @@ class LauncherActivity : AppCompatActivity() {
         layoutRepository = LayoutRepository(this)
         widgetHost = WidgetHost(this)
         widgetLayoutRepository = WidgetLayoutRepository(this)
+        homeWidgetRepository = HomeWidgetRepository(this)
+        builtinWidgetFactory = BuiltinWidgetFactory(this)
+        migrateLegacyWidgets()
         customIconRepository = CustomIconRepository(this)
         hiddenAppsRepository = HiddenAppsRepository(this)
 
@@ -280,6 +309,11 @@ class LauncherActivity : AppCompatActivity() {
             "xlarge" -> 1.25f
             else -> 1f
         }
+        dockStyle = when (prefs.getString("dock_style", DOCK_STYLE_GLASS)) {
+            DOCK_STYLE_SHELF -> DOCK_STYLE_SHELF
+            DOCK_STYLE_CLASSIC -> DOCK_STYLE_CLASSIC
+            else -> DOCK_STYLE_GLASS
+        }
         animationScale = when (prefs.getString("animation_speed", "normal")) {
             "slow" -> 1.35f
             "fast" -> 0.65f
@@ -292,12 +326,12 @@ class LauncherActivity : AppCompatActivity() {
         showSearchBar = prefs.getBoolean("show_search_bar", true)
         showNotificationBadges = prefs.getBoolean("notification_badges", true)
         showNotificationCount = prefs.getBoolean("notification_count", true)
-        appliedIconPack = prefs.getString("icon_pack", "plaguesur") ?: "plaguesur"
+        appliedIconPack = prefs.getString("icon_pack", "lea") ?: "lea"
         // Icon treatment is derived, not chosen: Legacy pack draws plain,
         // Material U theme uses flat Material U icons, Liquid Glass theme
         // the glass rim.
         appliedIconStyle = when {
-            prefs.getString("icon_pack", "plaguesur") == "legacy" ->
+            prefs.getString("icon_pack", "lea") == "legacy" ->
                 SquircleIconDrawable.STYLE_PLAIN
             appliedTheme == LauncherThemeId.MATERIAL ->
                 SquircleIconDrawable.STYLE_MATERIAL
@@ -520,6 +554,7 @@ class LauncherActivity : AppCompatActivity() {
     private fun showWallpaperBitmap(bitmap: Bitmap?, animate: Boolean) {
         val image = findViewById<ImageView>(R.id.wallpaper) ?: return
         image.setImageBitmap(bitmap)
+        LeaGlassBackdrop.update(bitmap)
         if (animate && animationsEnabled) {
             image.alpha = 0f
             image.animate().alpha(1f).setDuration(animDuration(220)).start()
@@ -582,6 +617,8 @@ class LauncherActivity : AppCompatActivity() {
      */
     private fun refreshGlassViews() {
         findViewById<View>(R.id.dock_background)?.invalidate()
+        (findViewById<View>(R.id.dock_platter) as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)?.invalidateLens()
+        dockLayout?.invalidate()
         // The widget page is the only page with glass surfaces. If it is
         // currently off-screen it gets rendered when bound, but invalidating a
         // live holder avoids a stale blur when the wallpaper changes.
@@ -645,43 +682,11 @@ class LauncherActivity : AppCompatActivity() {
         val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            systemBarBottom = bars.bottom
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                .coerceAtLeast(bars.bottom)
+            systemBarBottom = navBottom
             viewPager?.setPadding(0, bars.top, 0, 0)
-            dockContainer?.let { dock ->
-                (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = 0
-                    dock.layoutParams = params
-                }
-            }
-            // The classic dock is flush with the bottom edge; the icons sit
-            // in the 96dp shelf above the navigation inset.
-            val dockHeight = dpToPx(96f) + bars.bottom
-            findViewById<View>(R.id.dock_background)?.let { glass ->
-                glass.layoutParams = glass.layoutParams.apply { height = dockHeight }
-            }
-            dockLayout?.let { layout ->
-                layout.layoutParams = layout.layoutParams.apply { height = dockHeight }
-                val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
-                layout.setPadding(side, 0, side, bars.bottom)
-            }
-            pageIndicator?.let { indicator ->
-                (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(108f) + bars.bottom
-                    indicator.layoutParams = params
-                }
-            }
-            searchPill?.let { pill ->
-                (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(128f) + bars.bottom
-                    pill.layoutParams = params
-                }
-            }
-            editModeBar?.let { bar ->
-                (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-                    params.bottomMargin = dpToPx(146f) + bars.bottom
-                    bar.layoutParams = params
-                }
-            }
+            applyDockMetrics(navBottom)
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -697,11 +702,15 @@ class LauncherActivity : AppCompatActivity() {
             // Slightly stronger specular rim: the glare reads better on both
             // test devices and drives the moving lens highlight.
             edgeHighlightOpacity = 140f
-            // Classic iOS 7-10 shelf: a flat, full-width frosted strip.
+            // Classic 1.6.0 dock: a flat, full-width frosted strip.
             // The Material U theme swaps in its dark M3 panel tint.
             GlassUi.prepare(
                 this, 0f,
-                tintColor = LauncherTheme.palette(this@LauncherActivity).dockGlassTint
+                tintColor = if (LauncherTheme.current(this@LauncherActivity) == LauncherThemeId.MATERIAL) {
+                    LauncherTheme.palette(this@LauncherActivity).dockGlassTint
+                } else {
+                    0x52000000.toInt()
+                }
             )
             // The lens shader pipeline barely blurs on some devices (Pixel 7a:
             // the pill nearly vanished). The hardware-blur fallback renders a
@@ -717,6 +726,7 @@ class LauncherActivity : AppCompatActivity() {
             enableShadow = false
         }
 
+        applyDockChrome()
         dockLayout?.setOnLongClickListener {
             showHomeMenu()
             true
@@ -765,10 +775,13 @@ class LauncherActivity : AppCompatActivity() {
      */
     private fun applyThemeChrome() {
         val palette = LauncherTheme.palette(this)
-        dockLayout?.background = LauncherTheme.dockBackground(this)
+        applyDockChrome()
         folderOverlay?.setBackgroundColor(palette.folderOverlay)
         findViewById<com.example.liquidglass.LiquidGlassView>(R.id.dock_background)?.let {
-            GlassUi.prepare(it, 0f, tintColor = palette.dockGlassTint)
+            GlassUi.prepare(
+                it, 0f,
+                tintColor = if (palette.theme == LauncherThemeId.MATERIAL) palette.dockGlassTint else 0x52000000.toInt()
+            )
         }
         // Existing edit-mode pills keep their old look until recreated.
         editModeBar?.let { bar ->
@@ -780,6 +793,200 @@ class LauncherActivity : AppCompatActivity() {
             }
         }
         updatePageIndicator()
+    }
+
+    private fun glassDock(): Boolean =
+        dockStyle == DOCK_STYLE_GLASS && LauncherTheme.current(this) != LauncherThemeId.MATERIAL
+
+    private fun shelfDock(): Boolean =
+        dockStyle == DOCK_STYLE_SHELF && LauncherTheme.current(this) != LauncherThemeId.MATERIAL
+
+    private fun classicDock(): Boolean =
+        dockStyle == DOCK_STYLE_CLASSIC && LauncherTheme.current(this) != LauncherThemeId.MATERIAL
+
+    private fun applyDockChrome() {
+        val material = LauncherTheme.current(this) == LauncherThemeId.MATERIAL
+        val platter = findViewById<View>(R.id.dock_platter)
+        val shelf = findViewById<View>(R.id.dock_shelf)
+        val classicGlass = findViewById<View>(R.id.dock_background)
+        val hairline = findViewById<View>(R.id.dock_hairline)
+        classicGlass?.visibility = View.GONE
+        hairline?.visibility = View.GONE
+        platter?.visibility = View.GONE
+        shelf?.visibility = View.GONE
+        platter?.elevation = 0f
+        dockLayout?.background = null
+        dockLayout?.elevation = dpToPxF(12f)
+        if (material) {
+            dockLayout?.background = LeaMaterial.panel(this, 0xCC1C2736.toInt(), 0xCC10161F.toInt(), 0f)
+        } else if (glassDock()) {
+            platter?.visibility = View.VISIBLE
+            platter?.background = null
+            val iconDp = ResponsiveLayout.iconSizeDp(this, iconScale)
+            val padDp = 8f
+            val radiusDp = (iconDp * 0.2237f + padDp).coerceAtMost((iconDp + padDp * 2f) / 2f)
+            (platter as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)?.apply {
+                cornerRadiusPx = radiusDp * resources.displayMetrics.density
+                setMotionEnabled(!reducedMotion)
+                invalidateLens()
+            }
+            platter?.elevation = 0f
+        } else if (classicDock()) {
+            classicGlass?.visibility = View.VISIBLE
+            hairline?.visibility = View.VISIBLE
+            dockLayout?.background = LauncherTheme.dockBackground(this)
+            dockLayout?.elevation = 0f
+        } else {
+            shelf?.visibility = View.VISIBLE
+            shelf?.background = com.ioslauncher.launcher.ui.view.DockShelfDrawable(dockFloorHeightPx())
+            shelf?.elevation = 0f
+        }
+        dockLayout?.clipChildren = false
+        dockLayout?.clipToPadding = false
+        (dockContainer as? ViewGroup)?.clipChildren = false
+        (dockContainer as? ViewGroup)?.clipToPadding = false
+        (dockContainer as? ViewGroup)?.clipToOutline = false
+    }
+
+    private fun dockIconSizePx(): Int =
+        dpToPx(ResponsiveLayout.iconSizeDp(this, iconScale).coerceAtLeast(44f))
+
+    private fun dockFloorHeightPx(): Int {
+        val icon = dockIconSizePx()
+        val reflection = (icon * 0.40f).toInt()
+        return (icon * 0.32f).toInt() + reflection + dpToPx(18f)
+    }
+
+    private fun dockShelfHeightPx(navBottom: Int = systemBarBottom): Int {
+        val icon = dockIconSizePx()
+        if (glassDock()) return dpToPx(8f) + icon + dpToPx(8f)
+        if (classicDock()) {
+            return dpToPx(96f).coerceAtLeast(icon + dpToPx(32f)) + navBottom
+        }
+        val reflection = (icon * 0.40f).toInt()
+        return dpToPx(10f) + icon + reflection + dpToPx(12f)
+    }
+
+    private fun dockBottomGapPx(navBottom: Int = systemBarBottom): Int {
+        return if (classicDock()) 0 else navBottom.coerceAtLeast(dpToPx(10f))
+    }
+
+    private fun homeContentBottomPaddingPx(navBottom: Int = systemBarBottom): Int {
+        val shelf = dockShelfHeightPx(navBottom)
+        val gap = dockBottomGapPx(navBottom)
+        // Search pill is 28dp tall and sits 28dp above the shelf.
+        return shelf + gap + dpToPx(68f)
+    }
+
+    private fun applyDockMetrics(navBottom: Int = systemBarBottom) {
+        val shelf = dockShelfHeightPx(navBottom)
+        val gap = dockBottomGapPx(navBottom)
+        dockContainer?.let { dock ->
+            (dock.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = gap
+                val inset = if (glassDock()) dpToPx(12f) else 0
+                params.marginStart = inset
+                params.marginEnd = inset
+                dock.layoutParams = params
+            }
+        }
+        findViewById<View>(R.id.dock_background)?.let { glass ->
+            glass.layoutParams = glass.layoutParams.apply { height = shelf }
+        }
+        findViewById<View>(R.id.dock_platter)?.let { platter ->
+            platter.layoutParams = platter.layoutParams.apply {
+                height = if (glassDock()) shelf + dpToPx(10f) else shelf
+            }
+        }
+        findViewById<View>(R.id.dock_shelf)?.let { shelfView ->
+            shelfView.layoutParams = shelfView.layoutParams.apply { height = dockFloorHeightPx() }
+            (shelfView.background as? com.ioslauncher.launcher.ui.view.DockShelfDrawable)?.floorHeightPx =
+                dockFloorHeightPx()
+        }
+        dockLayout?.let { layout ->
+            layout.layoutParams = (layout.layoutParams as? FrameLayout.LayoutParams)?.apply {
+                height = shelf
+                // The glass platter is taller so its shadow can sit under the
+                // pill. Keep the icons inside that pill instead of letting
+                // them drop through the bottom edge.
+                bottomMargin = if (glassDock()) dpToPx(10f) else 0
+                gravity = Gravity.BOTTOM
+            } ?: layout.layoutParams.apply { height = shelf }
+            val sidePad = when {
+                glassDock() -> 10f
+                classicDock() -> 8f
+                else -> 10f
+            }
+            val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, sidePad)
+            val top = when {
+                glassDock() -> dpToPx(8f)
+                classicDock() -> 0
+                else -> dpToPx(10f)
+            }
+            val bottom = when {
+                glassDock() -> dpToPx(8f)
+                classicDock() -> navBottom
+                else -> 0
+            }
+            layout.setPadding(side, top, side, bottom)
+            layout.gravity = if (classicDock() || glassDock()) {
+                Gravity.CENTER_VERTICAL
+            } else {
+                Gravity.BOTTOM
+            }
+            layout.clipChildren = false
+            layout.clipToPadding = false
+        }
+        pageIndicator?.let { indicator ->
+            (indicator.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = shelf + gap + dpToPx(10f)
+                indicator.layoutParams = params
+            }
+        }
+        searchPill?.let { pill ->
+            (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = shelf + gap + dpToPx(28f)
+                pill.layoutParams = params
+            }
+        }
+        val pageBottom = homeContentBottomPaddingPx(navBottom)
+        viewPager?.let { pager ->
+            val recycler = pager.getChildAt(0) as? RecyclerView
+            recycler?.let { host ->
+                for (i in 0 until host.childCount) {
+                    val page = host.getChildAt(i) ?: continue
+                    page.findViewById<View>(R.id.apps_grid)?.let { grid ->
+                        grid.setPadding(grid.paddingLeft, grid.paddingTop, grid.paddingRight, pageBottom)
+                    }
+                    page.findViewById<View>(R.id.widget_page_scroll)?.let { widgets ->
+                        widgets.setPadding(widgets.paddingLeft, widgets.paddingTop, widgets.paddingRight, pageBottom)
+                    }
+                }
+            }
+        }
+        editModeBar?.let { bar ->
+            (bar.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+                params.bottomMargin = shelf + gap + dpToPx(48f)
+                bar.layoutParams = params
+            }
+        }
+    }
+
+    fun applyNavigationInsetForScreenshot(bottomPx: Int) {
+        applyDockMetrics(bottomPx)
+        findViewById<View>(R.id.root_layout)?.requestLayout()
+    }
+
+    fun applyDockStyleForScreenshot(style: String) {
+        dockStyle = when (style) {
+            DOCK_STYLE_SHELF -> DOCK_STYLE_SHELF
+            DOCK_STYLE_CLASSIC -> DOCK_STYLE_CLASSIC
+            else -> DOCK_STYLE_GLASS
+        }
+        applyDockChrome()
+        applyDockMetrics()
+        updateDock()
+        findViewById<View>(R.id.root_layout)?.requestLayout()
     }
 
     private fun setupGestures() {
@@ -897,18 +1104,67 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun setupBackHandling() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                previewBack(backEvent.progress)
+            }
+
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                previewBack(backEvent.progress)
+            }
+
+            override fun handleOnBackCancelled() {
+                previewBack(0f)
+            }
+
             override fun handleOnBackPressed() {
+                previewBack(0f)
                 when {
                     sheetVisible() -> hideSheet()
                     isFolderOpen -> closeFolder()
                     isEditMode -> exitEditMode()
-                    // On the home screen back must never leave the launcher
-                    // (iOS behavior); moving the task back would surface stale
-                    // apps that were opened before.
+                    // Home stays put; back never leaves the launcher.
                     else -> Unit
                 }
             }
         })
+    }
+
+    private fun previewBack(progress: Float) {
+        if (!animationsEnabled) return
+        val amount = progress.coerceIn(0f, 1f)
+        when {
+            sheetVisible() -> {
+                val sheet = findViewById<FrameLayout>(R.id.sheet_overlay)?.getChildAt(0)
+                sheet?.translationY = dpToPxF(72f) * amount
+                sheet?.scaleX = 1f - 0.04f * amount
+                sheet?.scaleY = 1f - 0.04f * amount
+                findViewById<View>(R.id.sheet_overlay)?.alpha = 1f - 0.35f * amount
+            }
+            isFolderOpen -> {
+                folderCard?.scaleX = 1f - 0.08f * amount
+                folderCard?.scaleY = 1f - 0.08f * amount
+                folderOverlay?.alpha = 1f - 0.25f * amount
+            }
+            isEditMode -> editModeBar?.alpha = 1f - 0.4f * amount
+        }
+    }
+
+    private fun closeTransientUi() {
+        if (sheetVisible()) hideSheet()
+        if (isFolderOpen) closeFolder()
+        if (isEditMode) exitEditMode()
+        previewBack(0f)
+    }
+
+    private fun landLastLaunchedIcon() {
+        val packageName = lastLaunchedPackage ?: return
+        lastLaunchedPackage = null
+        val view = findOnScreenAppView(packageName) ?: return
+        val icon = view.findViewById<View>(R.id.icon_box) ?: view
+        if (!animationsEnabled) return
+        icon.scaleX = 0.86f
+        icon.scaleY = 0.86f
+        Motion.springScale(icon, 1f, reduced = reducedMotion)
     }
 
     private fun registerPackageReceiver() {
@@ -951,6 +1207,7 @@ class LauncherActivity : AppCompatActivity() {
         val previousTint = appliedTint
         LauncherTheme.invalidateTintCache()
         val previousIcon = iconScale
+        val previousDock = dockStyle
         val previousAnimations = animationsEnabled
         val previousReduced = reducedMotion
         val previousSearch = showSearchBar
@@ -985,15 +1242,38 @@ class LauncherActivity : AppCompatActivity() {
 
         if (previousGrid != gridColumns || previousRows != gridRows ||
             previousTheme != appliedTheme || previousTint != appliedTint ||
-            previousIcon != iconScale ||
+            previousIcon != iconScale || previousDock != dockStyle ||
             previousAnimations != animationsEnabled || previousReduced != reducedMotion ||
             previousSearch != showSearchBar ||
             previousDots != showNotificationBadges || previousCount != showNotificationCount
         ) {
+            if (previousIcon != iconScale || previousDock != dockStyle) {
+                applyDockChrome()
+                applyDockMetrics()
+            }
             refreshAll()
         }
         loadSystemWallpaper()
         appRepository.loadApps()
+        landLastLaunchedIcon()
+        (findViewById<View>(R.id.dock_platter) as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)?.let { glass ->
+            glass.setMotionEnabled(!reducedMotion && glassDock())
+            if (glassDock()) glass.settleIn()
+        }
+    }
+
+    override fun onPause() {
+        (findViewById<View>(R.id.dock_platter) as? com.ioslauncher.launcher.ui.view.DockLiquidGlassView)
+            ?.setMotionEnabled(false)
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            closeTransientUi()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -1003,6 +1283,7 @@ class LauncherActivity : AppCompatActivity() {
         // padded for the old width, so dismiss them instead of leaving a
         // stale layout behind.
         if (sheetVisible()) hideSheet()
+        LeaMaterial.clearShadowCache()
         loadPreferences()
         applyThemeChrome()
         refreshAll()
@@ -1192,21 +1473,32 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun homeItems(): List<AppInfo> {
         val items = ArrayList<AppInfo>(allApps.size + folders.size)
-        // Widgets placed on the app pages sit at the top, in their saved
-        // order, as full-width rows above the first app page's icons.
-        widgetEntries().filter { it.onAppPage }.forEach { entry ->
-            items.add(
-                AppInfo(
-                    packageName = WIDGET_PREFIX + entry.id,
-                    label = "",
-                    icon = null,
-                    isSystemApp = true
-                )
-            )
-        }
         items.addAll(allApps)
         folders.forEach { items.add(folderToItem(it)) }
         return items
+    }
+
+    private fun placedWidgets(): List<HomeWidget> =
+        homeWidgetRepository.widgets().filter { it.page >= 0 }
+
+    private fun packedPages(): List<com.ioslauncher.launcher.widget.PackedPage> {
+        val apps = homeItems()
+        val widgets = placedWidgets()
+        val pages = HomeGridPacker.pageCount(gridColumns, gridRows, widgets, apps.size)
+        val result = mutableListOf<com.ioslauncher.launcher.widget.PackedPage>()
+        var offset = 0
+        for (page in 0 until pages) {
+            val keys = apps.drop(offset).map { it.packageName }
+            val packed = HomeGridPacker.packPage(
+                gridColumns,
+                gridRows,
+                widgets.filter { it.page == page },
+                keys
+            )
+            result += packed
+            offset += packed.consumedApps
+        }
+        return result
     }
 
     /** Grid slots an item occupies: widgets span the full row. */
@@ -1302,7 +1594,7 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun updatePageCount() {
-        val appPages = pageRanges(homeItems()).size
+        val appPages = packedPages().size
         pageCount = appPages + 1
         if (currentPage >= pageCount) {
             currentPage = pageCount - 1
@@ -1339,17 +1631,100 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun updateDock() {
         val dock = dockLayout ?: return
+        applyDockMetrics()
         // Tablets: cluster the four icons in the middle (max ~480dp) like
         // the iPad dock instead of spreading them across the full width.
         // Phones keep the classic edge-to-edge distribution.
-        val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, 8f)
+        val side = ResponsiveLayout.centeredSidePaddingPx(this, 480, if (glassDock()) 10f else 8f)
         dock.setPadding(side, dock.paddingTop, side, dock.paddingBottom)
         dock.removeAllViews()
+        val recent = recentApps().map { it.packageName }.toSet()
         dockApps.forEach { app ->
             val item = createDockItem()
             bindItem(item, app, compact = true)
+            if (shelfDock()) {
+                addDockContactShadow(item)
+                addDockReflection(item)
+            }
+            if (app.packageName in recent) addDockRunningDot(item)
             dock.addView(item)
         }
+    }
+
+    private fun addDockContactShadow(item: FrameLayout) {
+        val icon = item.findViewById<View>(R.id.icon_box) ?: return
+        if (item.findViewWithTag<View>("dock_contact") != null) return
+        val size = icon.layoutParams?.width?.takeIf { it > 0 }
+            ?: icon.width.takeIf { it > 0 }
+            ?: dpToPx(64f)
+        val reflectionH = (size * 0.40f).toInt()
+        val shadowH = dpToPx(22f)
+        val contactFromBottom = reflectionH + dpToPx(2f)
+        val shadow = View(this).apply {
+            tag = "dock_contact"
+            background = com.ioslauncher.launcher.ui.view.DockContactShadowDrawable()
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        // Wider than the icon so the oval peeks out on both sides of the
+        // contact line instead of hiding entirely under the icon and reflection.
+        item.addView(
+            shadow,
+            0,
+            FrameLayout.LayoutParams((size * 1.24f).toInt(), shadowH).apply {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                bottomMargin = (contactFromBottom - shadowH / 2).coerceAtLeast(0)
+            }
+        )
+    }
+
+    private fun addDockReflection(item: FrameLayout) {
+        val icon = item.findViewById<ImageView>(R.id.app_icon) ?: return
+        val attach = {
+            val drawable = icon.drawable
+            if (drawable != null && item.findViewWithTag<View>("dock_reflection") == null) {
+                val size = icon.width.takeIf { it > 0 }
+                    ?: item.findViewById<View>(R.id.icon_box)?.layoutParams?.width
+                    ?: dpToPx(64f)
+                val reflectionH = (size * 0.40f).toInt().coerceAtLeast(dpToPx(18f))
+                val reflection = com.ioslauncher.launcher.ui.view.DockReflectionView(this).apply {
+                    tag = "dock_reflection"
+                    this.icon = drawable.constantState?.newDrawable()?.mutate() ?: drawable
+                    iconHeightPx = size
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                item.addView(
+                    reflection,
+                    FrameLayout.LayoutParams(size, reflectionH).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                        bottomMargin = dpToPx(10f)
+                    }
+                )
+            }
+        }
+        if (icon.drawable != null && (icon.width > 0 || item.isLaidOut)) attach() else item.post { attach() }
+    }
+
+    private fun addDockRunningDot(item: FrameLayout) {
+        val dot = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (shelfDock()) 0xF7FFFFFF.toInt() else 0xF2FFFFFF.toInt())
+                setStroke(dpToPx(0.6f).coerceAtLeast(1), if (shelfDock()) 0x99FFFFFF.toInt() else 0x66FFFFFF)
+            }
+            elevation = dpToPxF(if (shelfDock()) 4f else 2f)
+            if (shelfDock()) {
+                outlineAmbientShadowColor = 0xCCFFFFFF.toInt()
+                outlineSpotShadowColor = 0xE6FFFFFF.toInt()
+            }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        item.addView(
+            dot,
+            FrameLayout.LayoutParams(dpToPx(5f), dpToPx(5f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                bottomMargin = dpToPx(2f)
+            }
+        )
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1440,7 +1815,7 @@ class LauncherActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(dpToPx(2f), 0, dpToPx(2f), 0)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            setShadowLayer(5f, 0f, 1f, 0xCC000000.toInt())
+            setShadowLayer(8f, 0f, 1.5f, 0xE6000000.toInt())
         }
         // Long app names ("Microsoft 365 (Office)", "ESET Password Manager")
         // used to be cut off on narrow screens. Shrink the text slightly
@@ -1460,6 +1835,7 @@ class LauncherActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         }
 
@@ -1468,8 +1844,14 @@ class LauncherActivity : AppCompatActivity() {
         val iconBox = FrameLayout(this).apply {
             id = R.id.icon_box
             clipChildren = false
+            val reflectionH = if (shelfDock()) (dpToPx(iconSize.toFloat()) * 0.40f).toInt() else 0
             layoutParams = FrameLayout.LayoutParams(dpToPx(iconSize.toFloat()), dpToPx(iconSize.toFloat())).apply {
-                gravity = Gravity.CENTER
+                gravity = if (shelfDock()) {
+                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+                } else {
+                    Gravity.CENTER
+                }
+                bottomMargin = if (shelfDock()) reflectionH + dpToPx(2f) else 0
             }
         }
 
@@ -1552,8 +1934,15 @@ class LauncherActivity : AppCompatActivity() {
         view.isLongClickable = false
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> pressIcon(v, pressed = true)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pressIcon(v, pressed = false)
+                MotionEvent.ACTION_DOWN -> {
+                    pressIcon(v, pressed = true)
+                    notifyGlassPress(v, event, pressed = true)
+                }
+                MotionEvent.ACTION_MOVE -> notifyGlassPress(v, event, pressed = true)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    pressIcon(v, pressed = false)
+                    notifyGlassPress(v, event, pressed = false)
+                }
             }
             feedEditHold(v, event, armed)
             false
@@ -1574,6 +1963,22 @@ class LauncherActivity : AppCompatActivity() {
         view.findViewById<View>(R.id.icon_box)?.apply {
             Motion.springScale(this, 1f, reduced = reducedMotion)
         }
+    }
+
+    private fun notifyGlassPress(view: View, event: MotionEvent, pressed: Boolean) {
+        if (!glassDock()) return
+        val glass = findViewById<com.ioslauncher.launcher.ui.view.DockLiquidGlassView>(R.id.dock_platter) ?: return
+        if (glass.visibility != View.VISIBLE) return
+        var node: View? = view
+        var inDock = false
+        while (node != null) {
+            if (node === dockLayout) {
+                inDock = true
+                break
+            }
+            node = node.parent as? View
+        }
+        if (inDock) glass.pressAt(event.rawX, event.rawY, pressed)
     }
 
     /** iOS tap: the icon shrinks under the finger and springs back. */
@@ -1685,6 +2090,10 @@ class LauncherActivity : AppCompatActivity() {
     // Edit mode (Bliss: no toolbar, tap empty space or back to leave)
     // ---------------------------------------------------------------------------------------------
 
+    fun enterEditModeForScreenshot() {
+        enterEditMode()
+    }
+
     private fun enterEditMode(rebuild: Boolean = true) {
         if (isLayoutLocked || isEditMode) return
         isEditMode = true
@@ -1717,13 +2126,16 @@ class LauncherActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                    bottomMargin = dpToPx(146f)
+                    bottomMargin = dpToPx(182f)
                 }
             }
             bar.addView(makePillButton(getString(R.string.done)) { exitEditMode() })
+            bar.addView(makePillButton(getString(R.string.widget_add_short)) { showHomeWidgetPicker() }.apply {
+                contentDescription = getString(R.string.add_widget)
+            })
             bar.addView(makePillButton("⚙", round = true) {
                 startActivity(Intent(this, SettingsActivity::class.java))
-            })
+            }.apply { contentDescription = getString(R.string.settings_title) })
             editModeBar = bar
             findViewById<ViewGroup>(R.id.root_layout)?.addView(bar)
         }
@@ -1782,11 +2194,18 @@ class LauncherActivity : AppCompatActivity() {
             } else {
                 setPadding(dpToPx(18f), dpToPx(8f), dpToPx(18f), dpToPx(8f))
             }
-            background = LauncherTheme.pillBackground(this@LauncherActivity)
+            background = LeaFrostGlass.of(this@LauncherActivity, 18f)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { marginStart = dpToPx(8f) }
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> v.background = LeaFrostGlass.of(this@LauncherActivity, 18f)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.background = LeaFrostGlass.of(this@LauncherActivity, 18f)
+                }
+                false
+            }
             setOnClickListener { onClick() }
         }
     }
@@ -1822,8 +2241,12 @@ class LauncherActivity : AppCompatActivity() {
             )
         )
         overlay.visibility = View.VISIBLE
+        overlay.alpha = 1f
         overlay.isClickable = true
+        overlay.setBackgroundColor(0x66000000)
         overlay.setOnClickListener { hideSheet() }
+        blurWallpaperForSheet(true)
+        attachSheetDrag(content)
         // The sheet card would otherwise reveal the dock through its
         // translucent edges (and through the gap above "Cancel").
         setHomeChromeVisible(false)
@@ -1846,6 +2269,7 @@ class LauncherActivity : AppCompatActivity() {
         val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: run { after?.invoke(); return }
         if (overlay.visibility != View.VISIBLE || overlay.childCount == 0) {
             overlay.visibility = View.GONE
+            blurWallpaperForSheet(false)
             setHomeChromeVisible(true)
             after?.invoke()
             return
@@ -1858,6 +2282,7 @@ class LauncherActivity : AppCompatActivity() {
             if (token == sheetSeq) {
                 overlay.visibility = View.GONE
                 overlay.removeAllViews()
+                blurWallpaperForSheet(false)
                 if (isEditMode) editModeBar?.visibility = View.VISIBLE
                 setHomeChromeVisible(true)
                 after?.invoke()
@@ -1877,6 +2302,18 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun sheetVisible(): Boolean =
         findViewById<FrameLayout>(R.id.sheet_overlay)?.visibility == View.VISIBLE
+
+    private fun blurWallpaperForSheet(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT < 31) return
+        val wallpaper = findViewById<View>(R.id.wallpaper) ?: return
+        wallpaper.setRenderEffect(
+            if (enabled) {
+                android.graphics.RenderEffect.createBlurEffect(22f, 22f, android.graphics.Shader.TileMode.CLAMP)
+            } else {
+                null
+            }
+        )
+    }
 
     /** Hides home-screen chrome that would show through or overlap a sheet. */
     private fun setHomeChromeVisible(visible: Boolean) {
@@ -1905,7 +2342,16 @@ class LauncherActivity : AppCompatActivity() {
     private fun sheetCard(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = LauncherTheme.sheetBackground(this@LauncherActivity)
-        setPadding(0, dpToPx(8f), 0, dpToPx(8f))
+        setPadding(0, dpToPx(4f), 0, dpToPx(8f))
+        addView(View(this@LauncherActivity).apply {
+            background = LeaFrostGlass.of(this@LauncherActivity, 3f)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(42f), dpToPx(5f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dpToPx(8f)
+                bottomMargin = dpToPx(6f)
+            }
+            contentDescription = getString(R.string.sheet_handle)
+        })
     }
 
     private fun sheetHairline(): View = View(this).apply {
@@ -1932,6 +2378,14 @@ class LauncherActivity : AppCompatActivity() {
             hideSheet()
             onClick?.invoke()
         }
+    }
+
+    private fun sheetSection(label: String): TextView = TextView(this).apply {
+        text = label
+        textSize = 12f
+        setTextColor(LauncherTheme.palette(this@LauncherActivity).textSecondary)
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        setPadding(dpToPx(18f), dpToPx(10f), dpToPx(18f), dpToPx(2f))
     }
 
     private fun sheetTitle(label: String): TextView = TextView(this).apply {
@@ -1980,29 +2434,54 @@ class LauncherActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
             ).apply { marginStart = dpToPx(10f) })
         }
-        // Real liquid glass: blurs the wallpaper behind the field.
-        val glass = com.example.liquidglass.LiquidGlassView(this)
-        val fieldPalette = LauncherTheme.palette(this)
-        glass.cornerRadius = dpToPx(fieldPalette.searchFieldRadiusDp).toFloat()
-        glass.glassTint = fieldPalette.searchFieldTint
-        glass.enableBackdropBlur = true
-        findViewById<View?>(R.id.wallpaper)?.let { glass.backdropSource = it }
-        glass.addView(
-            inner,
-            android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        val fieldHost = FrameLayout(this).apply {
+            background = LeaFrostGlass.of(this@LauncherActivity, 18f)
+            addView(
+                inner,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
             )
-        )
+        }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(
-                glass,
+                fieldHost,
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44f)
                 )
             )
         }
         return row to field
+    }
+
+    private fun attachSheetDrag(content: View) {
+        var downY = 0f
+        var fromHandle = false
+        content.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downY = event.rawY
+                    fromHandle = event.y <= dpToPx(56f)
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = (event.rawY - downY).coerceAtLeast(0f)
+                    if (fromHandle && dy > dpToPx(8f)) {
+                        view.translationY = dy
+                        true
+                    } else false
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (fromHandle && view.translationY > dpToPx(96f)) hideSheet()
+                    else if (view.translationY > 0f) {
+                        view.animate().translationY(0f).setDuration(animDuration(160)).start()
+                    }
+                    fromHandle && view.translationY > 0f
+                }
+                else -> false
+            }
+        }
     }
 
 
@@ -2052,12 +2531,15 @@ class LauncherActivity : AppCompatActivity() {
                     if (!isEditMode) enterEditMode(rebuild = false)
                 }
                 if (isDragging) {
-                    view.translationX = dx
-                    view.translationY = dy
+                    view.alpha = 0.28f
+                    notifyGlassPress(view, event, pressed = true)
+                    showDragShadow(view, event.rawX, event.rawY)
                     highlightDropTarget(event.rawX, event.rawY)
+                    displaceNeighbours(event.rawX, event.rawY)
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                notifyGlassPress(view, event, pressed = false)
                 endDrag(view, event.rawX, event.rawY)
             }
         }
@@ -2069,6 +2551,70 @@ class LauncherActivity : AppCompatActivity() {
         while (parent is View) {
             parent.requestDisallowInterceptTouchEvent(true)
             parent = (parent as View).parent
+        }
+    }
+
+    private fun showDragShadow(source: View, rawX: Float, rawY: Float) {
+        val root = findViewById<FrameLayout>(R.id.root_layout) ?: return
+        val icon = source.findViewById<ImageView>(R.id.app_icon)
+        val drawable = icon?.drawable ?: return
+        val shadow = dragShadow ?: ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            elevation = dpToPxF(18f)
+            alpha = 0.92f
+            root.addView(this)
+            dragShadow = this
+        }
+        val size = (source.width * 1.08f).toInt().coerceAtLeast(dpToPx(48f))
+        shadow.setImageDrawable(drawable.constantState?.newDrawable()?.mutate() ?: drawable)
+        val loc = IntArray(2)
+        root.getLocationOnScreen(loc)
+        shadow.layoutParams = FrameLayout.LayoutParams(size, size).apply {
+            leftMargin = (rawX - loc[0] - size / 2f).toInt()
+            topMargin = (rawY - loc[1] - size / 2f).toInt()
+        }
+    }
+
+    private fun clearDragShadow() {
+        dragShadow?.let { shadow ->
+            (shadow.parent as? ViewGroup)?.removeView(shadow)
+        }
+        dragShadow = null
+    }
+
+    private fun displaceNeighbours(rawX: Float, rawY: Float) {
+        val grid = currentGrid() ?: return
+        val dragged = draggedApp ?: return
+        val from = (0 until grid.childCount).indexOfFirst {
+            (grid.getChildAt(it).tag as? AppInfo)?.packageName == dragged.packageName
+        }
+        if (from < 0) return
+        var hover = from
+        for (i in 0 until grid.childCount) {
+            val child = grid.getChildAt(i)
+            val rect = Rect()
+            child.getGlobalVisibleRect(rect)
+            if (rect.contains(rawX.toInt(), rawY.toInt())) {
+                hover = i
+                break
+            }
+        }
+        val slot = grid.getChildAt(0)?.width?.takeIf { it > 0 } ?: dpToPx(72f)
+        for (i in 0 until grid.childCount) {
+            val child = grid.getChildAt(i)
+            if (child === draggedView) continue
+            val shift = HomeReorder.shift(from, hover, i)
+            val target = shift * slot * 0.18f
+            if (child.translationX != target) {
+                child.animate().translationX(target).setDuration(animDuration(120)).start()
+            }
+        }
+    }
+
+    private fun clearNeighbourDisplacement() {
+        val grid = currentGrid() ?: return
+        for (i in 0 until grid.childCount) {
+            grid.getChildAt(i).animate().translationX(0f).setDuration(animDuration(120)).start()
         }
     }
 
@@ -2113,6 +2659,9 @@ class LauncherActivity : AppCompatActivity() {
         val app = draggedApp
         view.elevation = 0f
         view.translationZ = 0f
+        view.alpha = 1f
+        clearDragShadow()
+        clearNeighbourDisplacement()
         Motion.springScale(view, 1f, reduced = reducedMotion)
         highlightedView?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(80)?.start()
         highlightedView = null
@@ -2124,8 +2673,10 @@ class LauncherActivity : AppCompatActivity() {
             draggedApp = null
             if (app != null) restoreIconGestures(view, app)
             else view.setOnTouchListener(null)
-            if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
-                showAppQuickActions(app)
+            if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
+                showHomeWidgetMenu(app.packageName.removePrefix(HOME_WIDGET_PREFIX))
+            } else if (app != null && !app.packageName.startsWith(FOLDER_PREFIX)) {
+                showAppQuickActions(app, view)
             } else if (isEditMode) {
                 pagerAdapter?.notifyDataSetChanged()
                 updateDock()
@@ -2136,7 +2687,9 @@ class LauncherActivity : AppCompatActivity() {
         else view.setOnTouchListener(null)
 
         var handled = false
-        if (app != null) {
+        if (app != null && app.packageName.startsWith(HOME_WIDGET_PREFIX)) {
+            handled = dropHomeWidget(app.packageName.removePrefix(HOME_WIDGET_PREFIX), rawX, rawY)
+        } else if (app != null) {
             val target = findDropTargetItem(rawX, rawY)
             val targetIsDockApp = target != null && dockApps.any { it.packageName == target.packageName }
             val droppedInDock = isInside(dockLayout, rawX, rawY)
@@ -2230,7 +2783,7 @@ class LauncherActivity : AppCompatActivity() {
         return true
     }
 
-    private fun currentGrid(): RecyclerView? {
+    private fun currentGrid(): ViewGroup? {
         val pager = viewPager ?: return null
         if (currentPage <= 0) return null
         val inner = pager.getChildAt(0) as? RecyclerView ?: return null
@@ -2402,37 +2955,233 @@ class LauncherActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showAppQuickActions(app: AppInfo) {
+    private fun showAppQuickActions(app: AppInfo, anchor: View? = null) {
         HapticFeedback.selection(this)
-        val card = sheetCard()
-        card.addView(sheetTitle(app.label))
-        card.addView(sheetHairline())
-        card.addView(sheetRow(getString(R.string.app_info)) { showAppInfo(app) })
-        card.addView(sheetHairline())
-        card.addView(sheetRow(getString(R.string.hide_app)) { hideApp(app) })
-        if (!app.isSystemApp) {
-            card.addView(sheetHairline())
-            card.addView(sheetRow(getString(R.string.uninstall_app), destructive = true) {
-                uninstallApp(app)
-            })
+        val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: return
+        sheetSeq++
+        overlay.removeAllViews()
+        overlay.visibility = View.VISIBLE
+        overlay.isClickable = true
+        overlay.setBackgroundColor(0x66000000)
+        overlay.setOnClickListener { dismissContextMenu(anchor) }
+        setHomeChromeVisible(false)
+        updateSearchPillVisibility()
+
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+                background = LeaFrostGlass.of(this@LauncherActivity, 24f)
+            elevation = 0f
+            clipToOutline = false
+            setPadding(dpToPx(10f), dpToPx(14f), dpToPx(10f), dpToPx(16f))
         }
-        card.addView(sheetHairline())
-        card.addView(sheetRow(getString(R.string.edit_home_screen)) {
-            if (!isLayoutLocked) enterEditMode()
+        menu.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16f), dpToPx(6f), dpToPx(16f), dpToPx(10f))
+            addView(TextView(this@LauncherActivity).apply {
+                text = "LΞA"
+                textSize = 11f
+                letterSpacing = 0.16f
+                setTextColor(0xCCFFFFFF.toInt())
+            })
+            addView(TextView(this@LauncherActivity).apply {
+                text = app.label
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(0xFFFFFFFF.toInt())
+                setPadding(dpToPx(10f), 0, 0, 0)
+            })
         })
-        val root = sheetRoot()
-        root.addView(card, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        fun addAction(label: String, icon: Int, destructive: Boolean = false, action: () -> Unit) {
+            if (menu.childCount > 0) {
+                menu.addView(View(this).apply {
+                    setBackgroundColor(0x33FFFFFF)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(0.5f).coerceAtLeast(1)
+                    ).apply { marginStart = dpToPx(16f) }
+                })
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dpToPx(16f), 0, dpToPx(14f), 0)
+                minimumHeight = dpToPx(44f)
+                isClickable = true
+                setOnClickListener {
+                    HapticFeedback.light(this@LauncherActivity)
+                    dismissContextMenu(anchor)
+                    action()
+                }
+            }
+            row.addView(TextView(this).apply {
+                text = when (icon) {
+                    R.drawable.ic_menu_info -> "i"
+                    R.drawable.ic_menu_hide -> "–"
+                    R.drawable.ic_menu_trash -> "×"
+                    else -> "✎"
+                }
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFFFFFFF.toInt())
+                background = LeaFrostGlass.of(this@LauncherActivity, 8f)
+                layoutParams = LinearLayout.LayoutParams(dpToPx(26f), dpToPx(26f)).apply {
+                    marginEnd = dpToPx(12f)
+                }
+            })
+            row.addView(TextView(this).apply {
+                text = label
+                textSize = 16f
+                maxLines = 1
+                setTextColor(if (destructive) 0xFFFF8A80.toInt() else 0xFFFFFFFF.toInt())
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            menu.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48f)))
+        }
+        addAction(getString(R.string.app_info), R.drawable.ic_menu_info) { showAppInfo(app) }
+        addAction(getString(R.string.hide_app), R.drawable.ic_menu_hide) { hideApp(app) }
+        if (!app.isSystemApp) {
+            addAction(getString(R.string.uninstall_app), R.drawable.ic_menu_trash, destructive = true) {
+                uninstallApp(app)
+            }
+        }
+        addAction(getString(R.string.edit_home_screen), R.drawable.ic_menu_edit) {
+            if (!isLayoutLocked) enterEditMode()
+        }
+
+        val root = FrameLayout(this)
+        root.addView(menu, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        val spacer = View(this)
-        spacer.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(10f)
+        overlay.addView(root, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        val resolvedAnchor = anchor?.takeIf { viewOnScreen(it) }
+            ?: findOnScreenAppView(app.packageName)
+        if (Build.VERSION.SDK_INT >= 31) {
+            findViewById<View>(R.id.wallpaper)?.setRenderEffect(
+                android.graphics.RenderEffect.createBlurEffect(22f, 22f, android.graphics.Shader.TileMode.CLAMP)
+            )
+        }
+        menu.measure(
+            View.MeasureSpec.makeMeasureSpec(dpToPx(312f), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
-        root.addView(spacer)
-        root.addView(sheetCancel(), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        showSheet(root)
+        val lifted = liftIconOntoOverlay(root, resolvedAnchor)
+        val place = Runnable {
+            val liveAnchor = resolvedAnchor?.takeIf { it.isAttachedToWindow }
+                ?: findTaggedAppView(window.decorView, app.packageName)
+            positionContextMenu(menu, liveAnchor)
+            liftIconOntoOverlay(root, liveAnchor, lifted)
+        }
+        place.run()
+        overlay.post(place)
+        overlay.postDelayed(place, 32)
+        if (animationsEnabled) {
+            menu.alpha = 0f
+            menu.scaleX = 0.86f
+            menu.scaleY = 0.86f
+            menu.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(animDuration(220))
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.05f))
+                .start()
+        }
+    }
+
+    private fun findTaggedAppView(root: View?, packageName: String): View? {
+        if (root == null) return null
+        if ((root.tag as? AppInfo)?.packageName == packageName && viewOnScreen(root)) return root
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                findTaggedAppView(root.getChildAt(i), packageName)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun positionContextMenu(menu: View, anchor: View?) {
+        val parent = menu.parent as? View ?: return
+        val menuW = menu.measuredWidth.takeIf { it > 0 } ?: menu.width.takeIf { it > 0 } ?: dpToPx(312f)
+        val menuH = menu.measuredHeight.takeIf { it > 0 } ?: menu.height.takeIf { it > 0 } ?: dpToPx(180f)
+        val margin = dpToPx(12f)
+        val parentW = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val parentH = parent.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        var left = margin
+        var top = dpToPx(120f)
+        if (anchor != null) {
+            val loc = IntArray(2)
+            anchor.getLocationOnScreen(loc)
+            val parentLoc = IntArray(2)
+            parent.getLocationOnScreen(parentLoc)
+            left = (loc[0] + anchor.width / 2 - parentLoc[0] - menuW / 2)
+                .coerceIn(margin, (parentW - menuW - margin).coerceAtLeast(margin))
+            val below = loc[1] + anchor.height - parentLoc[1] + dpToPx(12f)
+            val above = loc[1] - parentLoc[1] - menuH - dpToPx(12f)
+            val preferAbove = loc[1] > parentH / 2
+            top = if (preferAbove) above.coerceAtLeast(margin)
+            else if (below + menuH < parentH - dpToPx(24f)) below
+            else above.coerceAtLeast(margin)
+        }
+        val params = (menu.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(menuW, ViewGroup.LayoutParams.WRAP_CONTENT)
+        params.leftMargin = left
+        params.topMargin = top
+        params.gravity = Gravity.TOP or Gravity.START
+        menu.layoutParams = params
+        menu.pivotX = menuW / 2f
+        menu.pivotY = 0f
+    }
+
+    private fun liftIconOntoOverlay(
+        host: FrameLayout,
+        anchor: View?,
+        existing: ImageView? = null
+    ): ImageView? {
+        val icon = anchor?.findViewById<ImageView>(R.id.app_icon) ?: return existing
+        if (icon.width <= 0 || icon.height <= 0) return existing
+        val drawable = icon.drawable?.constantState?.newDrawable()?.mutate() ?: icon.drawable ?: return existing
+        val loc = IntArray(2)
+        icon.getLocationOnScreen(loc)
+        val hostLoc = IntArray(2)
+        host.getLocationOnScreen(hostLoc)
+        val size = (icon.width * 1.14f).toInt().coerceAtLeast(icon.width)
+        val lifted = existing ?: ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            elevation = dpToPxF(22f)
+            host.addView(this)
+        }
+        lifted.setImageDrawable(drawable)
+        lifted.layoutParams = FrameLayout.LayoutParams(size, size).apply {
+            leftMargin = loc[0] - hostLoc[0] - (size - icon.width) / 2
+            topMargin = loc[1] - hostLoc[1] - (size - icon.height) / 2
+        }
+        if (animationsEnabled && existing == null) {
+            lifted.scaleX = 0.92f
+            lifted.scaleY = 0.92f
+            lifted.animate().scaleX(1f).scaleY(1f).setDuration(animDuration(180)).start()
+        }
+        return lifted
+    }
+
+    private fun viewOnScreen(view: View): Boolean {
+        if (!view.isAttachedToWindow || view.width <= 0) return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return loc[0] + view.width > 0 && loc[0] < resources.displayMetrics.widthPixels
+    }
+
+    private fun findOnScreenAppView(packageName: String): View? {
+        val found = findTaggedAppView(window.decorView, packageName) ?: return null
+        return found.takeIf { viewOnScreen(it) }
+    }
+
+    private fun dismissContextMenu(anchor: View?) {
+        anchor?.animate()?.scaleX(1f)?.scaleY(1f)?.translationZ(0f)?.setDuration(140)?.start()
+        val overlay = findViewById<FrameLayout>(R.id.sheet_overlay) ?: return
+        overlay.setBackgroundColor(0x80000000.toInt())
+        if (Build.VERSION.SDK_INT >= 31) {
+            findViewById<View>(R.id.wallpaper)?.setRenderEffect(null)
+        }
+        hideSheet()
     }
 
     private fun showAppInfo(app: AppInfo) {
@@ -2534,7 +3283,19 @@ class LauncherActivity : AppCompatActivity() {
         val open = {
             app.intent?.let { intent ->
                 try {
-                    startActivity(intent)
+                    lastLaunchedPackage = app.packageName
+                    val icon = source?.findViewById<View>(R.id.icon_box) ?: source
+                    if (icon != null && icon.width > 0) {
+                        val bounds = Rect()
+                        icon.getGlobalVisibleRect(bounds)
+                        intent.sourceBounds = bounds
+                        val options = android.app.ActivityOptions.makeClipRevealAnimation(
+                            icon, 0, 0, icon.width, icon.height
+                        )
+                        startActivity(intent, options.toBundle())
+                    } else {
+                        startActivity(intent)
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to launch ${app.packageName}", e)
                     Toast.makeText(this, R.string.app_not_found, Toast.LENGTH_SHORT).show()
@@ -2726,18 +3487,19 @@ class LauncherActivity : AppCompatActivity() {
         // The menu is a normal (non-edit) surface; keeping the edit bar around
         // made it draw over the sheet and swallow taps.
         if (isEditMode) exitEditMode()
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-        actions.add(getString(R.string.edit_apps) to {
+        val card = sheetCard()
+        card.addView(sheetSection(getString(R.string.menu_section_home)))
+        card.addView(sheetRow(getString(R.string.edit_home_screen)) {
             enterEditMode()
-            viewPager?.setCurrentItem(1, false)
+            if (currentPage == 0) viewPager?.setCurrentItem(1, false)
         })
-        actions.add(getString(R.string.add_widget) to { addWidget() })
-        actions.add(getString(R.string.wallpaper) to { pickWallpaper() })
-        if (!isDefaultLauncher()) {
-            actions.add(getString(R.string.set_default_launcher) to { requestDefaultLauncher() })
-        }
-        actions.add(
-            (if (isLayoutLocked) getString(R.string.unlock_layout) else getString(R.string.layout_lock)) to {
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.add_widget)) { showHomeWidgetPicker() })
+        card.addView(sheetHairline())
+        card.addView(sheetRow(getString(R.string.wallpaper)) { pickWallpaper() })
+        card.addView(sheetHairline())
+        card.addView(
+            sheetRow(if (isLayoutLocked) getString(R.string.unlock_layout) else getString(R.string.layout_lock)) {
                 isLayoutLocked = !isLayoutLocked
                 prefs.edit().putBoolean("layout_lock", isLayoutLocked).apply()
                 if (isLayoutLocked && isEditMode) exitEditMode()
@@ -2748,15 +3510,14 @@ class LauncherActivity : AppCompatActivity() {
                 ).show()
             }
         )
-        actions.add(getString(R.string.settings_title) to {
+        card.addView(sheetSection(getString(R.string.menu_section_launcher)))
+        if (!isDefaultLauncher()) {
+            card.addView(sheetRow(getString(R.string.set_default_launcher)) { requestDefaultLauncher() })
+            card.addView(sheetHairline())
+        }
+        card.addView(sheetRow(getString(R.string.settings_title)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
-
-        val card = sheetCard()
-        actions.forEachIndexed { index, (label, action) ->
-            if (index > 0) card.addView(sheetHairline())
-            card.addView(sheetRow(label) { action() })
-        }
         val root = sheetRoot()
         root.addView(card, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3028,19 +3789,19 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private fun finishAddWidget(widgetId: Int) {
-        widgetLayoutRepository.add(
-            widgetId,
-            defaultWidgetHeightDp(widgetHost.providerInfo(widgetId)),
-            pendingWidgetOnAppPage
-        )
         pendingWidgetId = -1
         widgetViews.remove(widgetId)
-        // Land on the page the widget was added to.
-        val targetPage = if (pendingWidgetOnAppPage) 1 else 0
+        val size = sizeForProvider(widgetHost.providerInfo(widgetId))
+        placeHomeWidget(
+            HomeWidget(
+                id = homeWidgetRepository.newId(),
+                kind = HomeWidget.KIND_APP,
+                appWidgetId = widgetId,
+                size = size,
+                page = (currentPage - 1).coerceAtLeast(0)
+            )
+        )
         pendingWidgetOnAppPage = false
-        currentPage = targetPage
-        viewPager?.setCurrentItem(targetPage, true)
-        rebuildWidgetPage()
         Toast.makeText(this, R.string.widget_added, Toast.LENGTH_SHORT).show()
     }
 
@@ -3085,7 +3846,7 @@ class LauncherActivity : AppCompatActivity() {
                 // Match the active theme (Material U button vs iOS pill).
                 background = LauncherTheme.pillBackground(this@LauncherActivity)
                 setTextColor(LauncherTheme.palette(this@LauncherActivity).textPrimary)
-                setOnClickListener { addWidget() }
+                setOnClickListener { showHomeWidgetPicker() }
             }
             container.addView(placeholder)
             return
@@ -3102,7 +3863,7 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         // Always offer a way to add another widget directly on the page.
-        val addButton = makePillButton(getString(R.string.add_widget_button)) { addWidget() }
+        val addButton = makePillButton(getString(R.string.add_widget_button)) { showHomeWidgetPicker() }
         addButton.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -3141,11 +3902,11 @@ class LauncherActivity : AppCompatActivity() {
         )
 
         val card = FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
             clipToOutline = true
-            val inset = dpToPx(6f)
-            setPadding(inset, inset, inset, inset)
         }
+        LeaGlass.install(card, LauncherTheme.palette(this).widgetCardRadiusDp, ::installBackdropCapture)
+        val inset = dpToPx(6f)
+        widgetView.setPadding(inset, inset, inset, inset)
         card.addView(
             widgetView,
             FrameLayout.LayoutParams(
@@ -3177,7 +3938,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private fun buildWidgetErrorCard(widgetId: Int): View {
         return FrameLayout(this).apply {
-            background = LauncherTheme.widgetCardBackground(this@LauncherActivity)
+            LeaGlass.install(this, LauncherTheme.palette(this@LauncherActivity).widgetCardRadiusDp, ::installBackdropCapture)
             val message = TextView(this@LauncherActivity).apply {
                 text = getString(R.string.widget_unavailable)
                 setTextColor(0xB3FFFFFF.toInt())
@@ -3494,25 +4255,12 @@ class LauncherActivity : AppCompatActivity() {
     }
 
     private inner class AppsViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val appsGrid: RecyclerView = view.findViewById(R.id.apps_grid)
-        private val adapter = AppsPageAdapter()
+        private val appsGrid: HomeGridLayout = view.findViewById(R.id.apps_grid)
+        private var boundSignature: String = ""
 
         init {
-            appsGrid.layoutManager = GridLayoutManager(this@LauncherActivity, gridColumns)
-            // Widgets placed on app pages span the full row.
-            (appsGrid.layoutManager as? GridLayoutManager)?.spanSizeLookup =
-                object : GridLayoutManager.SpanSizeLookup() {
-                    override fun getSpanSize(position: Int): Int =
-                        if (adapter.isWidgetAt(position)) gridColumns else 1
-                }
-            appsGrid.adapter = adapter
             appsGrid.clipChildren = false
             appsGrid.clipToPadding = false
-            appsGrid.itemAnimator = null
-
-            // RecyclerView swallows click listeners set directly on it; detect
-            // taps and long-presses on empty grid cells through an item touch
-            // listener instead. Taps on icons are left untouched.
             val gesture = GestureDetector(
                 this@LauncherActivity,
                 object : GestureDetector.SimpleOnGestureListener() {
@@ -3522,57 +4270,49 @@ class LauncherActivity : AppCompatActivity() {
                     }
                 }
             )
-            appsGrid.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
-                override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                    if (handlePullSearch(e)) return pullingSearch
-                    if (rv.findChildViewUnder(e.x, e.y) == null) {
-                        gesture.onTouchEvent(e)
-                        // Empty space: deliberate hold enters edit mode.
-                        feedEditHold(rv, e) {
-                            if (!isEditMode && !isLayoutLocked) enterEditMode()
-                        }
+            appsGrid.setOnTouchListener { grid, event ->
+                if (handlePullSearch(event)) return@setOnTouchListener pullingSearch
+                if (gridChildUnder(grid as ViewGroup, event.x, event.y) == null) {
+                    gesture.onTouchEvent(event)
+                    feedEditHold(grid, event) {
+                        if (!isEditMode && !isLayoutLocked) enterEditMode()
                     }
-                    return false
                 }
-
-                override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
-                    handlePullSearch(e)
-                }
-            })
+                false
+            }
         }
 
         fun bind(pageIndex: Int) {
-            (appsGrid.layoutManager as? GridLayoutManager)?.spanCount = gridColumns
-            appsGrid.setPadding(
-                dpToPx(12f),
-                dpToPx(4f),
-                dpToPx(12f),
-                dpToPx(156f)
-            )
-            val items = homeItems()
-            val ranges = pageRanges(items)
-            val (start, end) = ranges.getOrElse(pageIndex) { items.size to items.size }
-            val pageItems = if (start < items.size) {
-                items.subList(start, end.coerceAtMost(items.size))
-            } else {
-                emptyList()
+            appsGrid.columns = gridColumns
+            appsGrid.rows = gridRows
+            appsGrid.setPadding(dpToPx(12f), dpToPx(4f), dpToPx(12f), homeContentBottomPaddingPx())
+            val pages = packedPages()
+            val packed = pages.getOrElse(pageIndex) {
+                com.ioslauncher.launcher.widget.PackedPage(emptyList(), 0)
             }
-            // A cached page view is already populated; re-notifying would
-            // rebuild every icon and cost an extra frame. Badges and the
-            // edit-mode decorations still have to follow their state changes.
-            if (adapter.sameItems(pageItems) && adapter.boundEditMode == isEditMode &&
-                adapter.boundIcons == pageItems.map { it.icon }
-            ) {
+            val signature = packed.placements.joinToString { "${it.key}:${it.row}:${it.col}" } +
+                "|$isEditMode|${homeItems().joinToString { it.icon?.hashCode().toString() }}"
+            if (signature == boundSignature && appsGrid.childCount == packed.placements.size) {
                 refreshBadges()
                 return
             }
-            adapter.setItems(pageItems)
-            adapter.boundEditMode = isEditMode
-            adapter.boundIcons = pageItems.map { it.icon }
-            appsGrid.post { adapter.notifyDataSetChanged() }
+            boundSignature = signature
+            appsGrid.removeAllViews()
+            val appsByKey = homeItems().associateBy { it.packageName }
+            packed.placements.forEach { placement ->
+                val child = if (placement.widgetId != null) {
+                    buildHomeWidgetView(placement.widgetId)
+                } else {
+                    val app = appsByKey[placement.key] ?: return@forEach
+                    createAppItem().also { bindItem(it, app) }
+                }
+                child.layoutParams = HomeGridLayout.LayoutParams(
+                    placement.col, placement.row, placement.spanX, placement.spanY
+                )
+                appsGrid.addView(child)
+            }
         }
 
-        /** Cheap update for the notification counts without rebinding icons. */
         private fun refreshBadges() {
             for (i in 0 until appsGrid.childCount) {
                 val child = appsGrid.getChildAt(i)
@@ -3580,6 +4320,14 @@ class LauncherActivity : AppCompatActivity() {
                 applyBadge(child, app)
             }
         }
+    }
+
+    private fun gridChildUnder(grid: ViewGroup, x: Float, y: Float): View? {
+        for (i in grid.childCount - 1 downTo 0) {
+            val child = grid.getChildAt(i)
+            if (x >= child.left && x < child.right && y >= child.top && y < child.bottom) return child
+        }
+        return null
     }
 
     private inner class AppsPageAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -3712,5 +4460,540 @@ class LauncherActivity : AppCompatActivity() {
         }
 
         override fun getItemCount(): Int = items.size
+    }
+
+    private fun migrateLegacyWidgets() {
+        val legacy = widgetLayoutRepository.entries()
+        if (legacy.isEmpty()) return
+        val known = homeWidgetRepository.widgets().map { it.appWidgetId }.toSet()
+        legacy.forEach { entry ->
+            if (entry.id in known) return@forEach
+            placeHomeWidget(
+                HomeWidget(
+                    id = homeWidgetRepository.newId(),
+                    kind = HomeWidget.KIND_APP,
+                    appWidgetId = entry.id,
+                    size = WidgetSize.MEDIUM,
+                    page = 0
+                ),
+                refresh = false
+            )
+            widgetLayoutRepository.remove(entry.id)
+        }
+    }
+
+    fun showHomeWidgetPicker(initialQuery: String = "") {
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = LeaFrostGlass.of(this@LauncherActivity, 28f)
+            setPadding(dpToPx(16f), dpToPx(8f), dpToPx(16f), dpToPx(16f))
+        }
+        sheet.addView(View(this).apply {
+            background = LeaFrostGlass.of(this@LauncherActivity, 3f)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(42f), dpToPx(5f)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dpToPx(8f)
+            }
+            contentDescription = getString(R.string.sheet_handle)
+        })
+        sheet.addView(TextView(this).apply {
+            text = "LΞA"
+            textSize = 12f
+            letterSpacing = 0.16f
+            setTextColor(0xCCFFFFFF.toInt())
+            setPadding(dpToPx(4f), dpToPx(6f), 0, 0)
+        })
+        sheet.addView(TextView(this).apply {
+            text = getString(R.string.widget_gallery_title)
+            textSize = 28f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(dpToPx(4f), dpToPx(2f), 0, 0)
+        })
+        sheet.addView(TextView(this).apply {
+            text = getString(R.string.widget_gallery_subtitle)
+            textSize = 13f
+            setTextColor(0xCCFFFFFF.toInt())
+            setPadding(dpToPx(4f), dpToPx(2f), 0, dpToPx(10f))
+        })
+        val (searchRow, queryField) = sheetSearchField(getString(R.string.widget_gallery_search))
+        sheet.addView(searchRow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(40f)
+        ))
+
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = android.widget.ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(list)
+        }
+        sheet.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ).apply { topMargin = dpToPx(12f) })
+
+        val builtins = listOf(
+            BuiltinWidget.CLOCK to R.string.widget_clock,
+            BuiltinWidget.WEATHER to R.string.widget_weather,
+            BuiltinWidget.CALENDAR to R.string.widget_calendar,
+            BuiltinWidget.BATTERY to R.string.widget_battery,
+            BuiltinWidget.PHOTOS to R.string.widget_photos
+        )
+
+        fun render(query: String) {
+            list.removeAllViews()
+            val needle = query.trim().lowercase(Locale.getDefault())
+            list.addView(gallerySection(getString(R.string.widget_builtin_section)))
+            builtins.forEach { (kind, labelRes) ->
+                val label = getString(labelRes)
+                if (needle.isEmpty() || label.lowercase(Locale.getDefault()).contains(needle)) {
+                    list.addView(builtinGalleryCard(kind, label))
+                }
+            }
+            val androidRows = androidAppWidgetRows(needle)
+            if (androidRows.isNotEmpty()) {
+                list.addView(gallerySection(getString(R.string.widget_android_section)))
+                androidRows.forEach { list.addView(it) }
+            }
+        }
+
+        queryField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                render(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        if (initialQuery.isNotEmpty()) queryField.setText(initialQuery) else render("")
+
+        val root = FrameLayout(this).apply {
+            setPadding(dpToPx(8f), dpToPx(36f), dpToPx(8f), dpToPx(10f) + systemBarBottom)
+        }
+        root.addView(sheet, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        showSheet(root)
+    }
+
+    private fun gallerySection(title: String): TextView = TextView(this).apply {
+        text = title
+        textSize = 13f
+        setTextColor(0xCCFFFFFF.toInt())
+        setPadding(dpToPx(4f), dpToPx(14f), 0, dpToPx(8f))
+    }
+
+    private fun builtinGalleryCard(kind: BuiltinWidget, label: String): View {
+        val sizes = listOf(WidgetSize.SMALL, WidgetSize.MEDIUM, WidgetSize.LARGE)
+        var index = 1
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = LeaFrostGlass.of(this@LauncherActivity, 24f)
+            setPadding(dpToPx(14f), dpToPx(12f), dpToPx(14f), dpToPx(12f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dpToPx(12f) }
+        }
+        card.addView(TextView(this).apply {
+            text = label
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+        })
+        val previewHost = FrameLayout(this)
+        val sizeLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xCCFFFFFF.toInt())
+            gravity = Gravity.CENTER
+        }
+        val dots = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        fun bindPreview() {
+            previewHost.removeAllViews()
+            val size = sizes[index]
+            val preview = builtinWidgetFactory.build(
+                HomeWidget(
+                    id = "preview",
+                    kind = HomeWidget.KIND_BUILTIN,
+                    builtin = kind.pref,
+                    size = size
+                )
+            ) { }
+            preview.background = LeaFrostGlass.of(this, LauncherTheme.palette(this).widgetCardRadiusDp)
+            val width = when (size) {
+                WidgetSize.SMALL -> dpToPx(148f)
+                WidgetSize.MEDIUM -> dpToPx(300f)
+                WidgetSize.LARGE -> dpToPx(300f)
+            }
+            val height = when (size) {
+                WidgetSize.SMALL, WidgetSize.MEDIUM -> dpToPx(148f)
+                WidgetSize.LARGE -> dpToPx(220f)
+            }
+            previewHost.addView(preview, FrameLayout.LayoutParams(width, height).apply {
+                gravity = Gravity.CENTER
+            })
+            sizeLabel.visibility = View.GONE
+            dots.removeAllViews()
+            sizes.forEachIndexed { chipIndex, chipSize ->
+                val chip = TextView(this).apply {
+                    text = getString(
+                        when (chipSize) {
+                            WidgetSize.SMALL -> R.string.widget_size_small
+                            WidgetSize.MEDIUM -> R.string.widget_size_medium
+                            WidgetSize.LARGE -> R.string.widget_size_large
+                        }
+                    )
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFFFFFFF.toInt())
+                    background = if (chipIndex == index) {
+                        LeaFrostGlass(14f * resources.displayMetrics.density, 0x99FFFFFF.toInt(), 0x66FFFFFF)
+                    } else {
+                        LeaFrostGlass.of(this@LauncherActivity, 14f)
+                    }
+                    setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
+                    setOnClickListener {
+                        index = chipIndex
+                        bindPreview()
+                    }
+                }
+                dots.addView(chip, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = dpToPx(4f)
+                    marginEnd = dpToPx(4f)
+                })
+            }
+        }
+        var downX = 0f
+        previewHost.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = event.x - downX
+                    if (dx < -dpToPx(24f) && index < sizes.lastIndex) index++
+                    else if (dx > dpToPx(24f) && index > 0) index--
+                    bindPreview()
+                    true
+                }
+                else -> true
+            }
+        }
+        card.addView(previewHost, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(228f)
+        ).apply { topMargin = dpToPx(8f) })
+        card.addView(dots, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dpToPx(8f) })
+        card.addView(sizeLabel)
+        val add = TextView(this).apply {
+            text = getString(R.string.widget_add_confirm)
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            background = LeaFrostGlass(16f * resources.displayMetrics.density, 0x99FFFFFF.toInt(), 0x66FFFFFF)
+            setPadding(dpToPx(16f), dpToPx(10f), dpToPx(16f), dpToPx(10f))
+            setOnClickListener {
+                HapticFeedback.light(this@LauncherActivity)
+                hideSheet()
+                placeHomeWidget(
+                    HomeWidget(
+                        id = homeWidgetRepository.newId(),
+                        kind = HomeWidget.KIND_BUILTIN,
+                        builtin = kind.pref,
+                        size = sizes[index],
+                        page = (currentPage - 1).coerceAtLeast(0)
+                    )
+                )
+            }
+        }
+        card.addView(add, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dpToPx(10f)
+        })
+        bindPreview()
+        return card
+    }
+
+    private fun androidAppWidgetRows(needle: String): List<View> {
+        val manager = AppWidgetManager.getInstance(this)
+        val providers = runCatching { manager.installedProviders }.getOrDefault(emptyList())
+        return providers.mapNotNull { provider ->
+            val appLabel = runCatching {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(provider.provider.packageName, 0)
+                ).toString()
+            }.getOrElse { provider.provider.packageName }
+            val widgetLabel = runCatching { provider.loadLabel(packageManager).toString() }
+                .getOrElse { appLabel }
+            if (needle.isNotEmpty() &&
+                !widgetLabel.lowercase(Locale.getDefault()).contains(needle) &&
+                !appLabel.lowercase(Locale.getDefault()).contains(needle)
+            ) return@mapNotNull null
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dpToPx(8f), dpToPx(8f), dpToPx(8f), dpToPx(8f))
+                setOnClickListener {
+                    hideSheet()
+                    bindWidget(provider)
+                }
+                val icon = runCatching {
+                    packageManager.getApplicationIcon(provider.provider.packageName)
+                }.getOrNull()
+                addView(ImageView(this@LauncherActivity).apply {
+                    setImageDrawable(icon)
+                    layoutParams = LinearLayout.LayoutParams(dpToPx(36f), dpToPx(36f))
+                })
+                addView(LinearLayout(this@LauncherActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dpToPx(12f), 0, 0, 0)
+                    addView(TextView(this@LauncherActivity).apply {
+                        text = widgetLabel
+                        textSize = 16f
+                        setTextColor(0xFFFFFFFF.toInt())
+                    })
+                    addView(TextView(this@LauncherActivity).apply {
+                        text = appLabel
+                        textSize = 13f
+                        setTextColor(0x99EBEBF5.toInt())
+                    })
+                })
+            }
+        }.sortedBy { (it as LinearLayout).let { row ->
+            ((row.getChildAt(1) as LinearLayout).getChildAt(1) as TextView).text.toString()
+        } }
+    }
+
+    private fun stackBuiltin(kind: BuiltinWidget, host: HomeWidget) {
+        val child = HomeWidget(
+            id = homeWidgetRepository.newId(),
+            kind = HomeWidget.KIND_BUILTIN,
+            builtin = kind.pref,
+            size = host.size,
+            page = -1
+        )
+        val members = if (host.isStack) {
+            host.members + child.id
+        } else {
+            val frozen = host.copy(id = homeWidgetRepository.newId(), page = -1, members = emptyList())
+            homeWidgetRepository.add(frozen)
+            listOf(frozen.id, child.id)
+        }
+        homeWidgetRepository.add(child)
+        homeWidgetRepository.update(
+            host.copy(
+                kind = HomeWidget.KIND_STACK,
+                members = members,
+                stackIndex = members.lastIndex,
+                builtin = null
+            )
+        )
+        refreshAll()
+    }
+
+    private fun placeHomeWidget(widget: HomeWidget, refresh: Boolean = true) {
+        var page = widget.page.coerceAtLeast(0)
+        var placed = widget
+        var guard = 0
+        while (guard < 12) {
+            val others = homeWidgetRepository.widgets().filter { it.page == page && it.id != widget.id }
+            var found = false
+            rowLoop@ for (row in 0 until gridRows) {
+                for (col in 0 until gridColumns) {
+                    if (HomeGridPacker.canPlace(gridColumns, gridRows, others, widget.id, col, row, widget.size)) {
+                        placed = widget.copy(page = page, row = row, col = col)
+                        found = true
+                        break@rowLoop
+                    }
+                }
+            }
+            if (found) break
+            page++
+            guard++
+        }
+        if (homeWidgetRepository.byId(placed.id) == null) homeWidgetRepository.add(placed)
+        else homeWidgetRepository.update(placed)
+        if (refresh) {
+            currentPage = placed.page + 1
+            viewPager?.setCurrentItem(currentPage, true)
+            refreshAll()
+        }
+    }
+
+    private fun sizeForProvider(info: AppWidgetProviderInfo?): WidgetSize {
+        val width = info?.minWidth ?: 0
+        val height = info?.minHeight ?: 0
+        return when {
+            width >= 250 && height >= 250 -> WidgetSize.LARGE
+            width >= 250 || height >= 180 -> WidgetSize.MEDIUM
+            else -> WidgetSize.SMALL
+        }
+    }
+
+    private fun buildHomeWidgetView(widgetId: String): View {
+        val widget = homeWidgetRepository.byId(widgetId)
+            ?: return TextView(this).apply { text = getString(R.string.widget_unavailable) }
+        val shown = visibleStackMember(widget)
+        val card = FrameLayout(this).apply {
+            clipToOutline = true
+            tag = AppInfo(
+                packageName = HOME_WIDGET_PREFIX + widget.id,
+                label = widgetTitle(shown),
+                isSystemApp = true
+            )
+        }
+        LeaGlass.install(card, LauncherTheme.palette(this).widgetCardRadiusDp, ::installBackdropCapture)
+        val content = if (shown.isAppWidget) {
+            val host = widgetViews[shown.appWidgetId]
+                ?: widgetHost.createWidgetView(shown.appWidgetId)?.also { widgetViews[shown.appWidgetId] = it }
+            if (host == null) {
+                TextView(this).apply {
+                    text = getString(R.string.widget_unavailable)
+                    setTextColor(0xCCFFFFFF.toInt())
+                    gravity = Gravity.CENTER
+                }
+            } else {
+                (host.parent as? ViewGroup)?.removeView(host)
+                host
+            }
+        } else {
+            builtinWidgetFactory.build(shown) { permission ->
+                widgetPermission.launch(permission)
+            }
+        }
+        if (shown.isAppWidget) {
+            val inset = dpToPx(6f)
+            content.setPadding(inset, inset, inset, inset)
+        }
+        card.addView(
+            content,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        if (isEditMode && !isLayoutLocked) {
+            val minus = TextView(this).apply {
+                text = "−"
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                setBackgroundResource(R.drawable.widget_handle_bg)
+                setOnClickListener { removeHomeWidget(widget.id) }
+            }
+            card.addView(minus, FrameLayout.LayoutParams(dpToPx(28f), dpToPx(28f)).apply {
+                gravity = Gravity.TOP or Gravity.START
+            })
+            card.setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        draggedView = view
+                        draggedApp = view.tag as? AppInfo
+                        dragReferenceX = Float.NaN
+                        dragReferenceY = Float.NaN
+                        isDragging = false
+                        true
+                    }
+                    else -> {
+                        handleDragTouch(view, event)
+                        true
+                    }
+                }
+            }
+        } else if (widget.isStack) {
+            var downX = 0f
+            card.setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.x
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val dx = event.x - downX
+                        if (kotlin.math.abs(dx) > dpToPx(28f)) {
+                            val next = if (dx < 0) widget.stackIndex + 1 else widget.stackIndex - 1
+                            val count = widget.members.size.coerceAtLeast(1)
+                            homeWidgetRepository.update(
+                                widget.copy(stackIndex = ((next % count) + count) % count)
+                            )
+                            refreshAll()
+                        }
+                        true
+                    }
+                    else -> true
+                }
+            }
+        }
+        return card
+    }
+
+    private fun visibleStackMember(widget: HomeWidget): HomeWidget {
+        if (!widget.isStack) return widget
+        val id = widget.members.getOrNull(widget.stackIndex) ?: widget.members.firstOrNull() ?: return widget
+        return homeWidgetRepository.byId(id) ?: widget
+    }
+
+    private fun widgetTitle(widget: HomeWidget): String = when (BuiltinWidget.fromPref(widget.builtin)) {
+        BuiltinWidget.CLOCK -> getString(R.string.widget_clock)
+        BuiltinWidget.WEATHER -> getString(R.string.widget_weather)
+        BuiltinWidget.CALENDAR -> getString(R.string.widget_calendar)
+        BuiltinWidget.BATTERY -> getString(R.string.widget_battery)
+        BuiltinWidget.PHOTOS -> getString(R.string.widget_photos)
+        null -> widgetHost.providerInfo(widget.appWidgetId)?.loadLabel(packageManager)
+            ?: getString(R.string.widgets)
+    }
+
+    private fun showHomeWidgetMenu(widgetId: String) {
+        val widget = homeWidgetRepository.byId(widgetId) ?: return
+        val card = sheetCard()
+        card.addView(sheetTitle(widgetTitle(visibleStackMember(widget))))
+        card.addView(sheetRow(getString(R.string.widget_remove_home), destructive = true) {
+            removeHomeWidget(widgetId)
+        })
+        val root = sheetRoot()
+        root.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(sheetCancel(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        showSheet(root)
+    }
+
+    private fun removeHomeWidget(widgetId: String) {
+        val widget = homeWidgetRepository.byId(widgetId)
+        if (widget?.isAppWidget == true) widgetHost.deleteWidget(widget.appWidgetId)
+        widget?.members?.forEach { memberId ->
+            homeWidgetRepository.byId(memberId)?.takeIf { it.isAppWidget }?.let {
+                widgetHost.deleteWidget(it.appWidgetId)
+            }
+        }
+        homeWidgetRepository.remove(widgetId)
+        refreshAll()
+    }
+
+    private fun dropHomeWidget(widgetId: String, rawX: Float, rawY: Float): Boolean {
+        val widget = homeWidgetRepository.byId(widgetId) ?: return false
+        val grid = currentGrid() as? HomeGridLayout ?: return false
+        val rect = Rect()
+        grid.getGlobalVisibleRect(rect)
+        val cellW = grid.cellWidth().coerceAtLeast(1)
+        val cellH = grid.cellHeight().coerceAtLeast(1)
+        val col = ((rawX - rect.left - grid.paddingLeft) / cellW).toInt()
+        val row = ((rawY - rect.top - grid.paddingTop) / cellH).toInt()
+        val page = (currentPage - 1).coerceAtLeast(0)
+        val others = homeWidgetRepository.widgets().filter { it.page == page }
+        if (!HomeGridPacker.canPlace(gridColumns, gridRows, others, widgetId, col, row, widget.size)) {
+            return false
+        }
+        homeWidgetRepository.update(widget.copy(page = page, col = col, row = row))
+        refreshAll()
+        return true
     }
 }

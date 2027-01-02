@@ -38,14 +38,75 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     
-    <style name="Theme.IOSLauncher.Settings" parent="Theme.IOSLauncher">
-        <item name="android:windowShowWallpaper">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
+    <style name="Theme.IOSLauncher.Settings" parent="Theme.LEA.Settings" />
+
+    <style name="Theme.LEA.Settings" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowBackground">@color/settings_fallback_surface</item>
+        <item name="android:colorBackground">@color/settings_fallback_surface</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowEnterAnimation">@anim/slide_up</item>
         <item name="android:windowExitAnimation">@anim/fade_out</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.IOSLauncher</item>
+        <item name="colorPrimary">@color/settings_fallback_primary</item>
+        <item name="colorOnPrimary">@color/settings_fallback_on_primary</item>
+        <item name="colorPrimaryContainer">@color/settings_fallback_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/settings_fallback_on_primary_container</item>
+        <item name="colorSurface">@color/settings_fallback_surface</item>
+        <item name="colorOnSurface">@color/settings_fallback_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/settings_fallback_on_surface_variant</item>
+        <item name="colorSurfaceContainer">@color/settings_fallback_surface_container</item>
+        <item name="colorOutline">@color/settings_fallback_outline</item>
+        <item name="preferenceTheme">@style/PreferenceTheme.M3Launcher</item>
+    </style>
+
+    <style name="ShapeAppearance.LEA.SettingsCard" parent="ShapeAppearance.Material3.Corner.Large">
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="PreferenceTheme.M3Launcher" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/Preference.M3</item>
+        <item name="checkBoxPreferenceStyle">@style/Preference.CheckBox.M3</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.Switch.M3</item>
+        <item name="dialogPreferenceStyle">@style/Preference.Dialog.M3</item>
+        <item name="preferenceCategoryStyle">@style/Preference.Category.M3</item>
+        <item name="preferenceScreenStyle">@style/Preference.Screen.M3</item>
+        <item name="preferenceCategoryTitleTextAppearance">?attr/textAppearanceTitleSmall</item>
+        <item name="preferenceCategoryTitleTextColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Preference.M3" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_m3_row</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+
+    <style name="Preference.CheckBox.M3" parent="Preference.CheckBoxPreference.Material">
+        <item name="android:layout">@layout/preference_m3_row</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+    <style name="Preference.Switch.M3" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_m3_row</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+    <style name="Preference.Dialog.M3" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/preference_m3_row</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+    <style name="Preference.Screen.M3" parent="Preference.PreferenceScreen.Material">
+        <item name="android:layout">@layout/preference_m3_row</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+
+    <style name="Preference.Category.M3" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/preference_m3_category</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="iconSpaceReserved">false</item>
     </style>
 
     <!-- Material U variant: same base, M3 tonal palette.
@@ -77,7 +138,7 @@
         <item name="colorOnSurfaceVariant">@color/material_on_surface_variant</item>
     </style>
 
-    <style name="Theme.IOSLauncher.Settings.Material" parent="Theme.IOSLauncher.Settings">
+    <style name="Theme.IOSLauncher.Settings.Material" parent="Theme.LEA.Settings">
         <item name="colorPrimary">@color/material_primary</item>
         <item name="colorPrimaryVariant">@color/material_primary_container</item>
         <item name="colorAccent">@color/material_primary</item>
@@ -109,10 +170,9 @@
 
     <style name="Preference.Category.Title.IOS" parent="TextAppearance.AppCompat.Body2">
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/on_surface</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.0</item>
+        <item name="android:textColor">#CCFFFFFF</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.14</item>
     </style>
 
     <style name="Preference.IOS" parent="Preference.Material">

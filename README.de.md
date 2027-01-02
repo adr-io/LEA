@@ -3,7 +3,7 @@
 # LΞA — Liquid. Elevated. Aesthetic.
 
 **LΞA** (früher „iOS Launcher“) ist ein schlanker Android-Launcher: alle Apps direkt auf
-Startbildschirmseiten, keine App-Schublade, Widgets auf einer eigenen Seite links – kombiniert mit
+Startbildschirmseiten, keine App-Schublade, Widgets im gleichen Raster in iOS-Größen – kombiniert mit
 modernen **Liquid-Glass**-Effekten für Suche und Vorschläge.
 
 > Inspiriert von [Bliss Launcher](https://doc.e.foundation/de/os/apps/bliss-launcher/) und

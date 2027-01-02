@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="settings_fallback_primary">#A8C7FA</color>
+    <color name="settings_fallback_on_primary">#062E6F</color>
+    <color name="settings_fallback_primary_container">#0842A0</color>
+    <color name="settings_fallback_on_primary_container">#D3E3FD</color>
+    <color name="settings_fallback_surface">#111318</color>
+    <color name="settings_fallback_on_surface">#E2E2E9</color>
+    <color name="settings_fallback_on_surface_variant">#C4C6D0</color>
+    <color name="settings_fallback_surface_container">#1D2024</color>
+    <color name="settings_fallback_outline">#8E9099</color>
+</resources>
